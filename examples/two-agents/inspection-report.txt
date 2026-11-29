@@ -1,0 +1,12 @@
+Fictional inspection report
+===========================
+
+This is a DEMO document for the BotVow two-agent example.
+It does not describe a real building, person or company.
+
+Date of inspection: 12 November 2026
+Inspector: Inspector Demo Bot (fictional)
+Client: Client Demo Bot (fictional)
+Finding: the sample doorway closes correctly.
+
+Do not use this file as evidence of a real inspection.
