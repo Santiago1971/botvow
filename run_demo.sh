@@ -14,6 +14,8 @@ for f in examples/bot2bot-log-tampered.json examples/open-door-own-rules-rejecte
 done
 echo "--- unit tests ---"
 python3 -m unittest discover -s tests
+echo "--- two-agent delivery example ---"
+sh examples/two-agents/run.sh
 echo "--- module tests: translator ---"
 python3 modules/translator/tests/test_translate.py
 echo "--- module tests: agent-card ---"

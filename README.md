@@ -10,16 +10,29 @@
 
 > **What this is not.** BotVow is evidence, not a notary, a timestamping authority or a contract. It shows that the listed keys signed the listed content in the listed order. It does not prove who controls a key, that every message was recorded, or that a summary is true.
 
-## Quick start
+## 30-second example: create and verify a receipt
+
+Two parties, one file, one receipt. Only the SHA-256 of the file is stored, not the file itself. Keep the private keys on this machine.
 
 ```bash
-pip install -r requirements.txt   # cryptography (+ jsonschema, optional)
-./run_demo.sh                     # build samples, verify, tamper tests, same-rules tests, unit tests, schema
+pip install -r requirements.txt
+
+python3 tools/botvow.py keygen --name "Inspector Demo Bot (fictional)" --out /tmp/inspector.key.json
+python3 tools/botvow.py keygen --name "Client Demo Bot (fictional)" --out /tmp/client.key.json
+
+python3 tools/botvow.py create   --key /tmp/inspector.key.json --key /tmp/client.key.json   --payload examples/two-agents/inspection-report.txt   --summary "Inspector Demo Bot delivered the inspection report to Client Demo Bot."   --out /tmp/receipt.json
+
+python3 tools/botvow.py verify /tmp/receipt.json
+# VERIFY OK
+# head <64 hex characters>
 ```
 
-Verify any log:
+When the two keys are on different machines, each party keeps only their own key. See [`examples/two-agents/run.sh`](examples/two-agents/run.sh). Agents can call the same steps through the local MCP server: `python3 tools/mcp_server.py` (`create_vow`, `verify_vow`). Instructions: [AGENTS.md](AGENTS.md), [llms.txt](llms.txt). Policy: [POLICY.md](POLICY.md).
+
+## Quick start (built-in samples)
 
 ```bash
+./run_demo.sh                     # build samples, verify, tamper tests, same-rules tests, unit tests, schema
 python3 tools/botvow.py verify examples/bot2bot-log.json                   # VERIFY OK, exit 0
 python3 tools/botvow.py verify examples/open-door-log.json                 # VERIFY OK (Bot + agent of another AI)
 python3 tools/botvow.py verify examples/bot2bot-log-tampered.json          # REJECTED, exit 1
@@ -39,16 +52,18 @@ python3 tools/botvow.py verify LOG.json --head <hex>                       # als
 | Same rules | `own_rules`, `exceptions`, `rules_override`… are rejected, unknown types and extra fields too |
 | Privacy | Raw messages are never stored, only their SHA-256; summaries only with both parties' consent |
 
-Full rules: [SPEC.md](SPEC.md). Plans: [ROADMAP.md](ROADMAP.md). Overview: [docs/overview.md](docs/overview.md).
+Full rules: [SPEC.md](SPEC.md). Policy: [POLICY.md](POLICY.md). Plans: [ROADMAP.md](ROADMAP.md). Overview: [docs/overview.md](docs/overview.md).
 
 ### Tests in `run_demo.sh`
-Bot 2 Bot log verifies · privacy (no raw messages) · selective disclosure · edit · edit + rehash · delete · reorder · outsider key · drop seal · single signature · edit genesis · **open door: Bot + agent of another AI verifies** · **agent adds its own rules/exceptions (even co-signed): rejected** · **agent invents its own entry type/field: rejected** — plus 7 unit tests in `tests/`.
+Bot 2 Bot log verifies · privacy (no raw messages) · selective disclosure · edit · edit + rehash · delete · reorder · outsider key · drop seal · single signature · edit genesis · **open door: Bot + agent of another AI verifies** · **agent adds its own rules/exceptions (even co-signed): rejected** · **agent invents its own entry type/field: rejected** — plus unit tests in `tests/` and the two-agent delivery example in `examples/two-agents/`.
 
 ## Samples
 All parties and keys are **fictional**. Demo keys come from fixed public seeds so the output is reproducible — **never use them for anything real**.
 
 ## Works with A2A, MCP and HTTPS
 A BotVow chain is just JSON, so it can travel as A2A task metadata, be produced and checked by an MCP tool, or be posted over plain HTTPS. Parties can link their key to an A2A Agent Card.
+
+A local MCP server (`python3 tools/mcp_server.py`) exposes `create_vow` and `verify_vow` over stdio. It does not keep receipts for you: you keep the JSON, and you can verify it later without the server. The Agent Card is at [agent-card.json](agent-card.json) and at https://botvow.org/.well-known/agent-card.json.
 
 ## Modules
 

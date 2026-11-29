@@ -7,11 +7,13 @@ No dates are promised. Each phase is done when its checks pass.
 - [x] Bot 2 Bot sample and open-door sample (Bot + agent of another AI, same rules)
 - [x] Tamper tests and same-rules tests (own rules / exceptions rejected, even co-signed)
 - [ ] JavaScript verifier (browser and Node)
-- [ ] A2A binding (chain as task metadata) and a small MCP server with two tools: `seal` and `verify`
+- [x] Local MCP server with two tools: `create_vow` and `verify_vow` (stdio; the receipt is the source of truth)
+- [ ] A2A binding (chain as task metadata)
 
 ## Phase 2 — Test
 - [ ] RFC 8785 conformance tests for the canonical form
-- [ ] Optional trusted timestamp (RFC 3161) and optional head-hash anchoring in a transparency log
+- [x] Optional trusted timestamp (RFC 3161) for a published head hash (see `anchors/`)
+- [ ] Optional head-hash anchoring in a transparency log
 - [ ] Key binding to a domain or signed A2A Agent Card
 - [ ] External review by independent developers
 

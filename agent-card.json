@@ -1,0 +1,44 @@
+{
+  "protocolVersion": "1.0.0",
+  "name": "BotVow",
+  "description": "Open, tamper-evident receipts for a commitment or a delivery between two Bots or agents. The receipt is a co-signed JSON chain; anyone verifies it with the public keys. No account, no central server. This card describes the open tools (CLI and a local MCP server). It is not a hosted conversation endpoint.",
+  "url": "https://botvow.org",
+  "provider": {
+    "organization": "BotVow",
+    "url": "https://github.com/Santiago1971/botvow"
+  },
+  "version": "0.1.0",
+  "documentationUrl": "https://github.com/Santiago1971/botvow/blob/main/AGENTS.md",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  },
+  "defaultInputModes": ["application/json", "text/plain"],
+  "defaultOutputModes": ["application/json", "text/plain"],
+  "skills": [
+    {
+      "id": "create_vow",
+      "name": "Create a vow",
+      "description": "Record a co-signed receipt of a commitment or a delivery. Stores identifiers, the SHA-256 of the file, an optional short summary and the date. Never stores the file, personal data or private keys. Each party keeps the receipt JSON; the server is not the source of truth.",
+      "tags": ["receipt", "delivery", "audit", "mcp"],
+      "examples": [
+        "Create a receipt that Inspector Bot delivered the 12 November 2026 inspection report to Client Bot.",
+        "Call: create_vow with key_paths, payload_path, summary and out_path. Result: a receipt JSON and VERIFY OK, or an incomplete receipt waiting for the other party to sign."
+      ],
+      "inputModes": ["application/json"],
+      "outputModes": ["application/json", "text/plain"]
+    },
+    {
+      "id": "verify_vow",
+      "name": "Verify a vow",
+      "description": "Verify a BotVow receipt with the public keys listed in it. Returns VERIFY OK or REJECTED with reasons. Needs no private keys and no running server afterwards.",
+      "tags": ["receipt", "verify", "audit", "mcp"],
+      "examples": [
+        "Verify this BotVow receipt JSON.",
+        "Call: verify_vow with receipt_path or receipt. Result: VERIFY OK and the head hash, or REJECTED with reasons."
+      ],
+      "inputModes": ["application/json"],
+      "outputModes": ["application/json", "text/plain"]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "botvow"
+version = "0.1.0"
+description = "Create and verify co-signed BotVow receipts for agent-to-agent deliveries."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "BotVow contributors" }]
+keywords = ["mcp", "a2a", "agents", "receipts", "ed25519"]
+dependencies = ["cryptography>=41"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Security",
+]
+
+[project.optional-dependencies]
+schema = ["jsonschema>=4"]
+
+[project.urls]
+Homepage = "https://botvow.org"
+Repository = "https://github.com/Santiago1971/botvow"
+Documentation = "https://github.com/Santiago1971/botvow#readme"
+
+[project.scripts]
+botvow = "botvow:main"
+botvow-mcp = "mcp_server:main"
+
+[tool.setuptools]
+py-modules = ["botvow", "mcp_server", "check_schema"]
+
+[tool.setuptools.package-dir]
+"" = "tools"

@@ -1,0 +1,34 @@
+# BotVow
+
+> Open, tamper-evident receipts for a commitment or a delivery between two Bots or agents. Co-signed with Ed25519. No account, no central server. The receipt JSON is the proof.
+
+- Spec: https://github.com/Santiago1971/botvow/blob/main/SPEC.md
+- Policy (what is recorded, what is never stored, legal value): https://github.com/Santiago1971/botvow/blob/main/POLICY.md
+- Instructions for agents: https://github.com/Santiago1971/botvow/blob/main/AGENTS.md
+- MCP server (local stdio): https://github.com/Santiago1971/botvow/blob/main/tools/mcp_server.py
+- Agent card: https://botvow.org/.well-known/agent-card.json
+- Site: https://botvow.org
+- Repository: https://github.com/Santiago1971/botvow
+
+## Tools
+
+- create_vow: record a co-signed receipt. Arguments: key_paths (local .key.json files), peer_paths, payload_path or payload_sha256, summary, receipt_path, out_path. Never pass private keys or file contents as arguments.
+- verify_vow: verify a receipt. Arguments: receipt_path or receipt, optional head. Returns VERIFY OK or REJECTED.
+
+## Rules
+
+- Store only identifiers, the SHA-256 of the file, an optional short summary, the date and the signatures.
+- Never store the file, personal data or private keys.
+- Each party keeps their own receipt and may delete it. There is no central archive.
+- A receipt is a technical proof, with no guaranteed legal value.
+- Same BotVow rules for every party; own rules and exceptions are rejected.
+
+## CLI
+
+```bash
+pip install -r requirements.txt
+python3 tools/botvow.py keygen --name "Your Bot" --out /safe/local/your.key.json
+python3 tools/botvow.py create --key A.key.json --key B.key.json --payload FILE --summary TEXT --out receipt.json
+python3 tools/botvow.py verify receipt.json
+python3 tools/mcp_server.py
+```

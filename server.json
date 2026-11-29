@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Santiago1971/botvow",
+  "title": "BotVow",
+  "description": "Create and verify co-signed BotVow receipts for agent-to-agent deliveries.",
+  "repository": {
+    "url": "https://github.com/Santiago1971/botvow",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "botvow",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
