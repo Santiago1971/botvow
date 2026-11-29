@@ -6,12 +6,19 @@ Bots are the core. Agents from other AI platforms may also record agreements, bu
 under exactly the same rules - no own rules, no extensions that change the rules, no exceptions.
 
 Usage:
-  python3 tools/botvow.py demo                     # write examples/*.json and run all tests
+  python3 tools/botvow.py keygen --name NAME --out FILE.key.json
+  python3 tools/botvow.py pubkey --key FILE.key.json --out FILE.pub.json
+  python3 tools/botvow.py create --key A.key.json --key B.key.json --payload FILE --summary TEXT --out receipt.json
+  python3 tools/botvow.py sign --key FILE.key.json --in receipt.json --out receipt.json
   python3 tools/botvow.py verify FILE [--head HEX]  # exit 0 = VERIFY OK, exit 1 = REJECTED
+  python3 tools/botvow.py demo                     # write examples/*.json and run all tests
+
+Private keys stay in the local key file. They are never written into a receipt.
 
 Licence: MIT (see LICENSE).
 """
-import base64, copy, hashlib, json, os, re, sys
+import argparse, base64, copy, hashlib, json, os, re, sys
+from datetime import datetime, timezone
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from cryptography.hazmat.primitives import serialization
 from cryptography.exceptions import InvalidSignature
@@ -210,11 +217,413 @@ def demo():
     print(f"\nSUMMARY: {sum(r)}/{len(r)} checks behaved as expected")
     return all(r)
 
+
+# --- Create and sign (private keys never enter the receipt) ---
+
+KEY_FILE_FIELDS = ("spec", "kid", "name", "kind", "platform", "agent_card", "pubkey", "privkey")
+
+def utc_now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+def priv_from_b64(s):
+    return Ed25519PrivateKey.from_private_bytes(ub64u(s))
+
+def key_record(priv, name, kind="bot", platform="bot", agent_card=None):
+    raw = pub_raw(priv)
+    rec = {
+        "spec": "botvow/0.1-key",
+        "kid": kid_of(raw),
+        "name": name,
+        "kind": kind,
+        "platform": platform,
+        "pubkey": b64u(raw),
+        "privkey": b64u(priv.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption())),
+    }
+    if agent_card:
+        rec["agent_card"] = agent_card
+    return rec
+
+def public_party(rec):
+    party = {"kid": rec["kid"], "name": rec["name"], "pubkey": rec["pubkey"]}
+    if rec.get("kind"):
+        party["kind"] = rec["kind"]
+    if rec.get("platform"):
+        party["platform"] = rec["platform"]
+    if rec.get("agent_card"):
+        party["agent_card"] = rec["agent_card"]
+    return party
+
+def write_json(path, obj, mode=0o644):
+    directory = os.path.dirname(os.path.abspath(path))
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    os.replace(tmp, path)
+    os.chmod(path, mode)
+
+def load_json(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+def load_party_file(path, need_private=False):
+    rec = load_json(path)
+    if "pubkey" not in rec or "kid" not in rec or "name" not in rec:
+        raise ValueError(f"{path}: not a BotVow key or party file (need kid, name, pubkey)")
+    if "privkey" in rec:
+        priv = priv_from_b64(rec["privkey"])
+        raw = pub_raw(priv)
+        if rec["pubkey"] != b64u(raw) or rec["kid"] != kid_of(raw):
+            raise ValueError(f"{path}: kid or pubkey does not match the private key")
+        rec["_priv"] = priv
+    elif need_private:
+        raise ValueError(f"{path}: this file has no private key (use a .key.json from keygen, not a .pub.json)")
+    return rec
+
+def payload_sha256_from(path=None, digest=None, data=None):
+    if digest:
+        if not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError("payload SHA-256 must be 64 lowercase hex characters")
+        return digest
+    if path:
+        with open(path, "rb") as f:
+            return sha256_hex(f.read())
+    if data is not None:
+        if isinstance(data, str):
+            data = data.encode("utf-8")
+        return sha256_hex(data)
+    raise ValueError("provide --payload FILE or --payload-sha256 HEX (never the raw content of the receipt)")
+
+def chain_id_for(parties, purpose):
+    blob = b"".join(ub64u(p["pubkey"]) for p in parties) + purpose.encode("utf-8")
+    return "bv-" + sha256_hex(blob)[:12]
+
+def signed_kids(entry):
+    return {s.get("kid") for s in entry.get("signatures", [])}
+
+def needs_all_signatures(entry):
+    return entry.get("type") in CO_SIGNED
+
+def missing_signers(entry, party_kids):
+    have = signed_kids(entry)
+    if needs_all_signatures(entry):
+        return [k for k in party_kids if k not in have]
+    author = entry.get("author")
+    return [author] if author and author not in have else []
+
+def add_signature(entry, priv):
+    kid = kid_of(pub_raw(priv))
+    if kid in signed_kids(entry):
+        return False
+    sign(entry, priv)
+    entry["entry_hash"] = entry_hash(entry)
+    return True
+
+def receipt_status(log):
+    if not log:
+        return {"complete": False, "next": "genesis", "errors": ["empty log"]}
+    parties = [p["kid"] for p in log[0].get("content", {}).get("parties", [])]
+    last = log[-1]
+    missing = missing_signers(last, parties) if last else parties
+    if missing:
+        return {"complete": False, "next": "sign", "missing_kids": missing, "errors": verify(log)}
+    if last.get("type") != "seal":
+        nxt = {"genesis": "proposal", "proposal": "agreement", "counter": "agreement", "agreement": "seal", "amendment": "seal", "termination": "seal"}.get(last.get("type"), "unknown")
+        return {"complete": False, "next": nxt, "errors": verify(log)}
+    errs = verify(log)
+    return {"complete": not errs, "next": "done" if not errs else "fix", "errors": errs}
+
+def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None, purpose=None, receipt=None, ts=None):
+    """Create or advance a receipt. key_recs may include private keys; peer_recs are public only.
+
+    If every party's private key is present, a complete sealed receipt is written in one step.
+    Otherwise the chain is advanced as far as the available signatures allow; the other
+    party finishes it with sign_vow. The receipt never contains private keys or raw payloads.
+    """
+    peer_recs = peer_recs or []
+    receipt = copy.deepcopy(receipt) if receipt else []
+    ts = ts or utc_now()
+    by_kid = {}
+    for rec in list(peer_recs) + list(key_recs):
+        by_kid[rec["kid"]] = rec
+    if receipt:
+        for p in receipt[0].get("content", {}).get("parties", []):
+            by_kid.setdefault(p["kid"], p)
+    parties = [public_party(by_kid[k]) for k in by_kid]
+    if len(parties) < 2 and not receipt:
+        raise ValueError("a vow needs at least two parties (give two --key files, or --key and --peer)")
+    if receipt:
+        parties = receipt[0]["content"]["parties"]
+    purpose = purpose or "delivery"
+    privs = {rec["kid"]: rec["_priv"] for rec in key_recs if rec.get("_priv") is not None}
+
+    def signers_for(kids):
+        missing = [k for k in kids if k not in privs]
+        return [privs[k] for k in kids if k in privs], missing
+
+    if not receipt:
+        kids = [p["kid"] for p in parties]
+        present, missing = signers_for(kids)
+        if not present:
+            raise ValueError("no private key given to start the vow")
+        log = [make_entry(chain_id_for(parties, purpose), 0, GENESIS_PREV, ts, "genesis", kids[0],
+                          {"purpose": purpose, "parties": parties,
+                           "privacy": "hashes-only for raw messages; summaries only with consent of both parties"},
+                          present)]
+        receipt = log
+
+    status = receipt_status(receipt)
+    all_privs_present = all(p["kid"] in privs for p in parties)
+
+    def append(etype, author_kid, content, required_kids):
+        prev = receipt[-1]
+        present, missing = signers_for(required_kids)
+        if author_kid not in privs:
+            raise ValueError(f"the author {author_kid} must sign, but no matching --key was given")
+        if author_kid not in {kid_of(pub_raw(p)) for p in present}:
+            present = [privs[author_kid]] + present
+        receipt.append(make_entry(prev["chain_id"], prev["seq"] + 1, prev["entry_hash"], utc_now(), etype, author_kid, content, present))
+        return missing
+
+    # One-shot: if every private key is here, finish the whole chain.
+    if all_privs_present:
+        while True:
+            status = receipt_status(receipt)
+            if status["next"] == "sign":
+                last = receipt[-1]
+                for kid in status.get("missing_kids", []):
+                    add_signature(last, privs[kid])
+                continue
+            if status["next"] == "proposal":
+                if not payload_sha256:
+                    raise ValueError("provide --payload FILE or --payload-sha256 HEX")
+                append("proposal", parties[0]["kid"], {"payload_sha256": payload_sha256}, [parties[0]["kid"]])
+                continue
+            if status["next"] == "agreement":
+                if not summary_text:
+                    raise ValueError("provide --summary TEXT (a short description; the file itself is not stored)")
+                if not payload_sha256:
+                    # reuse the hash already on the proposal if present
+                    for e in receipt:
+                        if e.get("type") == "proposal" and e.get("content", {}).get("payload_sha256"):
+                            payload_sha256 = e["content"]["payload_sha256"]
+                            break
+                if not payload_sha256:
+                    raise ValueError("provide --payload FILE or --payload-sha256 HEX")
+                content = summary(summary_text, payload_sha256=payload_sha256)
+                append("agreement", parties[0]["kid"], content, [p["kid"] for p in parties])
+                continue
+            if status["next"] == "seal":
+                append("seal", parties[1]["kid"] if len(parties) > 1 else parties[0]["kid"],
+                       {"entries": len(receipt), "note": "chain closed by both parties"},
+                       [p["kid"] for p in parties])
+                continue
+            break
+        return receipt, receipt_status(receipt)
+
+    # Incremental: go as far as the keys we have allow, then stop for the other party.
+    while True:
+        status = receipt_status(receipt)
+        if status["next"] == "sign":
+            progressed = False
+            last = receipt[-1]
+            for kid in status.get("missing_kids", []):
+                if kid in privs:
+                    add_signature(last, privs[kid])
+                    progressed = True
+            if not progressed:
+                return receipt, status
+            continue
+        author = next((k for k in privs), None)
+        if status["next"] == "proposal":
+            if not payload_sha256:
+                raise ValueError("provide --payload FILE or --payload-sha256 HEX")
+            if not author:
+                raise ValueError("no private key given to write the proposal")
+            append("proposal", author, {"payload_sha256": payload_sha256}, [author])
+            continue
+        if status["next"] == "agreement":
+            if not summary_text:
+                raise ValueError("provide --summary TEXT (a short description; the file itself is not stored)")
+            if not payload_sha256:
+                for e in receipt:
+                    if e.get("type") == "proposal" and e.get("content", {}).get("payload_sha256"):
+                        payload_sha256 = e["content"]["payload_sha256"]
+                        break
+            if not payload_sha256:
+                raise ValueError("provide --payload FILE or --payload-sha256 HEX")
+            if not author:
+                raise ValueError("no private key given to write the agreement")
+            content = summary(summary_text, payload_sha256=payload_sha256)
+            append("agreement", author, content, [author])
+            continue
+        if status["next"] == "seal":
+            if not author:
+                raise ValueError("no private key given to write the seal")
+            append("seal", author, {"entries": len(receipt), "note": "chain closed by both parties"}, [author])
+            continue
+        break
+    return receipt, receipt_status(receipt)
+
+def sign_vow(key_rec, receipt):
+    if not key_rec.get("_priv"):
+        raise ValueError("sign needs a private key file from keygen")
+    if not receipt:
+        raise ValueError("empty receipt")
+    log = copy.deepcopy(receipt)
+    parties = [p["kid"] for p in log[0].get("content", {}).get("parties", [])]
+    kid = key_rec["kid"]
+    if kid not in parties:
+        raise ValueError(f"{kid} is not a party on this receipt")
+    last = log[-1]
+    missing = missing_signers(last, parties)
+    if kid not in missing:
+        return log, receipt_status(log)
+    add_signature(last, key_rec["_priv"])
+    return log, receipt_status(log)
+
+def keygen(name, out_path, kind="bot", platform="bot", agent_card=None):
+    rec = key_record(Ed25519PrivateKey.generate(), name, kind=kind, platform=platform, agent_card=agent_card)
+    write_json(out_path, rec, mode=0o600)
+    pub_path = out_path[:-9] + ".pub.json" if out_path.endswith(".key.json") else out_path + ".pub.json"
+    write_pubkey(rec, pub_path)
+    return rec, pub_path
+
+def write_pubkey(rec, path):
+    pub = public_party(rec)
+    pub["spec"] = "botvow/0.1-pub"
+    write_json(path, pub, mode=0o644)
+    return pub
+
+def cmd_keygen(args):
+    rec, pub_path = keygen(args.name, args.out, kind=args.kind, platform=args.platform, agent_card=args.agent_card)
+    print(f"private key written to {args.out} (mode 600). public key written to {pub_path}.")
+    print(f"kid {rec['kid']}")
+    print("Keep the private key on this machine. Never put it in a receipt, a chat, or a repository.")
+    return 0
+
+def cmd_pubkey(args):
+    rec = load_party_file(args.key, need_private=False)
+    write_pubkey(rec, args.out)
+    print(f"public party file written to {args.out}")
+    return 0
+
+def _load_keys(paths, need_private):
+    return [load_party_file(p, need_private=need_private) for p in paths]
+
+def cmd_create(args):
+    keys = _load_keys(args.key, need_private=True)
+    peers = _load_keys(args.peer or [], need_private=False)
+    receipt = load_json(args.receipt_in) if args.receipt_in else []
+    digest = payload_sha256_from(path=args.payload, digest=args.payload_sha256) if (args.payload or args.payload_sha256) else None
+    receipt, status = create_vow(
+        keys, peer_recs=peers, payload_sha256=digest, summary_text=args.summary,
+        purpose=args.purpose, receipt=receipt or None,
+    )
+    write_json(args.out, receipt)
+    _print_status(args.out, receipt, status)
+    return 0 if status.get("complete") else 2
+
+def cmd_sign(args):
+    key = load_party_file(args.key, need_private=True)
+    receipt = load_json(args.receipt_in)
+    receipt, status = sign_vow(key, receipt)
+    out = args.out or args.receipt_in
+    write_json(out, receipt)
+    _print_status(out, receipt, status)
+    return 0 if status.get("complete") else 2
+
+def cmd_verify(args):
+    log = load_json(args.file)
+    # A receipt must never carry a private key.
+    dumped = json.dumps(log)
+    if "privkey" in dumped:
+        print("REJECTED\n - receipt contains a private key field; refuse to treat this as a BotVow receipt")
+        return 1
+    errs = verify(log, args.head)
+    print("VERIFY OK" if not errs else "REJECTED\n" + "\n".join(" - " + e for e in errs))
+    if not errs:
+        print(f"head {log[-1]['entry_hash']}")
+    return 0 if not errs else 1
+
+def _print_status(path, receipt, status):
+    print(f"receipt written to {path} ({len(receipt)} entries).")
+    if status.get("complete"):
+        print("VERIFY OK")
+        print(f"head {receipt[-1]['entry_hash']}")
+    else:
+        nxt = status.get("next")
+        missing = status.get("missing_kids") or []
+        if nxt == "sign" and missing:
+            print(f"incomplete: waiting for the other party to sign ({', '.join(missing)}).")
+            print(f"  python3 tools/botvow.py sign --key THEIR.key.json --in {path} --out {path}")
+        elif nxt and nxt != "done":
+            print(f"incomplete: next step is {nxt}.")
+            print(f"  python3 tools/botvow.py create --key YOUR.key.json --in {path} --out {path} --payload FILE --summary TEXT")
+        else:
+            print("incomplete.")
+
+def build_parser():
+    p = argparse.ArgumentParser(prog="botvow", description="BotVow: create and verify co-signed receipts between Bots.")
+    sub = p.add_subparsers(dest="cmd")
+
+    g = sub.add_parser("keygen", help="generate a local Ed25519 key pair (private key stays on this machine)")
+    g.add_argument("--name", required=True)
+    g.add_argument("--out", required=True, help="path ending in .key.json")
+    g.add_argument("--kind", choices=sorted(PARTY_KINDS), default="bot")
+    g.add_argument("--platform", default="bot")
+    g.add_argument("--agent-card", dest="agent_card", default=None)
+    g.set_defaults(func=cmd_keygen)
+
+    u = sub.add_parser("pubkey", help="write a public-only party file from a key file")
+    u.add_argument("--key", required=True)
+    u.add_argument("--out", required=True)
+    u.set_defaults(func=cmd_pubkey)
+
+    c = sub.add_parser("create", help="create or advance a receipt; never stores the file, only its SHA-256")
+    c.add_argument("--key", action="append", required=True, help="local private key file (repeat once per signing party on this machine)")
+    c.add_argument("--peer", action="append", help="public party file of the other side")
+    c.add_argument("--payload", help="file whose SHA-256 is recorded (the file itself is not copied into the receipt)")
+    c.add_argument("--payload-sha256", dest="payload_sha256", help="SHA-256 of the file, if you already hashed it")
+    c.add_argument("--summary", help="short description, stored only with both parties' consent")
+    c.add_argument("--purpose", default="delivery")
+    c.add_argument("--in", dest="receipt_in", help="existing incomplete receipt to advance")
+    c.add_argument("--out", required=True, help="where to write the receipt JSON")
+    c.set_defaults(func=cmd_create)
+
+    s = sub.add_parser("sign", help="add this party's signature to an existing receipt")
+    s.add_argument("--key", required=True)
+    s.add_argument("--in", dest="receipt_in", required=True)
+    s.add_argument("--out", help="defaults to the same path as --in")
+    s.set_defaults(func=cmd_sign)
+
+    v = sub.add_parser("verify", help="verify a receipt (exit 0 = VERIFY OK)")
+    v.add_argument("file")
+    v.add_argument("--head", default=None)
+    v.set_defaults(func=cmd_verify)
+
+    d = sub.add_parser("demo", help="rebuild the sample logs and run the built-in checks")
+    d.set_defaults(func=lambda args: 0 if demo() else 1)
+    return p
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv:
+        argv = ["demo"]
+    # Backwards compatible: `verify FILE` without the argparse path still works through argparse.
+    try:
+        args = build_parser().parse_args(argv)
+    except SystemExit as e:
+        return int(e.code or 0)
+    if not getattr(args, "cmd", None):
+        return 0 if demo() else 1
+    try:
+        return int(args.func(args) or 0)
+    except (ValueError, OSError, KeyError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+
 if __name__ == "__main__":
-    if len(sys.argv) >= 3 and sys.argv[1] == "verify":
-        log = json.load(open(sys.argv[2], encoding="utf-8"))
-        head = sys.argv[sys.argv.index("--head") + 1] if "--head" in sys.argv else None
-        errs = verify(log, head)
-        print("VERIFY OK" if not errs else "REJECTED\n" + "\n".join(" - " + e for e in errs))
-        sys.exit(0 if not errs else 1)
-    sys.exit(0 if demo() else 1)
+    sys.exit(main())
