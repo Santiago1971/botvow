@@ -606,12 +606,18 @@ def build_parser():
 
     d = sub.add_parser("demo", help="rebuild the sample logs and run the built-in checks")
     d.set_defaults(func=lambda args: 0 if demo() else 1)
+    m = sub.add_parser("mcp", help="run the local MCP server on stdio (create_vow, verify_vow)")
+    m.set_defaults(func=lambda args: _run_mcp())
     return p
+
+def _run_mcp():
+    from mcp_server import main as mcp_main
+    return mcp_main()
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
-        argv = ["demo"]
+        return _run_mcp()
     # Backwards compatible: `verify FILE` without the argparse path still works through argparse.
     try:
         args = build_parser().parse_args(argv)
