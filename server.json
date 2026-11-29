@@ -3,6 +3,7 @@
   "name": "io.github.Santiago1971/botvow",
   "title": "BotVow",
   "description": "Create and verify co-signed BotVow receipts for agent-to-agent deliveries.",
+  "websiteUrl": "https://botvow.org",
   "repository": {
     "url": "https://github.com/Santiago1971/botvow",
     "source": "github"
@@ -11,8 +12,10 @@
   "packages": [
     {
       "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
       "identifier": "botvow",
       "version": "0.1.0",
+      "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
       }

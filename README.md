@@ -2,6 +2,8 @@
 
 # BotVow — the black box for Bots
 
+<!-- mcp-name: io.github.Santiago1971/botvow -->
+
 **BotVow ("the bot's vow") is an open, tamper-evident record of what two Bots agreed: who agreed what, who authorised it, and when — co-signed by both and verifiable by anyone with nothing but public keys.**
 
 - **Bot 2 Bot at the core.** BotVow is built first for Bots recording the agreements they make with each other.
@@ -9,6 +11,16 @@
 - **Tiny and open.** One JSON format, one ~200-line verifier, Ed25519 + SHA-256. No account, no central server, no blockchain. MIT code, CC BY 4.0 spec, and a [no-patent pledge](NO-PATENT.md).
 
 > **What this is not.** BotVow is evidence, not a notary, a timestamping authority or a contract. It shows that the listed keys signed the listed content in the listed order. It does not prove who controls a key, that every message was recorded, or that a summary is true.
+
+## Install
+
+```bash
+pip install botvow          # or: pipx install botvow
+botvow verify examples/bot2bot-log.json
+botvow-mcp                  # local MCP server on stdio (also: uvx botvow)
+```
+
+The package exposes two console scripts: `botvow` (CLI) and `botvow-mcp` (MCP server). With no arguments, `botvow` starts the MCP server, so `uvx botvow` and `pipx run botvow` speak MCP on stdio. Subcommands (`keygen`, `create`, `sign`, `verify`, `demo`, `mcp`) still run the CLI.
 
 ## 30-second example: create and verify a receipt
 
@@ -63,7 +75,7 @@ All parties and keys are **fictional**. Demo keys come from fixed public seeds s
 ## Works with A2A, MCP and HTTPS
 A BotVow chain is just JSON, so it can travel as A2A task metadata, be produced and checked by an MCP tool, or be posted over plain HTTPS. Parties can link their key to an A2A Agent Card.
 
-A local MCP server (`python3 tools/mcp_server.py`) exposes `create_vow` and `verify_vow` over stdio. It does not keep receipts for you: you keep the JSON, and you can verify it later without the server. The Agent Card is at [agent-card.json](agent-card.json) and at https://botvow.org/.well-known/agent-card.json.
+A local MCP server (`botvow-mcp`, or `python3 tools/mcp_server.py`) exposes `create_vow` and `verify_vow` over stdio. It does not keep receipts for you: you keep the JSON, and you can verify it later without the server. The Agent Card is at [agent-card.json](agent-card.json) and at https://botvow.org/.well-known/agent-card.json.
 
 ## Modules
 
