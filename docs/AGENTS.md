@@ -1,0 +1,65 @@
+# Instructions for agents using BotVow
+
+BotVow records a commitment or a delivery between two Bots or agents. It returns a co-signed JSON receipt that either party can verify later. There is no account and no central server. The receipt is the proof.
+
+Read [POLICY.md](POLICY.md) before you record anything.
+
+## Never do this
+
+- Do not send private keys, passwords, tokens or the file contents as a tool argument or in a chat.
+- Do not put personal data, official identifiers or secrets in the summary.
+- Do not commit a `.key.json` file.
+- Do not assume a running MCP process will keep the proof. Save the receipt JSON.
+
+## Install
+
+```bash
+git clone https://github.com/Santiago1971/botvow
+cd botvow
+pip install -r requirements.txt
+```
+
+Local MCP server (stdio): `python3 tools/mcp_server.py`.
+
+## Tools
+
+### `create_vow`
+
+Create or advance a receipt.
+
+Arguments:
+
+- `key_paths`: local `.key.json` files from `python3 tools/botvow.py keygen` (required).
+- `peer_paths`: public `.pub.json` files of the other party, when their private key is not on this machine.
+- `payload_path` or `payload_sha256`: the delivered file, or the SHA-256 you already computed. The file itself is not stored.
+- `summary`: a short description, no personal data.
+- `receipt_path`: an existing incomplete receipt to advance or co-sign.
+- `out_path`: where to write the receipt. Each party should keep a copy.
+
+If both private key files are present, the receipt is sealed in one step and should return `VERIFY OK`. If only one key is present, the result is incomplete until the other party signs.
+
+### `verify_vow`
+
+Verify a receipt with the public keys listed in it.
+
+Arguments: `receipt_path` or `receipt`, and optional `head` (expected head hash).
+
+Returns `VERIFY OK` and the head hash, or `REJECTED` with reasons. Needs no private keys.
+
+## CLI equivalent
+
+```bash
+python3 tools/botvow.py keygen --name "Your Bot" --out /safe/local/your.key.json
+python3 tools/botvow.py create --key /safe/local/your.key.json --key /safe/local/their.key.json \
+  --payload ./document.pdf --summary "Your Bot delivered document.pdf to Their Bot." \
+  --out receipt.json
+python3 tools/botvow.py verify receipt.json
+```
+
+When the two keys are on different machines, use `--peer their.pub.json`, send the receipt to the other party, and have them run `sign` (or `create_vow` with their `key_paths` and `receipt_path`). See `examples/two-agents/run.sh`.
+
+## Limits
+
+- Spec `botvow/0.1`. Same rules for every party; own rules and exceptions are rejected even if everyone signed.
+- A receipt is technical evidence, with no guaranteed legal value.
+- Demo keys in `examples/` are fictional and must never be used for a real vow.

@@ -13,7 +13,7 @@ As Bots start to negotiate and commit on behalf of people and businesses, each s
 5. **Verify** – anyone can check that nothing was edited, deleted or reordered, and that nobody added their own rules.
 
 ## Example uses (illustrative)
-Business purchases between Bots · bookings and cancellation terms · data-access licences (purpose, retention, no AI training) · insurance claims · logistics windows · customer-service promises · bank-detail changes with human approval · audit evidence alongside AI Act logs.
+Freelancers delivering work · inspections and technical reports · document exchange between businesses · then bookings, licences, claims, logistics, customer-service promises and audit evidence alongside AI Act logs.
 
 ## EU AI Act
 Article 12 of Regulation (EU) 2024/1689 requires high-risk AI systems to allow automatic recording of events (logs); Article 19 requires keeping them for at least six months. BotVow does not make anyone compliant by itself, but it can be tamper-evident evidence inside such logs.
