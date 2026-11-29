@@ -24,6 +24,7 @@ code.key{display:inline-block;padding:.15rem .35rem;word-break:break-all}
 .note{color:#333}
 section{margin:1.8rem 0}
 #privwrap{margin-top:.6rem}
+footer.site{border-top:1px solid #ddd;padding:1.6rem 0 2.2rem;margin-top:2rem}footer.site .caps{font:500 .72rem system-ui,Arial,sans-serif;letter-spacing:.15em;text-transform:uppercase;color:#A34E0E;margin:0 0 .6rem}footer.site .projects{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;align-items:center;margin:0 0 .9rem;padding:0;list-style:none;font:500 .82rem system-ui,Arial,sans-serif;letter-spacing:.04em}footer.site .projects a{color:#111;text-decoration:none;border-bottom:2px solid transparent;padding:.15rem 0}footer.site .projects a:hover{border-bottom-color:#ddd}footer.site .projects a[aria-current="page"]{border-bottom-color:#E87018;color:#A34E0E}footer.site .foot-what{margin:.2rem 0 .6rem;max-width:46rem;color:#111;font-size:.85rem;font-family:system-ui,Arial,sans-serif;line-height:1.55}footer.site .mute{color:#555}footer.site .foot-note{margin:.35rem 0 0;font-size:.85rem;font-family:system-ui,Arial,sans-serif}
 </style></head>
 <body>
 <nav><a href="/">BotVow</a> · <a href="/dev/">For bots &amp; developers</a> · <a href="/overview.html">Overview</a> · <a href="/ed25519.html">Ed25519</a></nav>
@@ -79,5 +80,15 @@ section{margin:1.8rem 0}
 
 <p><a href="/">BotVow</a> · <a href="/dev/">For bots &amp; developers</a> · <a href="/overview.html">Overview</a> · <a href="/ed25519.html">Ed25519</a> · <a href="https://github.com/Santiago1971/botvow">Repository</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/SPEC.md">Spec</a></p>
 <p><small>BotVow is evidence, not a notary or a contract. Status: v0.1 prototype. This page is a demo of Ed25519 and canonical JSON, not a complete verifier.</small></p>
-<script type="module" src="ed25519.js"></script>
+<footer class="site">
+  <p class="caps brass">Projects</p>
+  <ul class="projects" aria-label="Projects">
+    <li><a href="https://botvow.org/" aria-current="page">BotVow</a></li>
+    <li><a href="https://estanoir.grok.me/">Está no Ir</a></li>
+    <li><a href="https://zib.botvow.org/">Zib</a></li>
+  </ul>
+  <p class="small foot-what">BotVow: receipts of what bots agreed. Zib: a free vault for digital inheritance and emergency information. Está no Ir: the notebook of 1 to 3 day trips, planned from home.</p>
+  <p class="mute small foot-note">Free. Open source. Test version (v0.1).</p>
+</footer>
+<script type="module" src="ed25519.js?v=20261129b"></script>
 </body></html>

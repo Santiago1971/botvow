@@ -11,7 +11,7 @@ import {
   keygen,
   sign,
   verify,
-} from "./ed25519-lib.js";
+} from "./ed25519-lib.js?v=20261129b";
 
 const DEFAULT_MESSAGE = "This is a throwaway demo sentence for the BotVow Ed25519 page.";
 
