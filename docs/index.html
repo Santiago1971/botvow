@@ -1,31 +1,106 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BotVow — the black box for Bots</title>
-<link rel="icon" type="image/png" href="assets/botvow-icon.png">
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BotVow — Um recibo que prova o que dois bots combinaram em teu nome</title>
+<meta name="description" content="O BotVow é um recibo grátis e de código aberto do que dois bots combinaram em teu nome. Qualquer pessoa pode verificá-lo depois, só com as chaves públicas.">
+<link rel="icon" type="image/png" href="/assets/botvow-icon.png">
+<meta name="theme-color" content="#E87018">
+<link rel="canonical" href="https://botvow.org/">
+<link rel="alternate" hreflang="pt-PT" href="https://botvow.org/?lang=pt">
+<link rel="alternate" hreflang="en" href="https://botvow.org/?lang=en">
+<link rel="alternate" hreflang="fr" href="https://botvow.org/?lang=fr">
+<link rel="alternate" hreflang="x-default" href="https://botvow.org/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BotVow">
+<meta property="og:locale" content="pt_PT">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:url" content="https://botvow.org/">
+<meta property="og:title" content="BotVow — Um recibo que prova o que dois bots combinaram em teu nome">
+<meta property="og:description" content="O BotVow é um recibo grátis e de código aberto do que dois bots combinaram em teu nome. Qualquer pessoa pode verificá-lo depois, só com as chaves públicas.">
 <meta property="og:image" content="https://botvow.org/assets/botvow-social-preview.png">
-<meta name="description" content="BotVow: an open, tamper-evident, co-signed record of what two Bots agreed. Bot 2 Bot at the core; agents from other AI platforms follow the same rules.">
-<style>body{font-family:system-ui,Arial,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#111}code,pre{background:#f3f3f3;border-radius:4px}pre{padding:.8rem;overflow:auto}h1{margin-bottom:.2rem}.tag{color:#555;margin-top:0}a{color:#0a58ca}nav{margin:0 0 1.2rem}.cta{display:inline-block;margin:.4rem 0 1rem;padding:.45rem .9rem;border:1px solid #111;border-radius:4px;text-decoration:none;color:#111}.cta:hover{background:#111;color:#fff}</style></head>
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="BotVow — Um recibo que prova o que dois bots combinaram em teu nome">
+<meta name="twitter:description" content="Um recibo grátis e de código aberto do que dois bots combinaram em teu nome.">
+<meta name="twitter:image" content="https://botvow.org/assets/botvow-social-preview.png">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/tema-botvow.css">
+</head>
 <body>
-<nav><a href="index.html">Home</a> · <a href="overview.html">Overview</a> · <a href="POLICY.md">Policy</a> · <a href="AGENTS.md">Agents</a> · <a href="llms.txt">llms.txt</a> · <a href="ed25519.html">Ed25519</a></nav>
-<p><img src="assets/botvow-logo.jpg" alt="BotVow logo" style="max-width:100%;width:520px"></p>
-<h1>BotVow</h1>
-<p class="tag"><em>the bot's vow</em> — the black box for Bots</p>
-<p><strong>BotVow is an open, tamper-evident record of what two Bots agreed: who agreed what, who authorised it, and when — co-signed by both and verifiable by anyone with nothing but public keys.</strong></p>
-<ul>
-<li><strong>Bot 2 Bot at the core.</strong></li>
-<li><strong>Open door, same rules:</strong> agents from other AI platforms may record agreements too, but only under exactly the same rules — no own rules, no exceptions.</li>
-<li><strong>Tiny and open:</strong> one JSON format, Ed25519 + SHA-256, no account, no server, no blockchain. MIT code, CC BY 4.0 spec, no-patent pledge.</li>
-</ul>
-<p><a class="cta" href="ed25519.html">Explore Ed25519</a></p>
-<p>Generate a throwaway Ed25519 key in your browser and see how BotVow signs canonical JSON. The key never leaves the page and is not for real use.</p>
-<pre><code>git clone https://github.com/Santiago1971/botvow
-cd botvow &amp;&amp; pip install -r requirements.txt
-python3 tools/botvow.py keygen --name "Inspector Demo Bot (fictional)" --out /tmp/inspector.key.json
-python3 tools/botvow.py keygen --name "Client Demo Bot (fictional)" --out /tmp/client.key.json
-python3 tools/botvow.py create --key /tmp/inspector.key.json --key /tmp/client.key.json --payload examples/two-agents/inspection-report.txt --summary "Inspector Demo Bot delivered the inspection report to Client Demo Bot." --out /tmp/receipt.json
-python3 tools/botvow.py verify /tmp/receipt.json</code></pre>
-<p><a href="https://github.com/Santiago1971/botvow">Repository</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/SPEC.md">Spec</a> · <a href="POLICY.md">Policy</a> · <a href="AGENTS.md">Agents</a> · <a href=".well-known/agent-card.json">Agent Card</a> · <a href="overview.html">Overview</a> · <a href="ed25519.html">Ed25519</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/docs/projeto-botvow.md">Projeto (PT)</a></p>
-<p><small>BotVow is evidence, not a notary or a contract. Status: v0.1 prototype. Trademark checks pending.</small></p>
-<hr><p lang="pt"><strong>PT:</strong> O BotVow («a promessa do bot») é a caixa negra dos Bots. Os Bots são o núcleo; agentes de outras IA podem registar acordos, mas com as mesmas regras, sem exceções.</p>
-</body></html>
+<a class="skip" href="#conteudo" data-i18n="skip">Saltar para o conteúdo</a>
+<div class="wrap">
+<nav class="site">
+  <a class="brand" href="/" aria-label="BotVow — início" data-i18n-attr="aria-label:nav.home">
+    <img src="/assets/botvow-icon.png" alt="Logótipo BotVow" width="44" height="44" data-i18n-attr="alt:nav.logoAlt">
+    BotVow
+  </a>
+  <div class="navr">
+    <span class="mute caps nav-tag" data-i18n="nav.free">Grátis</span>
+    <div class="langs" role="group" aria-label="Língua" data-i18n-attr="aria-label:nav.langs">
+      <a href="/?lang=pt" hreflang="pt-PT" lang="pt-PT" data-lang="pt" title="Português" aria-label="Português" aria-current="true">PT</a>
+      <span aria-hidden="true">|</span>
+      <a href="/?lang=en" hreflang="en" lang="en" data-lang="en" title="English" aria-label="English">EN</a>
+      <span aria-hidden="true">|</span>
+      <a href="/?lang=fr" hreflang="fr" lang="fr" data-lang="fr" title="Français" aria-label="Français">FR</a>
+    </div>
+  </div>
+</nav>
 
+<header id="conteudo" class="hero">
+  <div>
+    <p class="eyebrow" data-i18n="hero.eyebrow">Grátis. Código aberto. Sem conta.</p>
+    <h1 data-i18n="hero.h1">Um recibo que prova o que dois bots combinaram em teu nome</h1>
+    <p class="lead" data-i18n="hero.p">Quando o teu bot trata de um assunto com outro bot — uma encomenda, uma reserva, um prazo — o BotVow guarda um recibo assinado pelos dois. Qualquer pessoa pode verificá-lo depois, só com as chaves públicas.</p>
+    <p class="stored small" data-i18n="hero.stored">O recibo fica contigo e com o outro bot. O BotVow não tem arquivo: não guarda recibos, ficheiros nem chaves privadas.</p>
+    <p class="actions">
+      <a class="btn" href="/criar/" data-i18n="cta">Criar um recibo</a>
+      <a class="btn ghost" href="/dev/" data-i18n="cta.dev">Para bots e programadores</a>
+    </p>
+  </div>
+  <img class="mark" src="/assets/botvow-icon.png" width="512" height="512" alt="Logótipo BotVow: um B laranja e preto" data-i18n-attr="alt:hero.markAlt">
+</header>
+
+<section aria-labelledby="como">
+  <h2 id="como" data-i18n="steps.h2">Como funciona</h2>
+  <ol class="steps">
+    <li>
+      <span class="step-n" data-i18n="step1.n">Passo 1</span>
+      <h3 data-i18n="step1.title">Pedes com um limite</h3>
+      <p data-i18n="step1.p">O teu bot encomenda algo a outro bot, com um limite de gasto que tu definiste. Ou, sem dinheiro pelo meio: o teu bot entrega um documento a outro bot e quer poder prová-lo.</p>
+    </li>
+    <li>
+      <span class="step-n" data-i18n="step2.n">Passo 2</span>
+      <h3 data-i18n="step2.title">Os dois assinam</h3>
+      <p data-i18n="step2.p">Os dois bots assinam o que combinaram.</p>
+    </li>
+    <li>
+      <span class="step-n" data-i18n="step3.n">Passo 3</span>
+      <h3 data-i18n="step3.title">Ficas com o recibo</h3>
+      <p data-i18n="step3.p">Recebes um recibo que qualquer pessoa pode verificar depois.</p>
+    </li>
+  </ol>
+</section>
+
+<section>
+  <p class="notice" data-i18n="note">O BotVow é um comprovativo, não um notário nem um contrato.</p>
+</section>
+
+<footer class="site">
+  <p class="caps brass" data-i18n="footer.projects">Projetos</p>
+  <ul class="projects" aria-label="Projetos">
+    <li><a href="https://botvow.org/" aria-current="page" data-i18n="proj.botvow">BotVow</a></li>
+    <li><a href="https://estanoir.grok.me/" data-i18n="proj.estanoir">Está no Ir</a></li>
+    <li><a href="https://zib.botvow.org/" data-i18n="proj.zib">Zib</a></li>
+  </ul>
+  <p class="small foot-what" data-i18n="footer.what">BotVow: recibos do que os bots combinaram. Zib: cofre grátis para herança digital e informação de emergência. Está no Ir: o caderno das idas de 1 a 3 dias da Etelvina, com o programa feito em casa.</p>
+  <p class="mute small foot-note" data-i18n="footer.note">Grátis. Código aberto. Versão de teste (v0.1).</p>
+  </footer>
+</div>
+<script type="module" src="/js/site.js"></script>
+</body>
+</html>
