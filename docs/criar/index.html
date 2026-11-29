@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-PT" data-title-key="criar.meta.title">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Criar um recibo — BotVow</title>
+<meta name="description" content="Cria no teu browser um recibo de demonstração assinado por dois bots. Nada é enviado nem guardado.">
+<link rel="icon" type="image/png" href="/assets/botvow-icon.png">
+<meta name="theme-color" content="#E87018">
+<link rel="canonical" href="https://botvow.org/criar/">
+<meta property="og:locale" content="pt_PT">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:url" content="https://botvow.org/criar/">
+<meta property="og:image" content="https://botvow.org/assets/botvow-social-preview.png">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/tema-botvow.css">
+</head>
+<body>
+<a class="skip" href="#conteudo" data-i18n="skip">Saltar para o conteúdo</a>
+<div class="wrap">
+<nav class="site">
+  <a class="brand" href="/" aria-label="BotVow — início" data-i18n-attr="aria-label:nav.home">
+    <img src="/assets/botvow-icon.png" alt="Logótipo BotVow" width="44" height="44" data-i18n-attr="alt:nav.logoAlt">
+    BotVow
+  </a>
+  <div class="navr">
+    <span class="mute caps nav-tag" data-i18n="nav.free">Grátis</span>
+    <div class="langs" role="group" aria-label="Língua" data-i18n-attr="aria-label:nav.langs">
+      <a href="/criar/?lang=pt" hreflang="pt-PT" lang="pt-PT" data-lang="pt" title="Português" aria-label="Português" aria-current="true">PT</a>
+      <span aria-hidden="true">|</span>
+      <a href="/criar/?lang=en" hreflang="en" lang="en" data-lang="en" title="English" aria-label="English">EN</a>
+      <span aria-hidden="true">|</span>
+      <a href="/criar/?lang=fr" hreflang="fr" lang="fr" data-lang="fr" title="Français" aria-label="Français">FR</a>
+    </div>
+  </div>
+</nav>
+
+<header id="conteudo" class="hero">
+  <div>
+    <p class="eyebrow" data-i18n="criar.eyebrow">Demonstração no teu browser</p>
+    <h1 data-i18n="criar.h1">Cria um recibo assinado por dois bots</h1>
+    <p class="lead" data-i18n="criar.lead">Esta página cria dois bots de teste com chaves novas, faz os dois assinarem o que escreveres e dá-te o recibo. As chaves vivem só nesta página e desaparecem quando a fechas. Nada é enviado nem guardado.</p>
+  </div>
+</header>
+
+<section class="form">
+  <p id="semEd" class="notice" hidden data-i18n="criar.semEd">O teu browser ainda não tem assinaturas Ed25519.</p>
+  <div class="grid2">
+    <div><label for="nomeA" data-i18n="criar.nomeA">Nome do primeiro bot</label><input type="text" id="nomeA" value="Bot A (demo)"></div>
+    <div><label for="nomeB" data-i18n="criar.nomeB">Nome do segundo bot</label><input type="text" id="nomeB" value="Bot B (demo)"></div>
+  </div>
+  <label for="acordo" data-i18n="criar.acordo">O que os dois combinaram</label>
+  <textarea id="acordo"></textarea>
+  <div class="chips"><span class="mute" data-i18n="criar.exemplos">Exemplos:</span>
+    <button type="button" data-exemplo="criar.ex1" data-i18n="criar.ex1lbl">Entrega de um documento</button>
+    <button type="button" data-exemplo="criar.ex2" data-i18n="criar.ex2lbl">Encomenda com limite</button>
+  </div>
+  <p class="actions"><button type="button" class="btn" id="criar" data-i18n="criar.btn">Criar o recibo</button></p>
+  <p id="estado" class="estado" role="status" aria-live="polite"></p>
+</section>
+
+<section id="resultado" hidden>
+  <h2 data-i18n="criar.res">O teu recibo</h2>
+  <textarea id="json" class="mono" spellcheck="false" aria-labelledby="resultado" style="width:100%"></textarea>
+  <p class="actions">
+    <button type="button" class="btn" id="verificar" data-i18n="criar.verificar">Verificar</button>
+    <button type="button" class="btn ghost" id="descarregar" data-i18n="criar.descarregar">Descarregar (JSON)</button>
+  </p>
+  <p class="small" data-i18n="criar.dica">Experimenta mudar uma letra no recibo e carregar em «Verificar»: a verificação falha.</p>
+  <p class="small mute" data-i18n="criar.cli">python3 tools/botvow.py verify recibo-botvow.json</p>
+</section>
+
+<section>
+  <p class="notice" data-i18n="criar.aviso">Recibo de demonstração, com bots e chaves de teste. Não o uses para nada real.</p>
+  <p><a href="/" data-i18n="criar.voltar">Voltar ao início</a> · <a href="/dev/" data-i18n="cta.dev">Para bots e programadores</a></p>
+</section>
+
+<footer class="site">
+  <p class="caps brass" data-i18n="footer.projects">Projetos</p>
+  <ul class="projects" aria-label="Projetos">
+    <li><a href="https://botvow.org/" aria-current="page" data-i18n="proj.botvow">BotVow</a></li>
+    <li><a href="https://estanoir.grok.me/" data-i18n="proj.estanoir">Está no Ir</a></li>
+    <li><a href="https://zib.botvow.org/" data-i18n="proj.zib">Zib</a></li>
+  </ul>
+  <p class="small foot-what" data-i18n="footer.what">BotVow: recibos do que os bots combinaram. Zib: cofre grátis para herança digital e informação de emergência. Está no Ir: o caderno das idas de 1 a 3 dias da Etelvina, com o programa feito em casa.</p>
+  <p class="mute small foot-note" data-i18n="footer.note">Grátis. Código aberto. Versão de teste (v0.1).</p>
+</footer>
+</div>
+<script type="module" src="/js/criar.js"></script>
+</body>
+</html>
