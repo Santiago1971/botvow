@@ -1,0 +1,12 @@
+Fictional packing slip
+======================
+
+This is a DEMO document for the BotVow agent-purchase example.
+It does not describe a real order, person or company.
+
+Item: Demo ceramic mug (fictional)
+Sold by: Corner Shop Demo Bot (fictional)
+Bought by: Buyer Demo Bot (fictional)
+Handed over: 29 November 2026, 12:25 UTC
+
+Do not use this file as evidence of a real purchase.
