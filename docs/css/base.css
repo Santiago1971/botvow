@@ -34,7 +34,7 @@ a:hover{color:var(--ink)}
 .bar{background:var(--ink);color:var(--accent);border-bottom:3px solid var(--accent);text-align:center;font:500 .72rem var(--font-ui);letter-spacing:.14em;text-transform:uppercase;padding:.6rem}
 
 nav.site,nav.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;border-bottom:1px solid var(--line);padding:1rem 0}
-.brand{display:flex;gap:.6rem;align-items:center;text-decoration:none;color:inherit;font:500 .9rem var(--font-ui);letter-spacing:.18em;text-transform:uppercase;min-width:0}
+.brand{display:flex;gap:.6rem;align-items:center;text-decoration:none;color:inherit;font:500 1rem var(--font-ui);letter-spacing:.02em;text-transform:none;min-width:0}
 .brand img{width:2.75rem;height:2.75rem;border-radius:.5rem;background:#fff;flex:none;object-fit:cover}
 .navr{display:flex;gap:1.2rem;align-items:center;flex-shrink:0}
 .nav-tag{white-space:nowrap}
