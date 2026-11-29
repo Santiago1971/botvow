@@ -1,0 +1,11 @@
+/* Tema BotVow — laranja do logótipo (#E87018), tinta escura, papel comum do kit. */
+:root{
+  --ink:#1A1A1A;
+  --paper:#f6f1e8;
+  --sheet:#fbf7f0;
+  --line:rgba(26,26,26,.16);
+  --mute:#556070;
+  --accent:#E87018;
+  --accent-deep:#A34E0E;
+  --on-accent:#1A1A1A;
+}
