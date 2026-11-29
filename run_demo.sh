@@ -16,6 +16,8 @@ echo "--- unit tests ---"
 python3 -m unittest discover -s tests
 echo "--- two-agent delivery example ---"
 sh examples/two-agents/run.sh
+echo "--- agent-purchase example ---"
+sh examples/agent-purchase/run.sh
 echo "--- module tests: translator ---"
 python3 modules/translator/tests/test_translate.py
 echo "--- module tests: agent-card ---"
@@ -24,4 +26,5 @@ if python3 -c "import jsonschema" 2>/dev/null; then
   echo "--- schema ---"
   python3 tools/check_schema.py examples/bot2bot-log.json
   python3 tools/check_schema.py examples/open-door-log.json
+  python3 tools/check_schema.py examples/agent-purchase/receipt.json
 fi
