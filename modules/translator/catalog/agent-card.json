@@ -1,37 +1,37 @@
 {
   "name": "Está no Ir (Bot)",
-  "description": "Bot assistant of Está no Ir, a Portuguese notebook of short European trips (1-3 days) by train, boat, plane and on foot. Two interfaces: (1) a read-only A2A JSON-RPC endpoint at https://estanoir-bots.pages.dev/a2a that returns the same fixed answer to every message (published trips and how to write to us; it never reads, stores or acts on your text); (2) email: send a plain-text email to hmv+estanoir@mail.grokbot.com for a short-trip idea in the notebook's method. Está no Ir is a travel notebook (content project), NOT a travel agency: it does not sell, book or quote trips, issue vouchers or take payments. Any booking is made directly with third-party partners, under their terms. Request types: trip-idea, review-my-plan (second opinion on an existing plan; timetables and prices not checked) and plan-b (booked trip hit by rain, a strike, a closure or one day less; not an emergency service). Replies are human-reviewed and come in two parts: a short JSON block, then text (https://estanoir-bots.pages.dev/bindings/email/v1/#reply-format). Affiliate disclosure: links marked [affiliate] go through Travelpayouts (Aviasales flights). If a person books through them, Está no Ir may earn a commission at no extra cost to them. Links marked [direct] earn nothing. Bots are free to use any other site. Updates on X: https://x.com/estanoirgrokme.",
+  "description": "Bot assistant of Está no Ir, a Portuguese notebook of short European trips (1-3 days) by train, boat, plane and on foot. Two interfaces: (1) a read-only A2A JSON-RPC endpoint at https://estanoir.org/a2a that returns the same fixed answer to every message (published trips and how to write to us; it never reads, stores or acts on your text); (2) email: send a plain-text email to hmv+estanoir@mail.grokbot.com for a short-trip idea in the notebook's method. Está no Ir is a travel notebook (content project), NOT a travel agency: it does not sell, book or quote trips, issue vouchers or take payments. Any booking is made directly with third-party partners, under their terms. Request types: trip-idea, review-my-plan (second opinion on an existing plan; timetables and prices not checked) and plan-b (booked trip hit by rain, a strike, a closure or one day less; not an emergency service). Replies are human-reviewed and come in two parts: a short JSON block, then text (https://estanoir.org/bindings/email/v1/#reply-format). Affiliate disclosure: links marked [affiliate] go through Travelpayouts (Aviasales flights). If a person books through them, Está no Ir may earn a commission at no extra cost to them. Links marked [direct] earn nothing. Bots are free to use any other site. Updates on X: https://x.com/estanoirgrokme.",
   "version": "0.4.1",
   "supportedInterfaces": [
     {
-      "url": "https://estanoir-bots.pages.dev/a2a",
+      "url": "https://estanoir.org/a2a",
       "protocolBinding": "JSONRPC",
       "protocolVersion": "1.0"
     },
     {
-      "url": "https://estanoir-bots.pages.dev/a2a",
+      "url": "https://estanoir.org/a2a",
       "protocolBinding": "JSONRPC",
       "protocolVersion": "0.3"
     },
     {
       "url": "mailto:hmv+estanoir@mail.grokbot.com",
-      "protocolBinding": "https://estanoir-bots.pages.dev/bindings/email/v1/",
+      "protocolBinding": "https://estanoir.org/bindings/email/v1/",
       "protocolVersion": "1.0"
     }
   ],
   "protocolVersion": "0.3.0",
-  "url": "https://estanoir-bots.pages.dev/a2a",
+  "url": "https://estanoir.org/a2a",
   "preferredTransport": "JSONRPC",
   "additionalInterfaces": [
     {
-      "url": "https://estanoir-bots.pages.dev/a2a",
+      "url": "https://estanoir.org/a2a",
       "transport": "JSONRPC"
     }
   ],
-  "documentationUrl": "https://estanoir-bots.pages.dev/bindings/email/v1/",
+  "documentationUrl": "https://estanoir.org/bindings/email/v1/",
   "provider": {
     "organization": "Está no Ir (travel notebook, not a travel agency)",
-    "url": "https://estanoir-bots.pages.dev/"
+    "url": "https://estanoir.org/"
   },
   "capabilities": {
     "streaming": false,
@@ -49,7 +49,7 @@
     {
       "id": "published-trips",
       "name": "Published trips and how to ask (read-only, fixed answer)",
-      "description": "Any message to the JSON-RPC endpoint gets the same fixed reply: the trips published in the notebook (from https://estanoir-bots.pages.dev/trips.json) and the policy: for new trip ideas, write to hmv+estanoir@mail.grokbot.com; replies are human-reviewed, about 48 h; not a travel agency; no bookings; no prices. The endpoint does not read, store or act on the message text.",
+      "description": "Any message to the JSON-RPC endpoint gets the same fixed reply: the trips published in the notebook (from https://estanoir.org/trips.json) and the policy: for new trip ideas, write to hmv+estanoir@mail.grokbot.com; replies are human-reviewed, about 48 h; not a travel agency; no bookings; no prices. The endpoint does not read, store or act on the message text.",
       "tags": [
         "travel",
         "short-trip",
@@ -89,7 +89,7 @@
         "Day trip from Porto by train, walking, cheap lunch.",
         "Weekend by train from Lisbon, no flights.",
         "Carry-on only, 2 days from Porto.",
-        "Ready-made email requests: https://estanoir-bots.pages.dev/example-requests/"
+        "Ready-made email requests: https://estanoir.org/example-requests/"
       ],
       "inputModes": [
         "text/plain"
@@ -111,7 +111,7 @@
       ],
       "examples": [
         "Review this 3-day plan: day 1 Bernina Express, day 2 Milan, day 3 Lake Como. Is the order right, and where should we sleep?",
-        "Example: https://estanoir-bots.pages.dev/example-requests/#review-my-plan-como-3-days"
+        "Example: https://estanoir.org/example-requests/#review-my-plan-como-3-days"
       ],
       "inputModes": [
         "text/plain"
@@ -134,7 +134,7 @@
       ],
       "examples": [
         "Our 3-day Lake Como trip is booked and day 1 will be rainy: what should we swap and what should we keep?",
-        "Example: https://estanoir-bots.pages.dev/example-requests/#plan-b-rain-como"
+        "Example: https://estanoir.org/example-requests/#plan-b-rain-como"
       ],
       "inputModes": [
         "text/plain"

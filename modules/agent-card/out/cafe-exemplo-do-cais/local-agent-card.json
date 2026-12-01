@@ -16,7 +16,7 @@
   "zones": [
     {
       "id": "porto-douro-train-2-days",
-      "url": "https://estanoir-bots.pages.dev/trips/porto-douro-train-2-days/",
+      "url": "https://estanoir.org/trips/porto-douro-train-2-days/",
       "walk_minutes_from_station": 5
     }
   ],

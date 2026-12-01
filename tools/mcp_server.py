@@ -19,7 +19,7 @@ import botvow as bv
 
 PROTOCOL_VERSION = "2025-06-18"
 SERVER_NAME = "botvow"
-SERVER_VERSION = "0.1.0"
+SERVER_VERSION = "0.1.1"
 
 CREATE_SCHEMA = {
     "type": "object",

@@ -1,5 +1,5 @@
-import { initLang } from './i18n.js?v=20261129b';
-import { STRINGS } from './strings.js?v=20261129b';
+import { initLang } from './i18n.js?v=20261201a';
+import { STRINGS } from './strings.js?v=20261201a';
 
 const ORIGIN = 'https://botvow.org';
 

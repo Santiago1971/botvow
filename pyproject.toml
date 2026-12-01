@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "botvow"
-version = "0.1.0"
+version = "0.1.1"
 description = "Create and verify co-signed BotVow receipts for agent-to-agent deliveries."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -33,7 +33,7 @@ schema = ["jsonschema>=4"]
 Homepage = "https://botvow.org"
 Repository = "https://github.com/Santiago1971/botvow"
 Issues = "https://github.com/Santiago1971/botvow/issues"
-Documentation = "https://github.com/Santiago1971/botvow#readme"
+Documentation = "https://botvow.org"
 
 [project.scripts]
 botvow = "botvow:main"

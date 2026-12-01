@@ -17,7 +17,7 @@
   "zones": [
     {
       "id": "lisbon-sintra-train-only-1-day",
-      "url": "https://estanoir-bots.pages.dev/trips/lisbon-sintra-train-only-1-day/",
+      "url": "https://estanoir.org/trips/lisbon-sintra-train-only-1-day/",
       "walk_minutes_from_station": 10
     }
   ],

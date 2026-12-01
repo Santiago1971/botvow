@@ -9,7 +9,7 @@
     "en": "Fictional example: riverside café near the station. It does not exist."
   },
   "address": {"locality": "Peso da Régua", "municipality": "Peso da Régua", "country": "PT"},
-  "zones": [{"id": "porto-douro-train-2-days", "url": "https://estanoir-bots.pages.dev/trips/porto-douro-train-2-days/", "walk_minutes_from_station": 5}],
+  "zones": [{"id": "porto-douro-train-2-days", "url": "https://estanoir.org/trips/porto-douro-train-2-days/", "walk_minutes_from_station": 5}],
   "languages": ["pt", "en"],
   "opening_hours": {
     "timezone": "Europe/Lisbon",

@@ -8,4 +8,4 @@
 - Public holidays: open_as_usual
 - Booking: email (reservas@example.invalid), always confirmed by a person
 - Card: local-agent-card.json (local-agent-card/0.1), last updated 2026-11-13
-- Near Está no Ir trip: https://estanoir-bots.pages.dev/trips/lisbon-sintra-train-only-1-day/
+- Near Está no Ir trip: https://estanoir.org/trips/lisbon-sintra-train-only-1-day/

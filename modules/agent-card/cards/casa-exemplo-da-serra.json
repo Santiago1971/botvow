@@ -10,7 +10,7 @@
     "fr": "Exemple fictif d'hébergement local, 3 chambres, à pied de la gare de Sintra."
   },
   "address": {"locality": "Sintra", "municipality": "Sintra", "country": "PT"},
-  "zones": [{"id": "lisbon-sintra-train-only-1-day", "url": "https://estanoir-bots.pages.dev/trips/lisbon-sintra-train-only-1-day/", "walk_minutes_from_station": 10}],
+  "zones": [{"id": "lisbon-sintra-train-only-1-day", "url": "https://estanoir.org/trips/lisbon-sintra-train-only-1-day/", "walk_minutes_from_station": 10}],
   "languages": ["pt", "en", "fr"],
   "opening_hours": {
     "timezone": "Europe/Lisbon",
