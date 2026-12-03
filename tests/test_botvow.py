@@ -43,8 +43,14 @@ class BotVowTests(unittest.TestCase):
 
     def test_unknown_spec_rejected(self):
         t = copy.deepcopy(self.log)
-        for e in t: e["spec"] = "botvow/0.2"
+        for e in t: e["spec"] = "botvow/9.9"
         self.assertTrue(any("unknown spec" in e for e in bv.verify(t)))
+
+    def test_v01_relabelled_as_v02_rejected(self):
+        # Upgrading the label without hybrid keys and signatures must not pass (with or without ML-DSA installed).
+        t = copy.deepcopy(self.log)
+        for e in t: e["spec"] = "botvow/0.2"
+        self.assertTrue(bv.verify(t))
 
     def test_unknown_algorithm_rejected(self):
         t = copy.deepcopy(self.log); t[1]["signatures"][0]["alg"] = "ML-DSA-87"

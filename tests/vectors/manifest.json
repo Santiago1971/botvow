@@ -1,0 +1,134 @@
+{
+  "note": "Cross-language vectors for botvow/0.1 and botvow/0.2. Fictional parties, DEMO KEYS ONLY. Checked by tests/test_vectors.py (Python), tests/verify_browser_unit.mjs (Node) and the Playwright run (Chrome).",
+  "vectors": [
+    {
+      "file": "v01-agent-purchase.json",
+      "made_by": "python (botvow/0.1, unchanged example)",
+      "browser": {
+        "ok": true
+      },
+      "python": null
+    },
+    {
+      "file": "py-v02-valid.json",
+      "made_by": "python",
+      "browser": {
+        "ok": true
+      },
+      "python": null
+    },
+    {
+      "file": "py-v02-pq-removed.json",
+      "made_by": "python",
+      "browser": {
+        "code": "hybrid_incomplete",
+        "detail": "ML-DSA-87"
+      },
+      "python": "missing: ML-DSA-87"
+    },
+    {
+      "file": "py-v02-ed-removed.json",
+      "made_by": "python",
+      "browser": {
+        "code": "hybrid_incomplete",
+        "detail": "Ed25519"
+      },
+      "python": "missing: Ed25519"
+    },
+    {
+      "file": "py-v02-spec-downgraded.json",
+      "made_by": "python",
+      "browser": {
+        "code": "downgrade"
+      },
+      "python": "downgrade"
+    },
+    {
+      "file": "py-v02-mixed-spec.json",
+      "made_by": "python",
+      "browser": {
+        "code": "mixed_spec"
+      },
+      "python": "mixed or downgraded"
+    },
+    {
+      "file": "py-v02-kid-swapped.json",
+      "made_by": "python",
+      "browser": {
+        "code": "invalid",
+        "detail": "kid does not match its two public keys"
+      },
+      "python": "does not match its two public keys"
+    },
+    {
+      "file": "py-v02-pq-key-swapped.json",
+      "made_by": "python",
+      "browser": {
+        "code": "invalid",
+        "detail": "kid does not match its two public keys"
+      },
+      "python": "does not match its two public keys"
+    },
+    {
+      "file": "py-v02-ed-sig-tampered.json",
+      "made_by": "python",
+      "browser": {
+        "code": "invalid",
+        "detail": "Ed25519 signature"
+      },
+      "python": "INVALID Ed25519 signature"
+    },
+    {
+      "file": "py-v02-pq-sig-tampered.json",
+      "made_by": "python",
+      "browser": {
+        "code": "invalid",
+        "detail": "ML-DSA-87 signature"
+      },
+      "python": "INVALID ML-DSA-87 signature"
+    },
+    {
+      "file": "py-v02-unknown-alg.json",
+      "made_by": "python",
+      "browser": {
+        "code": "unknown_alg",
+        "detail": "ML-DSA-65"
+      },
+      "python": "unknown algorithm"
+    },
+    {
+      "file": "py-v02-content-edited.json",
+      "made_by": "python",
+      "browser": {
+        "code": "invalid",
+        "detail": "entry_hash"
+      },
+      "python": "entry_hash does not match"
+    },
+    {
+      "file": "js-v02-valid.json",
+      "made_by": "node (tests/vectors/make_js_vectors.mjs: WebCrypto Ed25519 + embedded noble ML-DSA-87)",
+      "browser": {
+        "ok": true
+      },
+      "python": null
+    },
+    {
+      "file": "js-v02-pq-sig-tampered.json",
+      "made_by": "node",
+      "browser": {
+        "code": "invalid",
+        "detail": "ML-DSA-87 signature"
+      },
+      "python": "INVALID ML-DSA-87 signature"
+    },
+    {
+      "file": "chrome-v02-valid.json",
+      "made_by": "chrome (Playwright, same builder as node, run inside the page)",
+      "browser": {
+        "ok": true
+      },
+      "python": null
+    }
+  ]
+}

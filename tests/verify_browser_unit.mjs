@@ -31,10 +31,17 @@ await test("own rules, even co-signed, are rejected", async () =>
 
 // Negative: unknown version, with every entry changed (the hash and signatures are then wrong too,
 // but the answer must be the specific "unknown_spec" one).
-await test("unknown version botvow/0.2 -> unknown_spec", async () => {
+await test("unknown version botvow/9.9 -> unknown_spec", async () => {
+  const log = clone(load("docs/examples/receipt-demo.json"));
+  for (const e of log) e.spec = "botvow/9.9";
+  assert.deepEqual(await verifyReceipt(log), { ok: false, code: "unknown_spec", detail: "botvow/9.9" });
+});
+await test("a 0.1 receipt relabelled botvow/0.2 is refused (no ML-DSA keys or signatures)", async () => {
   const log = clone(load("docs/examples/receipt-demo.json"));
   for (const e of log) e.spec = "botvow/0.2";
-  assert.deepEqual(await verifyReceipt(log), { ok: false, code: "unknown_spec", detail: "botvow/0.2" });
+  const r = await verifyReceipt(log);
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "hybrid_incomplete");
 });
 await test("one entry with a different version -> unknown_spec", async () => {
   const log = clone(load("docs/examples/receipt-demo.json")); log[1].spec = "botvow/9";
@@ -95,6 +102,99 @@ await test("freshly made receipt verifies; a missing co-signature is rejected", 
   assert.equal((await verifyReceipt(log)).ok, true);
   const log2 = [log[0], await entry(1, log[0].entry_hash, "seal", a, { entries: 1 }, [a])];
   assert.equal((await verifyReceipt(log2)).code, "invalid");
+});
+
+// ---- botvow/0.2 (hybrid Ed25519 + ML-DSA-87) ----
+const { kidV2, NOBLE_PATH } = await import("../docs/js/verify.js");
+const VEC = "tests/vectors";
+const manifest = load(`${VEC}/manifest.json`).vectors;
+let nativeMl = true;
+try { await subtle.importKey("raw-public", new Uint8Array(2592), { name: "ML-DSA-87" }, false, ["verify"]); } catch { nativeMl = false; }
+const modes = nativeMl ? ["noble", "webcrypto", "auto"] : ["noble", "auto"];
+console.log(`(ML-DSA-87 in this Node's WebCrypto: ${nativeMl ? "yes" : "no"}; modes tested: ${modes.join(", ")})`);
+
+const expectResult = (r, exp, name) => {
+  if (exp.ok) { assert.equal(r.ok, true, `${name}: ${JSON.stringify(r)}`); return; }
+  assert.equal(r.ok, false, name);
+  assert.equal(r.code, exp.code, `${name}: ${JSON.stringify(r)}`);
+  if (exp.detail) assert.ok(String(r.detail).includes(exp.detail), `${name}: ${JSON.stringify(r)}`);
+};
+for (const v of manifest) {
+  if (!fs.existsSync(path.join(ROOT, VEC, v.file))) { console.log(`(vector ${v.file} not made yet; made by the Playwright run)`); continue; }
+  for (const pq of modes) {
+    await test(`vector ${v.file} [${pq}] -> ${v.browser.ok ? "ok" : v.browser.code}`, async () =>
+      expectResult(await verifyReceipt(load(`${VEC}/${v.file}`), subtle, { pq }), v.browser, v.file));
+  }
+}
+await test("0.2 example (docs/examples/receipt-demo-v02.json) verifies and says which ML-DSA code ran", async () => {
+  const r = await verifyReceipt(load("docs/examples/receipt-demo-v02.json"), subtle, { pq: "noble" });
+  assert.deepEqual(r, { ok: true, pq: "noble" });
+});
+await test("0.1 results unchanged: exactly { ok: true }, no pq field", async () =>
+  assert.deepEqual(await verifyReceipt(load("examples/bot2bot-log.json")), { ok: true }));
+await test("kid binds both keys (same formula as Python)", async () => {
+  const p = load("docs/examples/receipt-demo-v02.json")[0].content.parties[0];
+  const ub = (s) => new Uint8Array(Buffer.from(s, "base64url"));
+  assert.equal(await kidV2(ub(p.pubkey), ub(p.pq_pubkey)), p.kid);
+});
+const v2 = () => clone(load("docs/examples/receipt-demo-v02.json"));
+await test("0.2: PQ signature removed (not relinked) -> hybrid_incomplete", async () => {
+  const log = v2(); log[2].signatures = log[2].signatures.filter((s) => s.alg !== "ML-DSA-87");
+  assert.deepEqual(await verifyReceipt(log, subtle, { pq: "noble" }), { ok: false, code: "hybrid_incomplete", detail: "ML-DSA-87" });
+});
+await test("0.2: spec downgraded to 0.1 -> downgrade", async () => {
+  const log = v2(); for (const e of log) e.spec = "botvow/0.1";
+  assert.equal((await verifyReceipt(log)).code, "downgrade");
+});
+await test("0.2: spec downgraded and PQ signatures stripped -> downgrade", async () => {
+  const log = v2(); for (const e of log) { e.spec = "botvow/0.1"; e.signatures = e.signatures.filter((s) => s.alg === "Ed25519"); }
+  assert.equal((await verifyReceipt(log)).code, "downgrade");
+});
+await test("0.2: one entry 0.1 -> mixed_spec", async () => {
+  const log = v2(); log[1].spec = "botvow/0.1";
+  assert.equal((await verifyReceipt(log)).code, "mixed_spec");
+});
+await test("0.2: kid swapped in the genesis -> invalid", async () => {
+  const log = v2(); log[0].content.parties[0].kid = log[0].content.parties[1].kid;
+  assert.equal((await verifyReceipt(log, subtle, { pq: "noble" })).code, "invalid");
+});
+await test("0.2: PQ key swapped -> invalid (kid mismatch)", async () => {
+  const log = v2(); const ps = log[0].content.parties; ps[0].pq_pubkey = ps[1].pq_pubkey;
+  const r = await verifyReceipt(log, subtle, { pq: "noble" });
+  assert.equal(r.code, "invalid"); assert.match(r.detail, /kid does not match/);
+});
+await test("0.2: unknown pq_alg in a party -> unknown_alg", async () => {
+  const log = v2(); log[0].content.parties[0].pq_alg = "ML-DSA-44";
+  assert.deepEqual(await verifyReceipt(log, subtle, { pq: "noble" }), { ok: false, code: "unknown_alg", detail: "ML-DSA-44" });
+});
+await test("0.2: SLH-DSA signature object -> unknown_alg", async () => {
+  const log = v2(); log[1].signatures[1].alg = "SLH-DSA-SHAKE-256f";
+  assert.equal((await verifyReceipt(log)).code, "unknown_alg");
+});
+await test("0.2: duplicate signature -> invalid", async () => {
+  const log = v2(); log[1].signatures.push(clone(log[1].signatures[1]));
+  assert.equal((await verifyReceipt(log)).code, "invalid");
+});
+await test("0.2: noble refuses wrong-context and truncated signatures (never throws)", async () => {
+  const { ml_dsa87 } = await import("../docs/js/" + NOBLE_PATH.slice(2));
+  const log = v2(); const e = log[1]; const s = e.signatures.find((x) => x.alg === "ML-DSA-87");
+  const { signatures, entry_hash, ...b } = e;
+  const pk = new Uint8Array(Buffer.from(log[0].content.parties[0].pq_pubkey, "base64url"));
+  const sig = new Uint8Array(Buffer.from(s.sig, "base64url"));
+  assert.equal(ml_dsa87.verify(sig, canon(b), pk, { context: new TextEncoder().encode("botvow/0.2") }), true);
+  assert.equal(ml_dsa87.verify(sig, canon(b), pk), false);
+  s.sig = s.sig.slice(0, 100);
+  assert.equal((await verifyReceipt(log, subtle, { pq: "noble" })).code, "invalid");
+});
+await test("vendored noble files match VENDOR.json hashes", async () => {
+  const { createHash } = await import("node:crypto");
+  const base = "docs/js/vendor/noble-post-quantum-0.7.1";
+  const vendor = load(`${base}/VENDOR.json`);
+  assert.ok(vendor.audit.includes("NOT been independently audited"));
+  for (const f of vendor.files) {
+    const h = createHash("sha256").update(fs.readFileSync(path.join(ROOT, base, f.path))).digest("hex");
+    assert.equal(h, f.vendored_sha256, f.path);
+  }
 });
 
 console.log(`\n${n} browser-verifier tests passed`);

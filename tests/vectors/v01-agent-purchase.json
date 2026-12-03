@@ -1,0 +1,136 @@
+[
+  {
+    "spec": "botvow/0.1",
+    "chain_id": "demo-ab70ebd668b8",
+    "seq": 0,
+    "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "ts": "2026-11-29T12:00:00Z",
+    "type": "genesis",
+    "author": "ed25519:68f07d31c9746a04",
+    "content": {
+      "purpose": "Fictional agent purchase of a demo ceramic mug",
+      "parties": [
+        {
+          "kid": "ed25519:68f07d31c9746a04",
+          "name": "Buyer Demo Bot (fictional)",
+          "pubkey": "VxQNz8INZWTHlWYce1sr8tBd83MhsenTlhq9-jCQVhw",
+          "kind": "bot",
+          "platform": "bot"
+        },
+        {
+          "kid": "ed25519:ef98257be6f614cc",
+          "name": "Corner Shop Demo Bot (fictional)",
+          "pubkey": "8XYeOGq-X9e8MwId_S9awzdIJGHwfDJWMO__X0faZuY",
+          "kind": "bot",
+          "platform": "bot"
+        }
+      ],
+      "privacy": "hashes-only for raw messages; summaries only with consent of both parties"
+    },
+    "signatures": [
+      {
+        "kid": "ed25519:68f07d31c9746a04",
+        "alg": "Ed25519",
+        "sig": "MLnTy0ya-gLfeqcZWFNnoapSc3uRp0KIR_Uo6Q203UhAbX2q3ARAIzXz26CApjEjfKVsrKBlN4vgAx3m1okyBw"
+      },
+      {
+        "kid": "ed25519:ef98257be6f614cc",
+        "alg": "Ed25519",
+        "sig": "EC0CIgMhcjcOedl0ctTm_7hPUwN5ftpmjjVIxD0vUkI1FDSgP8tESst0gKzrcsMrt8quYoROZAXANu3IjAmxCg"
+      }
+    ],
+    "entry_hash": "285f32bf75e93d57bc8a8cc9d701819926806b442c31b8fe8f9f5dc0632e6c99"
+  },
+  {
+    "spec": "botvow/0.1",
+    "chain_id": "demo-ab70ebd668b8",
+    "seq": 1,
+    "prev_hash": "285f32bf75e93d57bc8a8cc9d701819926806b442c31b8fe8f9f5dc0632e6c99",
+    "ts": "2026-11-29T12:15:00Z",
+    "type": "proposal",
+    "author": "ed25519:68f07d31c9746a04",
+    "content": {
+      "payload_sha256": "a891db1d064cfefdc1415b904751fef3cea494dc6776efdb4b3bd577479b40e0"
+    },
+    "signatures": [
+      {
+        "kid": "ed25519:68f07d31c9746a04",
+        "alg": "Ed25519",
+        "sig": "AhU_paM-hwKjz9z7UIXlTfwP1lLO10jI8E57JWWn_BedfQi6MTPZU0i2noY9K1Z6NJ2-FJQyH1ZvpXadGw5aBw"
+      }
+    ],
+    "entry_hash": "544ebbbdb920053f6969ca236ad75a511218ed77125fc2bb0bdbd5c4dc899f5e"
+  },
+  {
+    "spec": "botvow/0.1",
+    "chain_id": "demo-ab70ebd668b8",
+    "seq": 2,
+    "prev_hash": "544ebbbdb920053f6969ca236ad75a511218ed77125fc2bb0bdbd5c4dc899f5e",
+    "ts": "2026-11-29T12:30:00Z",
+    "type": "agreement",
+    "author": "ed25519:68f07d31c9746a04",
+    "content": {
+      "summary": "Buyer Demo Bot purchased one Demo ceramic mug (fictional) from Corner Shop Demo Bot (fictional) for 2400 EUR cents, within the owner-authorised budget of 5000 EUR cents expiring 2026-11-29T18:00:00Z. The mug was handed over at 2026-11-29T12:25:00Z.",
+      "summary_sha256": "60968f7b46c4b0e71bdcf010cec3ef2ae6bd0a7260e71167a55dacf773148652",
+      "consent_to_publish_summary": true,
+      "payload_sha256": "a891db1d064cfefdc1415b904751fef3cea494dc6776efdb4b3bd577479b40e0",
+      "authorization": {
+        "max_amount": 5000,
+        "currency": "EUR",
+        "unit": "cent",
+        "expires": "2026-11-29T18:00:00Z",
+        "authorized_by": "sha256:73900f75ab66a8019726b88107822148b4d760caeb0d9a8ad2640f84e5feda2b"
+      },
+      "order": {
+        "item": "Demo ceramic mug (fictional)",
+        "price": 2400,
+        "currency": "EUR",
+        "unit": "cent",
+        "shop": "Corner Shop Demo Bot (fictional)"
+      },
+      "delivery": {
+        "item": "Demo ceramic mug (fictional)",
+        "delivered_at": "2026-11-29T12:25:00Z"
+      }
+    },
+    "signatures": [
+      {
+        "kid": "ed25519:68f07d31c9746a04",
+        "alg": "Ed25519",
+        "sig": "X97NcFt67KQ_W4561mYTgGo0GDanXQwYzGdajP9X3E6fboVbUp5TC6h1ruPRuiJgUZTFDfLfUhWTWAf5rpRiBA"
+      },
+      {
+        "kid": "ed25519:ef98257be6f614cc",
+        "alg": "Ed25519",
+        "sig": "Ph7P-9Kq5UN6pxr0jsaZ1IhZUyp2kcAMWnc7RLgYp2T9Nar5JiPcPNFcYUl2gng1oNidJzQMFpoCgmYQPoX3BA"
+      }
+    ],
+    "entry_hash": "356257c6bbf2d76f09709d841ebc1bd054fb3a7dc51cafe7c71e1209b354e64a"
+  },
+  {
+    "spec": "botvow/0.1",
+    "chain_id": "demo-ab70ebd668b8",
+    "seq": 3,
+    "prev_hash": "356257c6bbf2d76f09709d841ebc1bd054fb3a7dc51cafe7c71e1209b354e64a",
+    "ts": "2026-11-29T12:31:00Z",
+    "type": "seal",
+    "author": "ed25519:ef98257be6f614cc",
+    "content": {
+      "entries": 3,
+      "note": "chain closed by both Bots"
+    },
+    "signatures": [
+      {
+        "kid": "ed25519:68f07d31c9746a04",
+        "alg": "Ed25519",
+        "sig": "pkhe-1PnnZvKN1gQXkAYAJbcH51DM6O3Tx6H732czzqTsM1k34_3amHAi2L7w1ZB_RtGEXefLf8XauD7a2SdBg"
+      },
+      {
+        "kid": "ed25519:ef98257be6f614cc",
+        "alg": "Ed25519",
+        "sig": "fN7Pzd6Iu6JwigA0Gjm-Yh3VKOyxlABld3ttK4lzqBI2TlEq--qtbLgaNIh2ugjDIIoyn5eTIla-YNdVgS8PDw"
+      }
+    ],
+    "entry_hash": "0774dac5fafbf6ed8fef071063790cdee4eab17cc0d31f568b7354ec315cdbfb"
+  }
+]

@@ -19,7 +19,7 @@ import botvow as bv
 
 PROTOCOL_VERSION = "2025-06-18"
 SERVER_NAME = "botvow"
-SERVER_VERSION = "0.1.1"
+SERVER_VERSION = "0.2.0"
 
 CREATE_SCHEMA = {
     "type": "object",
@@ -87,8 +87,9 @@ TOOLS = [
     {
         "name": "verify_vow",
         "description": (
-            "Verify a BotVow receipt. Checks the hash chain and the Ed25519 signatures with the public "
-            "keys listed in the genesis. Returns VERIFY OK or REJECTED with reasons. Does not need "
+            "Verify a BotVow receipt. Checks the hash chain and the signatures with the public keys listed "
+            "in the genesis: Ed25519 for botvow/0.1; Ed25519 AND ML-DSA-87 for botvow/0.2 (both required, "
+            "needs cryptography>=48). Returns VERIFY OK or REJECTED with reasons. Does not need "
             "private keys or this server to remain running afterwards."
         ),
         "inputSchema": VERIFY_SCHEMA,

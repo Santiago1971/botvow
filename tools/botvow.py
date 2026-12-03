@@ -24,6 +24,12 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.exceptions import InvalidSignature
 
 SPEC = "botvow/0.1"
+SPEC_V2 = "botvow/0.2"          # hybrid: Ed25519 + ML-DSA-87, both required (SPEC.md section 11)
+PQ_ALG = "ML-DSA-87"
+PQ_CONTEXT = b"botvow/0.2"      # FIPS 204 context string for every ML-DSA signature
+KID_V2_TAG = b"botvow/0.2-kid\x00"
+PARTY_KEYS_V2 = {"kid", "name", "pubkey", "pq_alg", "pq_pubkey", "kind", "platform", "agent_card"}
+ED25519_PUB_LEN, MLDSA87_PUB_LEN, ED25519_SIG_LEN, MLDSA87_SIG_LEN = 32, 2592, 64, 4627
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXAMPLES = os.path.join(HERE, "..", "examples")
 GENESIS_PREV = "0" * 64
@@ -49,11 +55,58 @@ def pub_raw(priv): return priv.public_key().public_bytes(serialization.Encoding.
 def kid_of(pub_bytes): return "ed25519:" + sha256_hex(pub_bytes)[:16]
 def demo_key(seed): return Ed25519PrivateKey.from_private_bytes(hashlib.sha256(seed.encode()).digest())
 
-def sign(e, priv):
-    e.setdefault("signatures", []).append({"kid": kid_of(pub_raw(priv)), "alg": "Ed25519", "sig": b64u(priv.sign(canon(body_of(e))))})
+# --- botvow/0.2: hybrid Ed25519 + ML-DSA-87 (needs cryptography>=48 with ML-DSA) ---
 
-def make_entry(chain, seq, prev, ts, etype, author, content, signers):
-    e = {"spec": SPEC, "chain_id": chain, "seq": seq, "prev_hash": prev, "ts": ts, "type": etype, "author": author, "content": content}
+MLDSA_MISSING = ("botvow/0.2 needs ML-DSA-87, which this Python 'cryptography' package does not provide. "
+                 "Install cryptography>=48 (pip install 'botvow[pq]' or pip install 'cryptography>=48'). "
+                 "botvow/0.1 receipts still work without it.")
+
+def _mldsa():
+    try:
+        from cryptography.hazmat.primitives.asymmetric import mldsa
+        return mldsa
+    except ImportError:
+        raise RuntimeError(MLDSA_MISSING) from None
+
+def has_mldsa():
+    try:
+        _mldsa().MLDSA87PrivateKey.from_seed_bytes(b"\x00" * 32)
+        return True
+    except Exception:
+        return False
+
+def kid_v2(ed_raw, pq_raw):
+    """kid of a botvow/0.2 party: binds BOTH public keys (domain-separated SHA-256, 128 bits)."""
+    return "bv2:" + sha256_hex(KID_V2_TAG + ed_raw + pq_raw)[:32]
+
+class HybridKey:
+    """A botvow/0.2 signing identity: one Ed25519 key and one ML-DSA-87 key, used together."""
+    def __init__(self, ed_priv, pq_seed):
+        self.ed = ed_priv
+        self.pq_seed = pq_seed
+        self.pq = _mldsa().MLDSA87PrivateKey.from_seed_bytes(pq_seed)
+        self.ed_raw = pub_raw(ed_priv)
+        self.pq_raw = self.pq.public_key().public_bytes_raw()
+        self.kid = kid_v2(self.ed_raw, self.pq_raw)
+
+def demo_hybrid(seed):
+    """DEMO KEYS ONLY: deterministic hybrid key from a public seed string. Never use for anything real."""
+    return HybridKey(demo_key(seed), hashlib.sha256(b"botvow/0.2-demo-mldsa:" + seed.encode()).digest())
+
+def signer_kid(p):
+    return p.kid if isinstance(p, HybridKey) else kid_of(pub_raw(p))
+
+def sign(e, priv):
+    msg = canon(body_of(e))
+    if isinstance(priv, HybridKey):
+        # botvow/0.2: always the pair, over the same canonical body.
+        e.setdefault("signatures", []).append({"kid": priv.kid, "alg": "Ed25519", "sig": b64u(priv.ed.sign(msg))})
+        e["signatures"].append({"kid": priv.kid, "alg": PQ_ALG, "sig": b64u(priv.pq.sign(msg, PQ_CONTEXT))})
+        return
+    e.setdefault("signatures", []).append({"kid": kid_of(pub_raw(priv)), "alg": "Ed25519", "sig": b64u(priv.sign(msg))})
+
+def make_entry(chain, seq, prev, ts, etype, author, content, signers, spec=SPEC):
+    e = {"spec": spec, "chain_id": chain, "seq": seq, "prev_hash": prev, "ts": ts, "type": etype, "author": author, "content": content}
     for p in signers: sign(e, p)
     e["entry_hash"] = entry_hash(e)
     return e
@@ -67,22 +120,34 @@ def has_float(x):
 def build_chain(parties, steps, label):
     """parties: list of (priv, name, kind, platform). steps: list of (ts, type, author_index, content, signer_indexes)."""
     privs = [p[0] for p in parties]
-    chain = "demo-" + sha256_hex(b"".join(pub_raw(k) for k in privs) + label.encode())[:12]
-    plist = [{"kid": kid_of(pub_raw(k)), "name": n, "pubkey": b64u(pub_raw(k)), "kind": kind, "platform": plat}
-             for k, n, kind, plat in parties]
+    v2 = all(isinstance(k, HybridKey) for k in privs)
+    spec = SPEC_V2 if v2 else SPEC
+    edpub = lambda k: k.ed_raw if isinstance(k, HybridKey) else pub_raw(k)
+    chain = "demo-" + sha256_hex(b"".join(edpub(k) for k in privs) + label.encode())[:12]
+    plist = []
+    for k, n, kind, plat in parties:
+        if v2:
+            plist.append({"kid": k.kid, "name": n, "pubkey": b64u(k.ed_raw), "pq_alg": PQ_ALG, "pq_pubkey": b64u(k.pq_raw), "kind": kind, "platform": plat})
+        else:
+            plist.append({"kid": kid_of(pub_raw(k)), "name": n, "pubkey": b64u(pub_raw(k)), "kind": kind, "platform": plat})
     log = [make_entry(chain, 0, GENESIS_PREV, steps[0][0], "genesis", plist[0]["kid"],
                       {"purpose": label, "parties": plist,
-                       "privacy": "hashes-only for raw messages; summaries only with consent of both parties"}, privs)]
+                       "privacy": "hashes-only for raw messages; summaries only with consent of both parties"}, privs, spec)]
     for ts, etype, a, content, signers in steps[1:]:
         prev = log[-1]
-        log.append(make_entry(chain, prev["seq"] + 1, prev["entry_hash"], ts, etype, plist[a]["kid"], content, [privs[i] for i in signers]))
+        log.append(make_entry(chain, prev["seq"] + 1, prev["entry_hash"], ts, etype, plist[a]["kid"], content, [privs[i] for i in signers], spec))
     return log
 
 def verify(log, expected_head=None):
     """Same rules for every party, Bot or agent. Returns a list of errors (empty = OK)."""
     errors = []
     if not isinstance(log, list) or not log: return ["empty log"]
+    if isinstance(log[0], dict) and log[0].get("spec") == SPEC_V2:
+        return verify_v2(log, expected_head)
     g = log[0]
+    if isinstance(g, dict) and isinstance(g.get("content"), dict) and any(
+            isinstance(p, dict) and ("pq_pubkey" in p or "pq_alg" in p) for p in g["content"].get("parties", []) or []):
+        errors.append("downgrade: botvow/0.2 keys (pq_pubkey) in a receipt labelled botvow/0.1; refused")
     if g.get("type") != "genesis" or g.get("seq") != 0 or g.get("prev_hash") != GENESIS_PREV:
         errors.append("entry 0 is not a valid genesis")
     keys, kinds = {}, {}
@@ -135,6 +200,89 @@ def verify(log, expected_head=None):
         errors.append("head hash differs from the published head (truncation or fork)")
     return errors
 
+def verify_v2(log, expected_head=None):
+    """botvow/0.2 (SPEC.md section 11): same rules as 0.1, plus every signer gives BOTH a valid Ed25519
+    and a valid ML-DSA-87 signature, and each kid binds both public keys. Returns a list of errors."""
+    errors = []
+    if not all(isinstance(e, dict) for e in log): return ["entries must be JSON objects"]
+    try:
+        mldsa = _mldsa()
+    except RuntimeError as ex:
+        return [str(ex)]
+    g = log[0]
+    if g.get("type") != "genesis" or g.get("seq") != 0 or g.get("prev_hash") != GENESIS_PREV:
+        errors.append("entry 0 is not a valid genesis")
+    keys = {}
+    parties_raw = g.get("content", {}).get("parties", []) if isinstance(g.get("content"), dict) else []
+    for p in parties_raw if isinstance(parties_raw, list) else []:
+        if not isinstance(p, dict): errors.append("genesis: party must be an object"); continue
+        if set(p) - PARTY_KEYS_V2: errors.append(f"genesis: party {p.get('name')} has fields outside the BotVow rules: {sorted(set(p) - PARTY_KEYS_V2)}")
+        if p.get("kind", "bot") not in PARTY_KINDS: errors.append(f"genesis: party kind {p.get('kind')!r} not allowed")
+        if p.get("pq_alg") != PQ_ALG: errors.append(f"genesis: party {p.get('name')} pq_alg must be {PQ_ALG!r} (got {p.get('pq_alg')!r})"); continue
+        try:
+            ed_raw, pq_raw = ub64u(p["pubkey"]), ub64u(p["pq_pubkey"])
+            if len(ed_raw) != ED25519_PUB_LEN or len(pq_raw) != MLDSA87_PUB_LEN: raise ValueError("key length")
+            if kid_v2(ed_raw, pq_raw) != p.get("kid"):
+                errors.append(f"genesis: kid {p.get('kid')} does not match its two public keys"); continue
+            if p["kid"] in keys: errors.append(f"genesis: duplicate party {p['kid']}"); continue
+            keys[p["kid"]] = (Ed25519PublicKey.from_public_bytes(ed_raw), mldsa.MLDSA87PublicKey.from_public_bytes(pq_raw))
+        except Exception:
+            errors.append("genesis: invalid party key")
+    if len(keys) < 2: errors.append("genesis: needs at least two parties")
+    parties = set(keys)
+    prev = None
+    for i, e in enumerate(log):
+        tag = f"entry {i} ({e.get('type')})"
+        if set(e) != ENTRY_KEYS: errors.append(f"{tag}: fields differ from the BotVow rules (extra: {sorted(set(e) - ENTRY_KEYS)}, missing: {sorted(ENTRY_KEYS - set(e))})")
+        if e.get("spec") != SPEC_V2: errors.append(f"{tag}: spec {e.get('spec')!r} in a {SPEC_V2} receipt (mixed or downgraded versions are not allowed)")
+        if e.get("type") not in TYPES: errors.append(f"{tag}: entry type not allowed by the BotVow rules")
+        if e.get("chain_id") != g.get("chain_id"): errors.append(f"{tag}: chain_id mismatch (splice?)")
+        if e.get("seq") != i: errors.append(f"{tag}: seq {e.get('seq')} != position {i} (deleted/reordered entry)")
+        if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", str(e.get("ts", ""))): errors.append(f"{tag}: ts must be RFC 3339 UTC (…Z)")
+        if i > 0 and prev is not None and e.get("prev_hash") != prev.get("entry_hash"):
+            errors.append(f"{tag}: prev_hash does not match hash of entry {i-1} (broken chain)")
+        if entry_hash(e) != e.get("entry_hash"): errors.append(f"{tag}: entry_hash does not match content (entry was modified)")
+        c = e.get("content", {})
+        if not isinstance(c, dict): errors.append(f"{tag}: content must be an object"); c = {}
+        bad = FORBIDDEN_CONTENT_KEYS & set(c)
+        if bad: errors.append(f"{tag}: own rules or exceptions are not allowed ({sorted(bad)}) - every party follows the same BotVow rules")
+        if has_float(e): errors.append(f"{tag}: floating-point numbers are not allowed (canonical form)")
+        msg = canon(body_of(e)); seen = {}; sigs = e.get("signatures", [])
+        if not isinstance(sigs, list): errors.append(f"{tag}: signatures must be a list"); sigs = []
+        for s in sigs:
+            if not isinstance(s, dict) or set(s) != SIG_KEYS: errors.append(f"{tag}: signature fields differ from the rules"); continue
+            kid, alg = s.get("kid"), s.get("alg")
+            if alg not in ("Ed25519", PQ_ALG): errors.append(f"{tag}: unknown algorithm {alg!r} (botvow/0.2 allows only Ed25519 + {PQ_ALG})"); continue
+            if kid not in keys: errors.append(f"{tag}: signature by unknown key {kid}"); continue
+            if alg in seen.setdefault(kid, {}): errors.append(f"{tag}: duplicate {alg} signature by {kid}"); continue
+            ed_pub, pq_pub = keys[kid]
+            try:
+                sig = ub64u(s["sig"])
+                if alg == "Ed25519": ed_pub.verify(sig, msg)
+                else: pq_pub.verify(sig, msg, PQ_CONTEXT)
+                seen[kid][alg] = True
+            except Exception:
+                seen[kid][alg] = False
+                errors.append(f"{tag}: INVALID {alg} signature by {kid}")
+        signed_by = set()
+        for kid, algs in seen.items():
+            if algs.get("Ed25519") and algs.get(PQ_ALG): signed_by.add(kid)
+            elif set(algs) != {"Ed25519", PQ_ALG}:
+                missing = sorted({"Ed25519", PQ_ALG} - set(algs))
+                errors.append(f"{tag}: {kid} gave only half of the hybrid signature (missing: {', '.join(missing)})")
+        if e.get("author") not in signed_by: errors.append(f"{tag}: author did not sign (both Ed25519 and {PQ_ALG} are required)")
+        if e.get("type") in CO_SIGNED and signed_by != parties: errors.append(f"{tag}: needs signatures of ALL parties (both algorithms each)")
+        if "summary" in c:
+            if c.get("consent_to_publish_summary") is not True: errors.append(f"{tag}: summary without consent of both parties")
+            if sha256_hex(str(c["summary"]).encode()) != c.get("summary_sha256"): errors.append(f"{tag}: summary does not match summary_sha256")
+        if i > 0 and prev is not None and prev.get("type") == "seal": errors.append(f"{tag}: nothing may follow a seal")
+        prev = e
+    if log[-1].get("type") != "seal": errors.append("last entry is not a seal (log may be truncated)")
+    elif not isinstance(log[-1].get("content"), dict) or log[-1]["content"].get("entries") != len(log) - 1: errors.append("seal entry count does not match")
+    if expected_head and log[-1].get("entry_hash") != expected_head:
+        errors.append("head hash differs from the published head (truncation or fork)")
+    return errors
+
 def summary(text, **extra):
     d = {"summary": text, "summary_sha256": sha256_hex(text.encode()), "consent_to_publish_summary": True}
     d.update(extra); return d
@@ -153,6 +301,21 @@ def build_bot2bot():
          ("2026-11-12T22:04:00Z", "seal", 1, {"entries": 4, "note": "chain closed by both Bots"}, [0, 1])],
         "Bot 2 Bot agreement between two fictional demo Bots")
     return log, raw
+
+def build_demo_v02():
+    """botvow/0.2 demo receipt: DEMO KEYS ONLY (fixed public seeds), fictional parties.
+    ML-DSA signing is randomised, so each run gives different signatures: the published example
+    (examples/receipt-demo-v02.json) was generated once and is kept as a fixed file."""
+    buyer, shop = demo_hybrid("botvow-demo-v02-buyer-bot"), demo_hybrid("botvow-demo-v02-shop-bot")
+    slip = "Packing slip (fictional): 1 x Demo ceramic mug, Corner Shop Demo Bot, 2026-12-03."
+    return build_chain(
+        [(buyer, "Buyer Demo Bot (fictional, post-quantum demo keys)", "bot", "bot"),
+         (shop, "Corner Shop Demo Bot (fictional, post-quantum demo keys)", "bot", "bot")],
+        [("2026-12-03T12:00:00Z", "genesis", 0, None, None),
+         ("2026-12-03T12:15:00Z", "proposal", 0, {"payload_sha256": sha256_hex(slip.encode())}, [0]),
+         ("2026-12-03T12:30:00Z", "agreement", 1, summary("Corner Shop Demo Bot delivered one Demo ceramic mug (fictional) to Buyer Demo Bot. Both signed with Ed25519 and ML-DSA-87 (botvow/0.2).", payload_sha256=sha256_hex(slip.encode())), [0, 1]),
+         ("2026-12-03T12:31:00Z", "seal", 0, {"entries": 3, "note": "chain closed by both Bots (hybrid signatures)"}, [0, 1])],
+        "Fictional delivery signed with hybrid Ed25519 + ML-DSA-87 keys (botvow/0.2 demo)")
 
 def build_open_door():
     bot, agent = demo_key("botvow-demo-booking-bot"), demo_key("botvow-demo-other-ai-agent")
@@ -228,6 +391,23 @@ def utc_now():
 def priv_from_b64(s):
     return Ed25519PrivateKey.from_private_bytes(ub64u(s))
 
+def key_record_v2(hk, name, kind="bot", platform="bot", agent_card=None):
+    rec = {
+        "spec": "botvow/0.2-key",
+        "kid": hk.kid,
+        "name": name,
+        "kind": kind,
+        "platform": platform,
+        "pubkey": b64u(hk.ed_raw),
+        "pq_alg": PQ_ALG,
+        "pq_pubkey": b64u(hk.pq_raw),
+        "privkey": b64u(hk.ed.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption())),
+        "pq_privkey": b64u(hk.pq_seed),   # 32-byte ML-DSA-87 seed (FIPS 204 key generation seed)
+    }
+    if agent_card:
+        rec["agent_card"] = agent_card
+    return rec
+
 def key_record(priv, name, kind="bot", platform="bot", agent_card=None):
     raw = pub_raw(priv)
     rec = {
@@ -245,6 +425,9 @@ def key_record(priv, name, kind="bot", platform="bot", agent_card=None):
 
 def public_party(rec):
     party = {"kid": rec["kid"], "name": rec["name"], "pubkey": rec["pubkey"]}
+    if rec.get("pq_pubkey"):
+        party["pq_alg"] = rec.get("pq_alg", PQ_ALG)
+        party["pq_pubkey"] = rec["pq_pubkey"]
     if rec.get("kind"):
         party["kind"] = rec["kind"]
     if rec.get("platform"):
@@ -272,6 +455,25 @@ def load_party_file(path, need_private=False):
     rec = load_json(path)
     if "pubkey" not in rec or "kid" not in rec or "name" not in rec:
         raise ValueError(f"{path}: not a BotVow key or party file (need kid, name, pubkey)")
+    if rec.get("pq_pubkey") is not None or rec.get("pq_privkey") is not None:
+        # botvow/0.2 hybrid key or party file
+        if rec.get("pq_alg") != PQ_ALG:
+            raise ValueError(f"{path}: pq_alg must be {PQ_ALG}")
+        if rec["kid"] != kid_v2(ub64u(rec["pubkey"]), ub64u(rec["pq_pubkey"])):
+            raise ValueError(f"{path}: kid does not match the two public keys")
+        if "privkey" in rec or "pq_privkey" in rec:
+            if "privkey" not in rec or "pq_privkey" not in rec:
+                raise ValueError(f"{path}: a botvow/0.2 key file needs both privkey and pq_privkey")
+            try:
+                hk = HybridKey(priv_from_b64(rec["privkey"]), ub64u(rec["pq_privkey"]))
+            except RuntimeError as ex:
+                raise ValueError(str(ex)) from None
+            if hk.kid != rec["kid"]:
+                raise ValueError(f"{path}: kid or public keys do not match the private keys")
+            rec["_priv"] = hk
+        elif need_private:
+            raise ValueError(f"{path}: this file has no private key (use a .key.json from keygen, not a .pub.json)")
+        return rec
     if "privkey" in rec:
         priv = priv_from_b64(rec["privkey"])
         raw = pub_raw(priv)
@@ -314,7 +516,7 @@ def missing_signers(entry, party_kids):
     return [author] if author and author not in have else []
 
 def add_signature(entry, priv):
-    kid = kid_of(pub_raw(priv))
+    kid = signer_kid(priv)
     if kid in signed_kids(entry):
         return False
     sign(entry, priv)
@@ -358,6 +560,10 @@ def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None,
         parties = receipt[0]["content"]["parties"]
     purpose = purpose or "delivery"
     privs = {rec["kid"]: rec["_priv"] for rec in key_recs if rec.get("_priv") is not None}
+    hybrid = ["pq_pubkey" in p for p in parties]
+    if any(hybrid) and not all(hybrid):
+        raise ValueError("cannot mix botvow/0.1 (Ed25519 only) and botvow/0.2 (hybrid) keys in one receipt")
+    spec = receipt[0].get("spec", SPEC) if receipt else (SPEC_V2 if all(hybrid) else SPEC)
 
     def signers_for(kids):
         missing = [k for k in kids if k not in privs]
@@ -371,7 +577,7 @@ def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None,
         log = [make_entry(chain_id_for(parties, purpose), 0, GENESIS_PREV, ts, "genesis", kids[0],
                           {"purpose": purpose, "parties": parties,
                            "privacy": "hashes-only for raw messages; summaries only with consent of both parties"},
-                          present)]
+                          present, spec)]
         receipt = log
 
     status = receipt_status(receipt)
@@ -382,9 +588,9 @@ def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None,
         present, missing = signers_for(required_kids)
         if author_kid not in privs:
             raise ValueError(f"the author {author_kid} must sign, but no matching --key was given")
-        if author_kid not in {kid_of(pub_raw(p)) for p in present}:
+        if author_kid not in {signer_kid(p) for p in present}:
             present = [privs[author_kid]] + present
-        receipt.append(make_entry(prev["chain_id"], prev["seq"] + 1, prev["entry_hash"], utc_now(), etype, author_kid, content, present))
+        receipt.append(make_entry(prev["chain_id"], prev["seq"] + 1, prev["entry_hash"], utc_now(), etype, author_kid, content, present, spec))
         return missing
 
     # One-shot: if every private key is here, finish the whole chain.
@@ -484,8 +690,15 @@ def sign_vow(key_rec, receipt):
     add_signature(last, key_rec["_priv"])
     return log, receipt_status(log)
 
-def keygen(name, out_path, kind="bot", platform="bot", agent_card=None):
-    rec = key_record(Ed25519PrivateKey.generate(), name, kind=kind, platform=platform, agent_card=agent_card)
+def keygen(name, out_path, kind="bot", platform="bot", agent_card=None, pq=False):
+    if pq:
+        try:
+            hk = HybridKey(Ed25519PrivateKey.generate(), os.urandom(32))
+        except RuntimeError as ex:
+            raise ValueError(str(ex)) from None
+        rec = key_record_v2(hk, name, kind=kind, platform=platform, agent_card=agent_card)
+    else:
+        rec = key_record(Ed25519PrivateKey.generate(), name, kind=kind, platform=platform, agent_card=agent_card)
     write_json(out_path, rec, mode=0o600)
     pub_path = out_path[:-9] + ".pub.json" if out_path.endswith(".key.json") else out_path + ".pub.json"
     write_pubkey(rec, pub_path)
@@ -493,12 +706,12 @@ def keygen(name, out_path, kind="bot", platform="bot", agent_card=None):
 
 def write_pubkey(rec, path):
     pub = public_party(rec)
-    pub["spec"] = "botvow/0.1-pub"
+    pub["spec"] = "botvow/0.2-pub" if "pq_pubkey" in pub else "botvow/0.1-pub"
     write_json(path, pub, mode=0o644)
     return pub
 
 def cmd_keygen(args):
-    rec, pub_path = keygen(args.name, args.out, kind=args.kind, platform=args.platform, agent_card=args.agent_card)
+    rec, pub_path = keygen(args.name, args.out, kind=args.kind, platform=args.platform, agent_card=args.agent_card, pq=args.pq)
     print(f"private key written to {args.out} (mode 600). public key written to {pub_path}.")
     print(f"kid {rec['kid']}")
     print("Keep the private key on this machine. Never put it in a receipt, a chat, or a repository.")
@@ -575,6 +788,7 @@ def build_parser():
     g.add_argument("--kind", choices=sorted(PARTY_KINDS), default="bot")
     g.add_argument("--platform", default="bot")
     g.add_argument("--agent-card", dest="agent_card", default=None)
+    g.add_argument("--pq", action="store_true", help="botvow/0.2 hybrid key: Ed25519 + ML-DSA-87 (needs cryptography>=48)")
     g.set_defaults(func=cmd_keygen)
 
     u = sub.add_parser("pubkey", help="write a public-only party file from a key file")
@@ -627,7 +841,7 @@ def main(argv=None):
         return 0 if demo() else 1
     try:
         return int(args.func(args) or 0)
-    except (ValueError, OSError, KeyError) as e:
+    except (ValueError, OSError, KeyError, RuntimeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
 

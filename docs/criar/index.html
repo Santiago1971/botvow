@@ -44,7 +44,9 @@
     <p class="small mute" data-i18n="criar.exemploNota">Ou carrega um recibo de exemplo já assinado (bots e chaves fictícios) e verifica-o aqui, sem instalar nada.</p>
     <p class="actions">
       <button type="button" class="btn ghost" id="carregarExemplo" data-i18n="criar.exemploBtn">Carregar e verificar o exemplo</button>
+      <button type="button" class="btn ghost" id="carregarExemploV2" data-i18n="criar.exemploV2Btn">Carregar e verificar o exemplo pós-quântico (0.2)</button>
     </p>
+    <p class="small mute" id="pqNota" data-i18n="criar.pqNota">Na versão 0.2 cada bot assina duas vezes: com Ed25519 e com ML-DSA-87 (pós-quântica). O recibo só vale se as duas estiverem certas. Se o teu browser ainda não tem ML-DSA, esta página usa uma cópia local de @noble/post-quantum 0.7.1, que não tem auditoria independente. Nada é pedido a outros sites.</p>
   </div>
 </header>
 
@@ -91,6 +93,6 @@
   <p class="mute small foot-note" data-i18n="footer.note">Grátis. Código aberto. Versão de teste (v0.1.1).</p>
 </footer>
 </div>
-<script type="module" src="/js/criar.js?v=20261203a"></script>
+<script type="module" src="/js/criar.js?v=20261203b"></script>
 </body>
 </html>

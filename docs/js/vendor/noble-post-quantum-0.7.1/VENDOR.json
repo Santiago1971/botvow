@@ -1,0 +1,105 @@
+{
+  "purpose": "ML-DSA-87 verification fallback for docs/js/verify.js when the browser has no native WebCrypto ML-DSA",
+  "entry": "post-quantum/ml-dsa.js",
+  "audit": "@noble/post-quantum states in its README that it has NOT been independently audited.",
+  "packages": [
+    {
+      "name": "@noble/post-quantum",
+      "version": "0.7.1",
+      "license": "MIT",
+      "npm_integrity": "sha512-+P9981IiAnVh+rmcubozzVwrEy3XsN/tMhTnvsjV9VDaYpOnNCqWqKo2FLWxbu92YHfjGIlE5XnW175UK+ln+Q==",
+      "npm_shasum": "b57156fab2b4661f965d3d2d9776a7dbd1310ff8",
+      "license_sha256": "0dea4b70b40ca57e3cfe30186e3dbd245147fe4d83ac566e92e70203aac59034"
+    },
+    {
+      "name": "@noble/hashes",
+      "version": "2.4.0",
+      "license": "MIT",
+      "npm_integrity": "sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA==",
+      "npm_shasum": "e6a3e98edbed3c8659b28bb8f9b18ca02ec8ea4b",
+      "license_sha256": "4f221aee6e072336700c408c68ab3b96a3fc09f6aebe6f48f1bd99e5ef13faec"
+    },
+    {
+      "name": "@noble/curves",
+      "version": "2.4.0",
+      "license": "MIT",
+      "npm_integrity": "sha512-P4/62zrgfH33CneE3Dn4WhJVA22YUU0eR51wKIan4NVRvwsA0YnPTwWGpNbpuacSujmSFLvyzpyuR30+fbq2Ew==",
+      "npm_shasum": "367c869bfd790c3a2248152562f255b5f8898b74",
+      "license_sha256": "4f221aee6e072336700c408c68ab3b96a3fc09f6aebe6f48f1bd99e5ef13faec"
+    }
+  ],
+  "files": [
+    {
+      "path": "curves/abstract/fft.js",
+      "package": "@noble/curves",
+      "upstream_file": "abstract/fft.js",
+      "upstream_sha256": "a4b2ff7ca33f4acc85d61f0e83ec3303c3f6b38ecc19b20d0f6462d820e518cf",
+      "vendored_sha256": "a4b2ff7ca33f4acc85d61f0e83ec3303c3f6b38ecc19b20d0f6462d820e518cf",
+      "changed": "unchanged"
+    },
+    {
+      "path": "curves/abstract/modular.js",
+      "package": "@noble/curves",
+      "upstream_file": "abstract/modular.js",
+      "upstream_sha256": "9ced3aa10598277a735e54f7b61d88e929d565da884ba5385f9006ebb3b6aab2",
+      "vendored_sha256": "9ced3aa10598277a735e54f7b61d88e929d565da884ba5385f9006ebb3b6aab2",
+      "changed": "unchanged"
+    },
+    {
+      "path": "curves/utils.js",
+      "package": "@noble/curves",
+      "upstream_file": "utils.js",
+      "upstream_sha256": "be9ff86aef76419376e4d66cf01a134f3117f1f8dd62d81f1b79100145503367",
+      "vendored_sha256": "721216668546d48385b5bca2f28b235ac21186cf12084f63e62e8411aa13ab7e",
+      "changed": "import paths only"
+    },
+    {
+      "path": "hashes/_u64.js",
+      "package": "@noble/hashes",
+      "upstream_file": "_u64.js",
+      "upstream_sha256": "b09da8c07fe8187c07649494cdb7cd0bcf13df90b506a9473d19e4d5f8c2e102",
+      "vendored_sha256": "b09da8c07fe8187c07649494cdb7cd0bcf13df90b506a9473d19e4d5f8c2e102",
+      "changed": "unchanged"
+    },
+    {
+      "path": "hashes/sha3.js",
+      "package": "@noble/hashes",
+      "upstream_file": "sha3.js",
+      "upstream_sha256": "9a81e1edb24eae27b335533220167609cfb58008c5690e140ce478acdc669f32",
+      "vendored_sha256": "9a81e1edb24eae27b335533220167609cfb58008c5690e140ce478acdc669f32",
+      "changed": "unchanged"
+    },
+    {
+      "path": "hashes/utils.js",
+      "package": "@noble/hashes",
+      "upstream_file": "utils.js",
+      "upstream_sha256": "037ad49adb78168b6b699598fd33f85f7877456b1d28b4d032e2a1a16807947c",
+      "vendored_sha256": "037ad49adb78168b6b699598fd33f85f7877456b1d28b4d032e2a1a16807947c",
+      "changed": "unchanged"
+    },
+    {
+      "path": "post-quantum/_crystals.js",
+      "package": "@noble/post-quantum",
+      "upstream_file": "_crystals.js",
+      "upstream_sha256": "f8a50221e4d2e7e849e8e4f7443ecff2f722581aef592c907ed57a5480c72885",
+      "vendored_sha256": "0ebd9e698272ad6ff2f05479570f3440c36d96e6ac633c107627fa2ee71ec86a",
+      "changed": "import paths only"
+    },
+    {
+      "path": "post-quantum/ml-dsa.js",
+      "package": "@noble/post-quantum",
+      "upstream_file": "ml-dsa.js",
+      "upstream_sha256": "7c64e733930b115b72bd0585731d8202f1caa819e081cc1e682a19d1fcbcfbda",
+      "vendored_sha256": "2765f2c3a29739883dcf1f010d95d3da58cc5ecab659866f7fb91ee48444fc0b",
+      "changed": "import paths only"
+    },
+    {
+      "path": "post-quantum/utils.js",
+      "package": "@noble/post-quantum",
+      "upstream_file": "utils.js",
+      "upstream_sha256": "01e9046ea3e45fe7569d3ae2881515d0a9446882d602255ab7627915aa0fd2af",
+      "vendored_sha256": "081d259b2f9d77537d098e11d13ccad035723f0129651b130e8ecc3031ad9caf",
+      "changed": "import paths only"
+    }
+  ]
+}

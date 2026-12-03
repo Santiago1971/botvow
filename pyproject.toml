@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "botvow"
-version = "0.1.1"
+version = "0.2.0"
 description = "Create and verify co-signed BotVow receipts for agent-to-agent deliveries."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "BotVow contributors" }]
-keywords = ["mcp", "a2a", "agents", "receipts", "ed25519"]
+keywords = ["mcp", "a2a", "agents", "receipts", "ed25519", "ml-dsa", "post-quantum"]
 dependencies = ["cryptography>=41"]
 classifiers = [
   "Development Status :: 3 - Alpha",
@@ -28,6 +28,9 @@ classifiers = [
 
 [project.optional-dependencies]
 schema = ["jsonschema>=4"]
+# botvow/0.2 (hybrid Ed25519 + ML-DSA-87) needs ML-DSA, available from cryptography 48.
+# botvow/0.1 works with the base dependency; 0.2 commands stop with a clear message without this extra.
+pq = ["cryptography>=48"]
 
 [project.urls]
 Homepage = "https://botvow.org"

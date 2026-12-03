@@ -14,7 +14,9 @@ No dates are promised. Each phase is done when its checks pass.
 - [ ] RFC 8785 conformance tests for the canonical form
 - [x] Optional trusted timestamp (RFC 3161) for a published head hash (see `anchors/`)
 - [ ] Optional head-hash anchoring in a transparency log
-- [ ] botvow/0.2 (planned, not defined): double signature Ed25519 + ML-DSA, 0.1 receipts stay verifiable
+- [x] botvow/0.2: double signature Ed25519 + ML-DSA-87 (SPEC.md section 11), Python and browser verifiers, cross-language vectors; 0.1 receipts stay verifiable
+- [ ] botvow/0.2 creation in the browser (/criar/ still creates 0.1)
+- [ ] Independent review of the ML-DSA fallback used in browsers without native ML-DSA (@noble/post-quantum is not audited)
 - [ ] Key binding to a domain or signed A2A Agent Card
 - [ ] External review by independent developers
 

@@ -1,8 +1,8 @@
 // BotVow — criar um recibo de demonstração no browser (WebCrypto Ed25519).
 // Chaves geradas na hora, só em memória. Nada é enviado nem guardado.
 import { initLang } from './i18n.js?v=20261201a';
-import { STRINGS } from './strings.js?v=20261203a';
-import { verifyReceipt } from './verify.js?v=20261203a';
+import { STRINGS } from './strings.js?v=20261203b';
+import { verifyReceipt } from './verify.js?v=20261203b';
 
 const L = initLang({ storageKey: 'botvow-lang', origin: 'https://botvow.org', path: '/criar/', strings: STRINGS });
 const $ = (id) => document.getElementById(id);
@@ -65,11 +65,20 @@ async function verifyJson() {
   let log;
   try { log = JSON.parse($('json').value); } catch { return show(false, L.tr('criar.jsonInvalido')); }
   const r = await verifyReceipt(log);
+  lastResult = r;
+  if (r.ok && r.pq) return show(true, L.tr('criar.okV2', { impl: implText(r.pq) }));
   if (r.ok) return show(true, L.tr('criar.ok'));
   if (r.code === 'unknown_spec') return show(false, L.tr('criar.specDesconhecida', { v: r.detail }));
   if (r.code === 'unknown_alg') return show(false, L.tr('criar.algDesconhecido', { v: r.detail }));
+  if (r.code === 'downgrade') return show(false, L.tr('criar.downgrade'));
+  if (r.code === 'mixed_spec') return show(false, L.tr('criar.misturado', { v: r.detail }));
+  if (r.code === 'hybrid_incomplete') return show(false, L.tr('criar.hibridoIncompleto', { v: r.detail }));
+  if (r.code === 'pq_unavailable') return show(false, L.tr('criar.pqIndisponivel'));
   show(false, L.tr('criar.falhou'));
 }
+
+let lastResult = null;
+const implText = (pq) => L.tr(pq === 'webcrypto' ? 'criar.pqNativo' : 'criar.pqNoble');
 
 function show(ok, msg) { const r = $('estado'); r.textContent = msg; r.className = 'estado ' + (ok ? 'ok' : 'bad'); }
 
@@ -88,11 +97,12 @@ $('criar').addEventListener('click', create);
 $('verificar').addEventListener('click', verifyJson);
 $('descarregar').addEventListener('click', download);
 
-const DEMO_URL = '/examples/receipt-demo.json';
+const DEMO_URL = { v01: '/examples/receipt-demo.json', v02: '/examples/receipt-demo-v02.json' };
 
-async function loadDemo() {
+async function loadDemo(which = 'v01') {
+  const url = DEMO_URL[which] || DEMO_URL.v01;
   try {
-    const res = await fetch(DEMO_URL, { cache: 'no-store' });
+    const res = await fetch(url, { cache: 'no-store' });
     if (!res.ok) throw new Error('http');
     const raw = await res.text();
     JSON.parse(raw);
@@ -100,16 +110,21 @@ async function loadDemo() {
     $('resultado').hidden = false;
     await verifyJson();
     const estado = $('estado');
-    if (estado.classList.contains('ok')) show(true, L.tr('criar.exemploOk'));
+    if (estado.classList.contains('ok')) {
+      if (lastResult && lastResult.pq) show(true, L.tr('criar.exemploV2Ok', { impl: implText(lastResult.pq) }));
+      else show(true, L.tr('criar.exemploOk'));
+    }
   } catch {
     show(false, L.tr('criar.exemploErro'));
   }
 }
 
-$('carregarExemplo').addEventListener('click', loadDemo);
+$('carregarExemplo').addEventListener('click', () => loadDemo('v01'));
+$('carregarExemploV2').addEventListener('click', () => loadDemo('v02'));
+// Shortcuts: /criar/?demo (0.1 example) and /criar/?demo=v02 (post-quantum 0.2 example).
 const demo = new URLSearchParams(location.search).get('demo');
-if (demo !== null && demo !== '0' && demo !== 'false') loadDemo();
+if (demo !== null && demo !== '0' && demo !== 'false') loadDemo(demo === 'v02' || demo === '0.2' ? 'v02' : 'v01');
 
-supported().then((ok) => { if (!ok) { $('semEd').hidden = false; $('criar').disabled = true; $('carregarExemplo').disabled = true; } });
+supported().then((ok) => { if (!ok) { $('semEd').hidden = false; $('criar').disabled = true; $('carregarExemplo').disabled = true; $('carregarExemploV2').disabled = true; } });
 
-window.__botvowCriar = { loadDemo, verifyJson };
+window.__botvowCriar = { loadDemo, verifyJson, verifyReceipt, last: () => lastResult };
