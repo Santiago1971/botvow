@@ -7,7 +7,7 @@
     "organization": "BotVow",
     "url": "https://github.com/Santiago1971/botvow"
   },
-  "version": "0.1.1",
+  "version": "0.2.0",
   "documentationUrl": "https://github.com/Santiago1971/botvow/blob/main/AGENTS.md",
   "capabilities": {
     "streaming": false,
