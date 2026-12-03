@@ -71,3 +71,7 @@ When the two keys are on different machines, use `--peer their.pub.json`, send t
 - Spec `botvow/0.1`. Same rules for every party; own rules and exceptions are rejected even if everyone signed.
 - A receipt is technical evidence, with no guaranteed legal value.
 - Demo keys in `examples/` are fictional and must never be used for a real vow.
+
+## Post-quantum note
+
+botvow/0.1 receipts use Ed25519 signatures and SHA-256 hashes. SHA-256 is not the concern. Ed25519, like other elliptic-curve and RSA signatures, could be forged by a large quantum computer that does not exist today; NIST IR 8547 (October 2026) lists EdDSA as deprecated after 2030 and disallowed after 2035. A receipt holds no secrets, so "harvest now, decrypt later" does not apply to it. If a receipt must stay trustworthy for years, publish or timestamp its head hash while Ed25519 is still trusted. A botvow/0.2 with Ed25519 + ML-DSA (FIPS 204) double signatures is planned but does not exist yet. Verifiers reject unknown versions and unknown signature algorithms.

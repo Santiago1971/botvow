@@ -14,6 +14,10 @@ for f in examples/bot2bot-log-tampered.json examples/open-door-own-rules-rejecte
 done
 echo "--- unit tests ---"
 python3 -m unittest discover -s tests
+if command -v node >/dev/null 2>&1; then
+  echo "--- browser verifier tests (Node) ---"
+  node tests/verify_browser_unit.mjs
+fi
 echo "--- two-agent delivery example ---"
 sh examples/two-agents/run.sh
 echo "--- agent-purchase example ---"

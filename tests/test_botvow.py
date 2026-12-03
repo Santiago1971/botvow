@@ -41,5 +41,14 @@ class BotVowTests(unittest.TestCase):
         t = copy.deepcopy(self.od); bv.rehash_resign(t[2], [self.bot])
         self.assertTrue(any("ALL parties" in e for e in bv.verify(t)))
 
+    def test_unknown_spec_rejected(self):
+        t = copy.deepcopy(self.log)
+        for e in t: e["spec"] = "botvow/0.2"
+        self.assertTrue(any("unknown spec" in e for e in bv.verify(t)))
+
+    def test_unknown_algorithm_rejected(self):
+        t = copy.deepcopy(self.log); t[1]["signatures"][0]["alg"] = "ML-DSA-87"
+        self.assertTrue(any("unknown key or algorithm" in e for e in bv.verify(t)))
+
 if __name__ == "__main__":
     unittest.main()

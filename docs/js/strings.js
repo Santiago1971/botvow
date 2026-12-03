@@ -65,6 +65,8 @@ export const STRINGS = {
     'criar.exemploNota': 'Ou carrega um recibo de exemplo já assinado (bots e chaves fictícios) e verifica-o aqui, sem instalar nada.',
     'criar.exemploErro': 'Não foi possível carregar o recibo de exemplo.',
     'criar.exemploOk': 'Exemplo carregado. Verificado: as assinaturas e a cadeia estão certas.',
+    'criar.specDesconhecida': 'Recusado: este recibo usa uma versão do formato que esta página não conhece ({v}). Esta página só verifica botvow/0.1.',
+    'criar.algDesconhecido': 'Recusado: o recibo usa um algoritmo de assinatura que esta página não conhece ({v}). Esta página só verifica Ed25519.',
   },
   en: {
     'meta.title': 'BotVow — A receipt that shows what two bots agreed in your name',
@@ -130,6 +132,8 @@ export const STRINGS = {
     'criar.exemploNota': 'Or load a ready-signed example receipt (fictional bots and keys) and verify it here, with no install.',
     'criar.exemploErro': 'The example receipt could not be loaded.',
     'criar.exemploOk': 'Example loaded. Verified: the signatures and the chain are correct.',
+    'criar.specDesconhecida': 'Refused: this receipt uses a version of the format this page does not know ({v}). This page only verifies botvow/0.1.',
+    'criar.algDesconhecido': 'Refused: the receipt uses a signature algorithm this page does not know ({v}). This page only verifies Ed25519.',
   },
   fr: {
     'meta.title': 'BotVow — Un reçu qui montre ce que deux bots ont convenu en votre nom',
@@ -195,5 +199,7 @@ export const STRINGS = {
     'criar.exemploNota': 'Ou chargez un reçu d’exemple déjà signé (bots et clés fictifs) et vérifiez-le ici, sans rien installer.',
     'criar.exemploErro': 'Impossible de charger le reçu d’exemple.',
     'criar.exemploOk': 'Exemple chargé. Vérifié : les signatures et la chaîne sont correctes.',
+    'criar.specDesconhecida': 'Refusé : ce reçu utilise une version du format que cette page ne connaît pas ({v}). Cette page ne vérifie que botvow/0.1.',
+    'criar.algDesconhecido': 'Refusé : le reçu utilise un algorithme de signature que cette page ne connaît pas ({v}). Cette page ne vérifie que Ed25519.',
   },
 };

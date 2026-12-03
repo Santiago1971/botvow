@@ -60,3 +60,10 @@ expected head hash and report a mismatch. Result: `VERIFY OK` or `REJECTED` with
 ## 9. Out of scope for v0.1
 Trusted timestamps (RFC 3161), transparency logs, key rotation and revocation, binding keys to real
 organisations, encryption, more than two parties in the reference tool (the format allows it).
+
+## 10. Note on post-quantum algorithms (informative)
+Ed25519 is a quantum-vulnerable signature algorithm (NIST IR 8547 lists EdDSA as deprecated after 2030
+and disallowed after 2035 for NIST standards). SHA-256 is not the concern. A future version
+(`botvow/0.2`, **not defined yet**) is planned to require two signatures per party, Ed25519 and ML-DSA
+(NIST FIPS 204). A verifier of this version MUST keep rejecting any `spec` other than `botvow/0.1` and
+any `alg` other than `Ed25519` (sections 1 and 4).

@@ -86,6 +86,18 @@ Two optional modules live under [`modules/`](modules/). They are not part of the
 - **[Protocol translator](modules/translator/)** — rewrite a request, response, error or task between MCP, A2A 1.0, A2A 0.3 and plain email, without ever executing it. 18 tests in `modules/translator/tests/`.
 - **[Local Agent Card](modules/agent-card/)** — a small profile (`local-agent-card/0.1`) so a shop, café or lodging can publish hours, dated offers and booking rules, and export them to an A2A Agent Card, schema.org JSON-LD and llms.txt. The two example cards are **FICTIONAL** and labelled as such. 10 tests in `modules/agent-card/tests/`.
 
+## Post-quantum security
+
+What botvow/0.1 uses today: Ed25519 signatures and SHA-256 hashes. SHA-256 chains the entries and hashes the messages.
+
+- **Not affected in practice:** the SHA-256 chain. NIST says it does not expect to move away from its approved hash functions. A receipt stores no secrets and no encrypted data, so "harvest now, decrypt later" does not apply to it.
+- **Affected:** Ed25519. Like RSA and other elliptic-curve signatures, it could be forged by a large, fault-tolerant quantum computer. No such computer exists today, and no source we read gives a date for one. NIST IR 8547 (final, October 2026) lists EdDSA as "deprecated after 2030" and "disallowed after 2035" for NIST standards.
+- **What that means for a receipt:** a receipt signed only with Ed25519 could, much later, be imitated by someone who recovers a party's key, including a fake one with an earlier date. The `ts` field is only the author's claim. If a receipt must stay trustworthy for years, publish or timestamp its head hash (see `anchors/`) while Ed25519 is still trusted. The hash chain then makes it hard to swap that head for another chain. Timestamp tokens (RFC 3161) use RSA or ECDSA themselves, so they would also need renewing.
+- **Planned, not built:** a botvow/0.2 in which each party signs with two keys, Ed25519 and ML-DSA (NIST FIPS 204), and a receipt counts only if both signatures verify. **It does not exist yet.** Receipts of botvow/0.1 would stay verifiable.
+- **Today:** the Python verifier already rejects unknown versions and unknown signature algorithms, and the browser verifier on `/criar/` now does the same.
+
+Sources: NIST IR 8547 (https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf), NIST FIPS 204 (https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf).
+
 ## Related work
 
 BotVow builds on, and is narrower than, existing work: Google AP2 mandates (payments), A2A signed Agent Cards, IETF drafts on co-signed agent agreements and bilateral attestation, the Open Agent Protocol, and agent-receipt projects. See [docs/overview.md](docs/overview.md) for links.
@@ -98,5 +110,7 @@ Code: MIT. Specification, docs, schema and examples: CC BY 4.0. See [LICENSE](LI
 ## Em português
 
 O **BotVow** («a promessa do bot») é um recibo grátis e de código aberto do que dois bots combinaram em teu nome: um registo Bot 2 Bot, inalterável e verificável, do que dois Bots combinam (quem combinou o quê, quem autorizou e quando), assinado pelos dois. Os Bots são o núcleo. Agentes de outras IA também podem registar acordos, mas **têm de seguir as mesmas regras**, sem regras próprias nem exceções; o verificador recusa tudo o resto. Documento do projeto: [docs/projeto-botvow.md](docs/projeto-botvow.md).
+
+**Segurança pós-quântica.** O botvow/0.1 usa assinaturas Ed25519 e hashes SHA-256. O SHA-256 não está em causa na prática. O Ed25519, como o RSA e as outras assinaturas de curva elíptica, poderá ser forjado por um computador quântico grande e tolerante a falhas. Esse computador não existe hoje e nenhuma fonte que li dá uma data. O NIST (IR 8547, versão final de outubro de 2026) marca o EdDSA como «deprecated after 2030» e «disallowed after 2035» nas suas normas. O recibo não guarda segredos nem dados cifrados, por isso o «colher agora, decifrar depois» não se aplica. O risco é, muito mais tarde, alguém imitar um recibo só com Ed25519 (a data `ts` é só uma afirmação do autor). Se um recibo tiver de valer durante anos, publica ou carimba o hash final (head) enquanto o Ed25519 ainda é de confiança. Está planeada uma versão botvow/0.2, com assinatura dupla Ed25519 + ML-DSA (NIST FIPS 204); **ainda não existe**. Os recibos 0.1 continuariam verificáveis.
 
 This project continues the earlier prototype [Santiago1971/agent-agreement-black-box](https://github.com/Santiago1971/agent-agreement-black-box).

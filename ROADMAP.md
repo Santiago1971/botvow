@@ -14,6 +14,7 @@ No dates are promised. Each phase is done when its checks pass.
 - [ ] RFC 8785 conformance tests for the canonical form
 - [x] Optional trusted timestamp (RFC 3161) for a published head hash (see `anchors/`)
 - [ ] Optional head-hash anchoring in a transparency log
+- [ ] botvow/0.2 (planned, not defined): double signature Ed25519 + ML-DSA, 0.1 receipts stay verifiable
 - [ ] Key binding to a domain or signed A2A Agent Card
 - [ ] External review by independent developers
 

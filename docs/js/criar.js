@@ -1,7 +1,8 @@
 // BotVow — criar um recibo de demonstração no browser (WebCrypto Ed25519).
 // Chaves geradas na hora, só em memória. Nada é enviado nem guardado.
 import { initLang } from './i18n.js?v=20261201a';
-import { STRINGS } from './strings.js?v=20261202a';
+import { STRINGS } from './strings.js?v=20261203a';
+import { verifyReceipt } from './verify.js?v=20261203a';
 
 const L = initLang({ storageKey: 'botvow-lang', origin: 'https://botvow.org', path: '/criar/', strings: STRINGS });
 const $ = (id) => document.getElementById(id);
@@ -63,29 +64,11 @@ async function create() {
 async function verifyJson() {
   let log;
   try { log = JSON.parse($('json').value); } catch { return show(false, L.tr('criar.jsonInvalido')); }
-  try {
-    const parties = log[0].content.parties, keys = {};
-    for (const p of parties) {
-      const raw = ub64u(p.pubkey);
-      if ('ed25519:' + (await sha(raw)).slice(0, 16) !== p.kid) throw 0;
-      keys[p.kid] = await crypto.subtle.importKey('raw', raw, { name: 'Ed25519' }, false, ['verify']);
-    }
-    for (let i = 0; i < log.length; i++) {
-      const e = log[i];
-      if (e.seq !== i || (i > 0 && e.prev_hash !== log[i - 1].entry_hash)) throw 0;
-      const { entry_hash, ...noHash } = e;
-      if ((await sha(canon(noHash))) !== entry_hash) throw 0;
-      const signed = new Set();
-      for (const s of e.signatures) {
-        if (!keys[s.kid] || !(await crypto.subtle.verify({ name: 'Ed25519' }, keys[s.kid], ub64u(s.sig), canon(body(e))))) throw 0;
-        signed.add(s.kid);
-      }
-      if (['genesis', 'agreement', 'seal'].includes(e.type) && signed.size !== parties.length) throw 0;
-      if (e.content.summary !== undefined && (await sha(enc.encode(e.content.summary))) !== e.content.summary_sha256) throw 0;
-    }
-    if (log[log.length - 1].type !== 'seal') throw 0;
-    show(true, L.tr('criar.ok'));
-  } catch { show(false, L.tr('criar.falhou')); }
+  const r = await verifyReceipt(log);
+  if (r.ok) return show(true, L.tr('criar.ok'));
+  if (r.code === 'unknown_spec') return show(false, L.tr('criar.specDesconhecida', { v: r.detail }));
+  if (r.code === 'unknown_alg') return show(false, L.tr('criar.algDesconhecido', { v: r.detail }));
+  show(false, L.tr('criar.falhou'));
 }
 
 function show(ok, msg) { const r = $('estado'); r.textContent = msg; r.className = 'estado ' + (ok ? 'ok' : 'bad'); }
