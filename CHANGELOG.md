@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 — prepared, not published
+## 0.2.0 — 2026-12-03
 
 Adds botvow/0.2, a hybrid post-quantum version of the format. botvow/0.1 is unchanged.
 

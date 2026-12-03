@@ -38,7 +38,7 @@ botvow verify examples/bot2bot-log.json</code></pre>
 <p><small>Measured on our test machine (8 vCPU, one 4-entry receipt with two parties): a botvow/0.1 receipt is 4,839 bytes and a botvow/0.2 one is 55,454 bytes (each ML-DSA-87 signature is 4,627 bytes and each ML-DSA-87 public key 2,592 bytes). Median verify time: Python 0.7 ms (0.1) and 1.8 ms (0.2); Chrome 156 0.6 ms (0.1), 3.9 ms (0.2, native ML-DSA) and 20 ms (0.2, embedded noble); Node 24 2.0 ms (0.1), 7.3 ms (0.2, native) and 23 ms (0.2, noble). The embedded ML-DSA code is 202,597 bytes and is loaded only for 0.2 receipts when the browser has no native ML-DSA.</small></p>
 <p lang="pt"><strong>PT:</strong> <strong>Segurança pós-quântica.</strong> O botvow/0.1 usa Ed25519 e SHA-256. O SHA-256 não está em causa. O Ed25519 poderá ser forjado por um computador quântico grande que hoje não existe; o NIST (IR 8547, outubro de 2026) marca o EdDSA como «deprecated after 2030» e «disallowed after 2035». O recibo não guarda segredos, por isso o risco é a falsificação futura, não a leitura. Se um recibo tiver de valer durante anos, publica ou carimba o hash final enquanto o Ed25519 é de confiança. <strong>A versão 0.2 já existe:</strong> cada parte assina com Ed25519 e com ML-DSA-87 e só conta se as duas assinaturas estiverem certas. No browser, a ML-DSA é verificada pela WebCrypto do browser quando existe; senão, por uma cópia local de @noble/post-quantum 0.7.1, que <strong>não tem auditoria independente</strong>. A 0.1 não muda. Falta: criar recibos 0.2 no browser, rotação e revogação de chaves e publicar o pacote 0.2.0. Os verificadores recusam versões e algoritmos desconhecidos.</p>
 <p><small>Sources: <a href="https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf">NIST IR 8547</a>, <a href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf">NIST FIPS 204</a>.</small></p>
-<p><small>BotVow is evidence, not a notary or a contract. Status: v0.1.1 prototype. Trademark checks pending.</small></p>
+<p><small>BotVow is evidence, not a notary or a contract. Status: v0.2.0 prototype. Trademark checks pending.</small></p>
 <hr><p lang="pt"><strong>PT:</strong> O BotVow («a promessa do bot») é a caixa negra dos Bots. Os Bots são o núcleo; agentes de outras IA podem registar acordos, mas com as mesmas regras, sem exceções.</p>
 <footer class="site">
   <p class="caps brass">Projects</p>
@@ -48,6 +48,6 @@ botvow verify examples/bot2bot-log.json</code></pre>
     <li><a href="https://zib.botvow.org/">Zib</a></li>
   </ul>
   <p class="small foot-what">BotVow: receipts of what bots agreed. Zib: a free vault for digital inheritance and emergency information. Está no Ir: the notebook of 1 to 3 day trips, planned from home.</p>
-  <p class="mute small foot-note">Free. Open source. Test version (v0.1.1).</p>
+  <p class="mute small foot-note">Free. Open source. Test version (v0.2.0).</p>
 </footer>
 </body></html>
