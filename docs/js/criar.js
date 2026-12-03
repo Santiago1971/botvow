@@ -1,7 +1,7 @@
 // BotVow — criar um recibo de demonstração no browser (WebCrypto Ed25519).
 // Chaves geradas na hora, só em memória. Nada é enviado nem guardado.
 import { initLang } from './i18n.js?v=20261201a';
-import { STRINGS } from './strings.js?v=20261201a';
+import { STRINGS } from './strings.js?v=20261202a';
 
 const L = initLang({ storageKey: 'botvow-lang', origin: 'https://botvow.org', path: '/criar/', strings: STRINGS });
 const $ = (id) => document.getElementById(id);
@@ -104,4 +104,29 @@ $('acordo').value = L.tr('criar.ex1');
 $('criar').addEventListener('click', create);
 $('verificar').addEventListener('click', verifyJson);
 $('descarregar').addEventListener('click', download);
-supported().then((ok) => { if (!ok) { $('semEd').hidden = false; $('criar').disabled = true; } });
+
+const DEMO_URL = '/examples/receipt-demo.json';
+
+async function loadDemo() {
+  try {
+    const res = await fetch(DEMO_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error('http');
+    const raw = await res.text();
+    JSON.parse(raw);
+    $('json').value = raw;
+    $('resultado').hidden = false;
+    await verifyJson();
+    const estado = $('estado');
+    if (estado.classList.contains('ok')) show(true, L.tr('criar.exemploOk'));
+  } catch {
+    show(false, L.tr('criar.exemploErro'));
+  }
+}
+
+$('carregarExemplo').addEventListener('click', loadDemo);
+const demo = new URLSearchParams(location.search).get('demo');
+if (demo !== null && demo !== '0' && demo !== 'false') loadDemo();
+
+supported().then((ok) => { if (!ok) { $('semEd').hidden = false; $('criar').disabled = true; $('carregarExemplo').disabled = true; } });
+
+window.__botvowCriar = { loadDemo, verifyJson };

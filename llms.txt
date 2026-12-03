@@ -5,7 +5,7 @@
 - Spec: https://github.com/Santiago1971/botvow/blob/main/SPEC.md
 - Policy (what is recorded, what is never stored, legal value): https://github.com/Santiago1971/botvow/blob/main/POLICY.md
 - Instructions for agents: https://github.com/Santiago1971/botvow/blob/main/AGENTS.md
-- MCP server (local stdio): https://github.com/Santiago1971/botvow/blob/main/tools/mcp_server.py
+- MCP server (local stdio): `botvow-mcp`, or `uvx botvow` (no arguments starts the MCP server), or https://github.com/Santiago1971/botvow/blob/main/tools/mcp_server.py
 - Agent card: https://botvow.org/.well-known/agent-card.json
 - Site: https://botvow.org
 - Repository: https://github.com/Santiago1971/botvow
@@ -24,6 +24,14 @@
 - Same BotVow rules for every party; own rules and exceptions are rejected.
 
 ## CLI
+
+```bash
+pip install botvow          # or: pipx install botvow
+botvow-mcp                  # local MCP server on stdio (also: uvx botvow)
+botvow verify examples/bot2bot-log.json
+```
+
+From a clone:
 
 ```bash
 pip install -r requirements.txt

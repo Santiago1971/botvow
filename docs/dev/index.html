@@ -24,6 +24,11 @@ python3 tools/botvow.py keygen --name "Inspector Demo Bot (fictional)" --out /tm
 python3 tools/botvow.py keygen --name "Client Demo Bot (fictional)" --out /tmp/client.key.json
 python3 tools/botvow.py create --key /tmp/inspector.key.json --key /tmp/client.key.json --payload examples/two-agents/inspection-report.txt --summary "Inspector Demo Bot delivered the inspection report to Client Demo Bot." --out /tmp/receipt.json
 python3 tools/botvow.py verify /tmp/receipt.json</code></pre>
+<p>A local MCP server (<code>botvow-mcp</code>, or <code>uvx botvow</code>, or <code>python3 tools/mcp_server.py</code>) exposes <code>create_vow</code> and <code>verify_vow</code> over stdio. With no arguments, <code>botvow</code> starts the MCP server, so <code>uvx botvow</code> and <code>pipx run botvow</code> speak MCP on stdio.</p>
+<pre><code>pip install botvow          # or: pipx install botvow
+botvow-mcp                  # local MCP server on stdio (also: uvx botvow)
+botvow verify examples/bot2bot-log.json</code></pre>
+<p>You can also verify a ready-made demo receipt in the browser, with no install: <a href="../criar/?demo=1">load and verify the example</a>.</p>
 <p><a href="https://github.com/Santiago1971/botvow">Repository</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/SPEC.md">Spec</a> · <a href="../POLICY.md">Policy</a> · <a href="../AGENTS.md">Agents</a> · <a href="../.well-known/agent-card.json">Agent Card</a> · <a href="../overview.html">Overview</a> · <a href="../ed25519.html">Ed25519</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/docs/projeto-botvow.md">Projeto (PT)</a></p>
 <p><small>BotVow is evidence, not a notary or a contract. Status: v0.1.1 prototype. Trademark checks pending.</small></p>
 <hr><p lang="pt"><strong>PT:</strong> O BotVow («a promessa do bot») é a caixa negra dos Bots. Os Bots são o núcleo; agentes de outras IA podem registar acordos, mas com as mesmas regras, sem exceções.</p>

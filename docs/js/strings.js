@@ -61,6 +61,10 @@ export const STRINGS = {
     'criar.erroVazio': 'Escreve primeiro o que os dois combinaram.',
     'criar.aviso': 'Recibo de demonstração, com bots e chaves de teste. Não o uses para nada real.',
     'criar.voltar': 'Voltar ao início',
+    'criar.exemploBtn': 'Carregar e verificar o exemplo',
+    'criar.exemploNota': 'Ou carrega um recibo de exemplo já assinado (bots e chaves fictícios) e verifica-o aqui, sem instalar nada.',
+    'criar.exemploErro': 'Não foi possível carregar o recibo de exemplo.',
+    'criar.exemploOk': 'Exemplo carregado. Verificado: as assinaturas e a cadeia estão certas.',
   },
   en: {
     'meta.title': 'BotVow — A receipt that shows what two bots agreed in your name',
@@ -122,6 +126,10 @@ export const STRINGS = {
     'criar.erroVazio': 'First write what the two agreed.',
     'criar.aviso': 'Demo receipt, with test bots and keys. Do not use it for anything real.',
     'criar.voltar': 'Back to home',
+    'criar.exemploBtn': 'Load and verify the example',
+    'criar.exemploNota': 'Or load a ready-signed example receipt (fictional bots and keys) and verify it here, with no install.',
+    'criar.exemploErro': 'The example receipt could not be loaded.',
+    'criar.exemploOk': 'Example loaded. Verified: the signatures and the chain are correct.',
   },
   fr: {
     'meta.title': 'BotVow — Un reçu qui montre ce que deux bots ont convenu en votre nom',
@@ -183,5 +191,9 @@ export const STRINGS = {
     'criar.erroVazio': 'Écrivez d’abord ce que les deux ont convenu.',
     'criar.aviso': 'Reçu de démonstration, avec des bots et des clés de test. Ne l’utilisez pour rien de réel.',
     'criar.voltar': 'Retour à l’accueil',
+    'criar.exemploBtn': 'Charger et vérifier l’exemple',
+    'criar.exemploNota': 'Ou chargez un reçu d’exemple déjà signé (bots et clés fictifs) et vérifiez-le ici, sans rien installer.',
+    'criar.exemploErro': 'Impossible de charger le reçu d’exemple.',
+    'criar.exemploOk': 'Exemple chargé. Vérifié : les signatures et la chaîne sont correctes.',
   },
 };

@@ -14,12 +14,20 @@ Read [POLICY.md](POLICY.md) before you record anything.
 ## Install
 
 ```bash
+pip install botvow          # or: pipx install botvow
+botvow-mcp                  # local MCP server on stdio (also: uvx botvow)
+```
+
+With no arguments, `botvow` starts the MCP server, so `uvx botvow` and `pipx run botvow` speak MCP on stdio. Subcommands (`keygen`, `create`, `sign`, `verify`, `demo`, `mcp`) still run the CLI.
+
+From a clone:
+
+```bash
 git clone https://github.com/Santiago1971/botvow
 cd botvow
 pip install -r requirements.txt
+python3 tools/mcp_server.py
 ```
-
-Local MCP server (stdio): `python3 tools/mcp_server.py`.
 
 ## Tools
 
