@@ -52,6 +52,51 @@ class McpServerTests(unittest.TestCase):
         self.assertTrue(result.get("isError"))
         self.assertIn("private keys", result["content"][0]["text"].lower())
 
+    def test_schema_rejects_extra_properties_and_secret_fields(self):
+        for schema in (mcp_server.CREATE_SCHEMA, mcp_server.VERIFY_SCHEMA):
+            self.assertIs(schema["additionalProperties"], False)
+            self.assertEqual(mcp_server.refused_secret_fields(schema), list(mcp_server.REFUSED_SECRET_FIELDS))
+        extra = rpc("tools/call", {"name": "create_vow", "arguments": {
+            "key_paths": [self.a],
+            "not_a_field": 1,
+        }})["result"]
+        self.assertTrue(extra.get("isError"))
+        self.assertIn("unexpected", extra["content"][0]["text"].lower())
+        for field in ("privkey", "pq_privkey", "token", "api_key"):
+            result = rpc("tools/call", {"name": "verify_vow", "arguments": {
+                "receipt_path": os.path.join(self.tmp, "missing.json"),
+                field: "not-a-real-secret",
+            }})["result"]
+            self.assertTrue(result.get("isError"), field)
+            self.assertIn("private keys", result["content"][0]["text"].lower())
+        # Nested secret field: the key is refused, a different key that only contains the letters is not.
+        nested = rpc("tools/call", {"name": "verify_vow", "arguments": {
+            "receipt": [{"content": {"token": "not-a-real-secret"}}],
+        }})["result"]
+        self.assertTrue(nested.get("isError"))
+        self.assertIn("private keys", nested["content"][0]["text"].lower())
+        lookalike = mcp_server._enforce_tool_arguments(
+            {"receipt": [{"content": {"my_api_key_note": "the word api_key is only text"}}]},
+            mcp_server.VERIFY_SCHEMA,
+        )
+        self.assertIsNone(lookalike)
+        # Values may contain the words. _refuse_secrets and the schema look at keys.
+        mcp_server._enforce_tool_arguments(
+            {"key_paths": [self.a], "summary": "do not send a token or an api_key or the letters privkey"},
+            mcp_server.CREATE_SCHEMA,
+        )
+
+    def test_jsonschema_rejects_the_same_violations(self):
+        try:
+            import jsonschema
+        except ImportError:
+            self.skipTest("jsonschema not installed")
+        for schema in (mcp_server.CREATE_SCHEMA, mcp_server.VERIFY_SCHEMA):
+            jsonschema.validate({"key_paths": ["x"]} if "key_paths" in schema["properties"] else {"head": "ab"}, schema)
+            for field in ("privkey", "pq_privkey", "token", "api_key", "extra_field"):
+                with self.assertRaises(jsonschema.ValidationError, msg=field):
+                    jsonschema.validate({field: "not-a-real-secret"}, schema)
+
     def test_framing_roundtrip(self):
         req = {"jsonrpc": "2.0", "id": 7, "method": "tools/list"}
         body = json.dumps(req).encode("utf-8")

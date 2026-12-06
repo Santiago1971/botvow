@@ -42,6 +42,15 @@ class V02Tests(unittest.TestCase):
 
     def t(self): return copy.deepcopy(self.log)
 
+    def test_private_key_field_rejected_on_hybrid_receipt(self):
+        t = self.t()
+        t[2]["content"]["meta"] = {"note": {"pq_privkey": "not-a-real-key"}}
+        errs = bv.verify(t)
+        self.assertTrue(has(errs, "private key field") and has(errs, "pq_privkey"), errs)
+        self.assertFalse(any("not-a-real-key" in e for e in errs))
+        direct = bv.verify_v2(t)
+        self.assertTrue(has(direct, "private key field"), direct)
+
     def test_valid_hybrid_receipt(self):
         self.assertEqual(bv.verify(self.log), [])
         self.assertEqual(bv.verify(self.log, self.log[-1]["entry_hash"]), [])
@@ -266,6 +275,11 @@ class MissingMldsaTests(unittest.TestCase):
         fake = [{"spec": "botvow/0.2"}]
         errs = bv.verify(fake)
         self.assertTrue(has(errs, "needs ML-DSA-87") and has(errs, "cryptography>=48"), errs)
+
+    def test_private_key_field_reported_before_missing_mldsa(self):
+        errs = bv.verify_v2([{"content": {"pq_privkey": "not-a-real-key"}}])
+        self.assertTrue(has(errs, "private key field") and has(errs, "pq_privkey"), errs)
+        self.assertFalse(has(errs, "ML-DSA"), errs)
 
     def test_v02_keygen_clear_error(self):
         tmp = tempfile.mkdtemp(); self.addCleanup(lambda: shutil.rmtree(tmp, ignore_errors=True))

@@ -21,56 +21,71 @@ PROTOCOL_VERSION = "2025-06-18"
 SERVER_NAME = "botvow"
 SERVER_VERSION = "0.2.0"
 
-CREATE_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "key_paths": {
-            "type": "array",
-            "items": {"type": "string"},
-            "description": "Absolute or relative paths to local .key.json files from `botvow keygen`. Private keys are read from disk and never copied into the receipt or the tool result.",
-        },
-        "peer_paths": {
-            "type": "array",
-            "items": {"type": "string"},
-            "description": "Public-only party files (.pub.json) for the other side, when their private key is not on this machine.",
-        },
-        "payload_path": {
-            "type": "string",
-            "description": "Path of the delivered file. Only its SHA-256 is recorded.",
-        },
-        "payload_sha256": {
-            "type": "string",
-            "description": "SHA-256 of the delivered file, if you already hashed it (64 lowercase hex characters).",
-        },
-        "summary": {
-            "type": "string",
-            "description": "Short description of the commitment or delivery. Stored only with both parties' consent. Do not put personal data here.",
-        },
-        "purpose": {"type": "string", "description": "Short purpose label for a new chain. Default: delivery."},
-        "receipt_path": {
-            "type": "string",
-            "description": "Path of an existing receipt to advance or co-sign.",
-        },
-        "out_path": {
-            "type": "string",
-            "description": "Where to write the receipt JSON. Each party should keep their own copy.",
-        },
-    },
-}
+# Refused as object keys by the input schema (`not` / `required`), not by searching argument text.
+# public_argument_names() is the source of truth for the argument lists in AGENTS.md, llms.txt and the agent card.
+REFUSED_SECRET_FIELDS = ("privkey", "pq_privkey", "token", "api_key")
 
-VERIFY_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "receipt_path": {"type": "string", "description": "Path of the receipt JSON to verify."},
-        "receipt": {
-            "description": "The receipt JSON itself (an array of entries), if you are not reading a file.",
-        },
-        "head": {
-            "type": "string",
-            "description": "Optional expected head hash (64 lowercase hex characters).",
-        },
+def input_schema(properties):
+    return {
+        "type": "object",
+        "additionalProperties": False,
+        "properties": properties,
+        "not": {"anyOf": [{"required": [name]} for name in REFUSED_SECRET_FIELDS]},
+    }
+
+def refused_secret_fields(schema):
+    names = []
+    for sub in (schema.get("not") or {}).get("anyOf") or []:
+        names.extend(sub.get("required") or [])
+    return names
+
+def public_argument_names(schema):
+    return list((schema.get("properties") or {}).keys())
+
+CREATE_SCHEMA = input_schema({
+    "key_paths": {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": "Absolute or relative paths to local .key.json files from `botvow keygen`. Private keys are read from disk and never copied into the receipt or the tool result.",
     },
-}
+    "peer_paths": {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": "Public-only party files (.pub.json) for the other side, when their private key is not on this machine.",
+    },
+    "payload_path": {
+        "type": "string",
+        "description": "Path of the delivered file. Only its SHA-256 is recorded.",
+    },
+    "payload_sha256": {
+        "type": "string",
+        "description": "SHA-256 of the delivered file, if you already hashed it (64 lowercase hex characters).",
+    },
+    "summary": {
+        "type": "string",
+        "description": "Short description of the commitment or delivery. Stored only with both parties' consent. Do not put personal data here.",
+    },
+    "purpose": {"type": "string", "description": "Short purpose label for a new chain. Default: delivery."},
+    "receipt_path": {
+        "type": "string",
+        "description": "Path of an existing receipt to advance or co-sign.",
+    },
+    "out_path": {
+        "type": "string",
+        "description": "Where to write the receipt JSON. Each party should keep their own copy.",
+    },
+})
+
+VERIFY_SCHEMA = input_schema({
+    "receipt_path": {"type": "string", "description": "Path of the receipt JSON to verify."},
+    "receipt": {
+        "description": "The receipt JSON itself (an array of entries), if you are not reading a file.",
+    },
+    "head": {
+        "type": "string",
+        "description": "Optional expected head hash (64 lowercase hex characters).",
+    },
+})
 
 TOOLS = [
     {
@@ -142,8 +157,36 @@ def _refuse_secrets(obj, path="$"):
             _refuse_secrets(v, f"{path}[{i}]")
 
 
+def _enforce_tool_arguments(args, schema):
+    """Apply the input schema: no extra properties, and the refused secret names are object keys.
+
+    The walk matches the whole key (case-insensitive). It does not search substrings of values,
+    so a summary may mention those words. Nested objects are included: a secret field inside
+    `receipt` is still a tool argument. `_refuse_secrets` still runs for its own key set.
+    """
+    if not isinstance(args, dict):
+        raise ValueError("tool arguments must be a JSON object")
+    refused = {name.lower() for name in refused_secret_fields(schema)}
+    def walk(node):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k.lower() in refused:
+                    raise ValueError("private keys and secrets must not be passed as tool arguments; use a local key file path")
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+    walk(args)
+    if schema.get("additionalProperties") is False:
+        allowed = set((schema.get("properties") or {}))
+        extra = sorted(set(args) - allowed)
+        if extra:
+            raise ValueError("unexpected tool arguments: " + ", ".join(extra))
+
+
 def call_create_vow(args):
     _refuse_secrets(args)
+    _enforce_tool_arguments(args, CREATE_SCHEMA)
     key_paths = args.get("key_paths") or []
     if not key_paths:
         raise ValueError("key_paths is required (local .key.json files from botvow keygen)")
@@ -195,6 +238,7 @@ def call_create_vow(args):
 
 def call_verify_vow(args):
     _refuse_secrets(args)
+    _enforce_tool_arguments(args, VERIFY_SCHEMA)
     if args.get("receipt_path"):
         receipt = bv.load_json(args["receipt_path"])
     elif "receipt" in args:

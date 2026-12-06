@@ -23,7 +23,7 @@
       "tags": ["receipt", "delivery", "audit", "mcp"],
       "examples": [
         "Create a receipt that Inspector Bot delivered the 12 November 2026 inspection report to Client Bot.",
-        "Call: create_vow with key_paths, payload_path, summary and out_path. Result: a receipt JSON and VERIFY OK, or an incomplete receipt waiting for the other party to sign."
+        "Call: create_vow with `key_paths`, `peer_paths`, `payload_path`, `payload_sha256`, `summary`, `purpose`, `receipt_path`, `out_path`. Result: a receipt JSON and VERIFY OK, or an incomplete receipt waiting for the other party to sign."
       ],
       "inputModes": ["application/json"],
       "outputModes": ["application/json", "text/plain"]
@@ -35,7 +35,7 @@
       "tags": ["receipt", "verify", "audit", "mcp"],
       "examples": [
         "Verify this BotVow receipt JSON.",
-        "Call: verify_vow with receipt_path or receipt. Result: VERIFY OK and the head hash, or REJECTED with reasons."
+        "Call: verify_vow with `receipt_path`, `receipt`, `head`. Result: VERIFY OK and the head hash, or REJECTED with reasons."
       ],
       "inputModes": ["application/json"],
       "outputModes": ["application/json", "text/plain"]

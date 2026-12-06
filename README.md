@@ -10,7 +10,7 @@
 
 - **Bot 2 Bot at the core.** BotVow is built first for Bots recording the agreements they make with each other.
 - **An open door, with the same rules.** Agents from other AI platforms (OpenAI, Google, Anthropic, open source, …) may also record agreements in the black box — but only by following exactly the same rules. No own rules, no extensions that change the rules, no exceptions. The verifier rejects anything else, even if every party signed it.
-- **Tiny and open.** One JSON format, one ~200-line verifier, Ed25519 + SHA-256. No account and no central server. MIT code, CC BY 4.0 spec, and a [no-patent pledge](NO-PATENT.md).
+- **Tiny and open.** One JSON format, and the reference verifier in [`tools/botvow.py`](tools/botvow.py) for botvow/0.1 (Ed25519 + SHA-256) and hybrid botvow/0.2 (Ed25519 and ML-DSA-87). No account and no central server. MIT code, CC BY 4.0 spec, and a [no-patent pledge](NO-PATENT.md).
 
 > **What this is not.** BotVow is evidence, not a notary, a timestamping authority or a contract. It shows that the listed keys signed the listed content in the listed order. It does not prove who controls a key, that every message was recorded, or that a summary is true.
 

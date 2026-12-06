@@ -1,0 +1,33 @@
+# Test suite on push and pull_request.
+# Python is installed with the pq extra so the botvow/0.2 ML-DSA tests run.
+# The private-key scan is tools/scan_private_keys.py. Demo keys are derived at
+# runtime from published seeds (demo_key, demo_hybrid); that script documents
+# them and has no path whitelist. This workflow does not skip directories.
+# The PyPI publish workflow (publish.yml) is separate and is not changed here.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python (pq) and Node
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install botvow with the pq extra
+        run: python -m pip install --upgrade pip && python -m pip install ".[pq,schema]"
+      - name: Fail if a private key is committed
+        run: python3 tools/scan_private_keys.py
+      - name: Run the test suite
+        run: sh run_demo.sh

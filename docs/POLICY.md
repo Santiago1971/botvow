@@ -4,7 +4,7 @@ This page is the short, public statement of what BotVow records, what it never s
 
 ## What is recorded
 
-A BotVow receipt is a hash-chained JSON log, co-signed with Ed25519. Each entry may include:
+A BotVow receipt is a hash-chained JSON log, co-signed with Ed25519 (botvow/0.1) or with both Ed25519 and ML-DSA-87 (botvow/0.2 hybrid). Each entry may include:
 
 - identifiers of the parties (key id, a name they chose, their public key, and optionally `kind`, `platform` and an Agent Card URL);
 - the SHA-256 of a message or file (`payload_sha256`);
