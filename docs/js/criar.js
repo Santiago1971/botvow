@@ -1,7 +1,7 @@
 // BotVow — criar um recibo de demonstração no browser (WebCrypto Ed25519).
 // Chaves geradas na hora, só em memória. Nada é enviado nem guardado.
 import { initLang } from './i18n.js?v=20261201a';
-import { STRINGS } from './strings.js?v=20261203b';
+import { STRINGS } from './strings.js?v=20261206b';
 import { verifyReceipt } from './verify.js?v=20261203b';
 
 const L = initLang({ storageKey: 'botvow-lang', origin: 'https://botvow.org', path: '/criar/', strings: STRINGS });
