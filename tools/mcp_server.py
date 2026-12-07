@@ -19,7 +19,7 @@ import botvow as bv
 
 PROTOCOL_VERSION = "2025-06-18"
 SERVER_NAME = "botvow"
-SERVER_VERSION = "0.2.0"
+SERVER_VERSION = "0.2.1"
 
 # Refused as object keys by the input schema (`not` / `required`), not by searching argument text.
 # public_argument_names() is the source of truth for the argument lists in AGENTS.md, llms.txt and the agent card.
@@ -117,11 +117,18 @@ def _decode_line(line):
 
 
 def _read_message(stdin, framing=None):
-    """Read one JSON-RPC message. Detect newline-delimited or Content-Length framing."""
-    first = stdin.readline()
-    if first in ("", b""):
-        return None
-    text = _decode_line(first)
+    """Read one JSON-RPC message. Detect newline-delimited or Content-Length framing.
+
+    Isolated empty lines are ignored. They are not treated as an LSP header
+    block without Content-Length (which would shut the server down).
+    """
+    while True:
+        first = stdin.readline()
+        if first in ("", b""):
+            return None
+        text = _decode_line(first)
+        if text.strip():
+            break
     if text.lstrip("\ufeff \t").startswith("{"):
         if framing is not None:
             framing["style"] = "ndjson"
