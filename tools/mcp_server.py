@@ -5,7 +5,7 @@ Two tools: create_vow and verify_vow. Private keys stay in local key files the
 user generates with `botvow keygen`. The receipt JSON is the proof; anyone can
 verify it offline with tools/botvow.py, even if this process is not running.
 
-Transport: JSON-RPC 2.0 with LSP-style Content-Length framing on stdin/stdout.
+Transport: JSON-RPC 2.0 on stdin/stdout. The official MCP stdio transport (specification 2025-06-18) delimits messages with newlines. This server also accepts the LSP-style Content-Length framing used in this repository's tests, and replies in the same style as the first request.
 
 Licence: MIT (see LICENSE).
 """
@@ -112,18 +112,34 @@ TOOLS = [
 ]
 
 
-def _read_message(stdin):
+def _decode_line(line):
+    return line.decode("utf-8") if isinstance(line, bytes) else line
+
+
+def _read_message(stdin, framing=None):
+    """Read one JSON-RPC message. Detect newline-delimited or Content-Length framing."""
+    first = stdin.readline()
+    if first in ("", b""):
+        return None
+    text = _decode_line(first)
+    if text.lstrip("\ufeff \t").startswith("{"):
+        if framing is not None:
+            framing["style"] = "ndjson"
+        return json.loads(text)
+    if framing is not None:
+        framing["style"] = "lsp"
     headers = {}
+    line = text
     while True:
-        line = stdin.readline()
-        if line in ("", b""):
-            return None
-        line = line.decode("utf-8") if isinstance(line, bytes) else line
         if line in ("\r\n", "\n"):
             break
         if ":" in line:
             k, v = line.split(":", 1)
             headers[k.strip().lower()] = v.strip()
+        nxt = stdin.readline()
+        if nxt in ("", b""):
+            return None
+        line = _decode_line(nxt)
     length = int(headers.get("content-length", "0"))
     if length <= 0:
         return None
@@ -133,9 +149,18 @@ def _read_message(stdin):
     return json.loads(body)
 
 
-def _write_message(stdout, payload):
+def _encode_message(payload, style="lsp"):
     body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    stdout.write(f"Content-Length: {len(body)}\r\n\r\n".encode("utf-8") + body)
+    if style == "ndjson":
+        if b"\n" in body:
+            raise RuntimeError("MCP stdio newline-delimited message must not contain a raw newline")
+        return body + b"\n"
+    return f"Content-Length: {len(body)}\r\n\r\n".encode("utf-8") + body
+
+
+def _write_message(stdout, payload, framing=None):
+    style = (framing or {}).get("style") or "lsp"
+    stdout.write(_encode_message(payload, style))
     stdout.flush()
 
 
@@ -312,9 +337,10 @@ def handle(msg):
 def serve(stdin=None, stdout=None):
     stdin = stdin or sys.stdin.buffer
     stdout = stdout or sys.stdout.buffer
+    framing = {"style": "lsp"}
     while True:
         try:
-            msg = _read_message(stdin)
+            msg = _read_message(stdin, framing)
         except Exception:
             traceback.print_exc(file=sys.stderr)
             break
@@ -328,7 +354,7 @@ def serve(stdin=None, stdout=None):
             else:
                 reply = None
         if reply is not None:
-            _write_message(stdout, reply)
+            _write_message(stdout, reply, framing)
 
 
 def main(argv=None):

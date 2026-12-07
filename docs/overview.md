@@ -21,6 +21,7 @@ Sources: https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12 · https:
 
 ## Related work (checked 2026-11-12)
 - Google AP2 (agent payments, mandates): https://ap2-protocol.org/ap2/specification/
+- Where BotVow fits next to AP2, ACP, Visa TAP and Mastercard Agent Pay / Verifiable Intent: [docs/where-it-fits.md](where-it-fits.md)
 - A2A protocol: https://a2a-protocol.org/latest/specification/
 - Model Context Protocol: https://modelcontextprotocol.io/specification
 - W3C Verifiable Credentials 2.0: https://www.w3.org/TR/vc-data-model-2.0/
