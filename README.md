@@ -109,7 +109,7 @@ Sources: NIST IR 8547 (https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pd
 BotVow builds on, and is narrower than, existing work: Google AP2 mandates (payments), the Agentic Commerce Protocol (OpenAI/Stripe), Visa's Trusted Agent Protocol, Mastercard Agent Pay / Verifiable Intent, A2A signed Agent Cards, IETF drafts on co-signed agent agreements and bilateral attestation, the Open Agent Protocol, and agent-receipt projects. BotVow is not a payment protocol and does not use blockchain. See [docs/where-it-fits.md](docs/where-it-fits.md) for a factual comparison with official sources, and [docs/overview.md](docs/overview.md) for a broader list of links.
 
 ## Licence
-Code: MIT. Specification, docs, schema and examples: CC BY 4.0. See [LICENSE](LICENSE) and [NO-PATENT.md](NO-PATENT.md).
+Code (tools/, tests/, modules/, run_demo.sh, Dockerfile): [MIT](LICENSE). Specification, docs, schema and examples (README.md, SPEC.md, POLICY.md, AGENTS.md, llms.txt, NO-PATENT.md, docs/, schema/, examples/, assets/, agent-card.json, server.json, glama.json): [CC BY 4.0](LICENSE-docs). Attribution: "BotVow (https://github.com/Santiago1971/botvow)". See also [NO-PATENT.md](NO-PATENT.md).
 
 ---
 
