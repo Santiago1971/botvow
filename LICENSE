@@ -19,11 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----------------------------------------------------------------------------
-Scope: the MIT License above covers the code (tools/, tests/, modules/, run_demo.sh, Dockerfile).
-The specification, documentation, schema and example data (README.md, SPEC.md, POLICY.md,
-AGENTS.md, llms.txt, NO-PATENT.md, docs/, schema/, examples/, assets/, agent-card.json,
-server.json, glama.json) are licensed under Creative Commons
-Attribution 4.0 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
-Attribution: "BotVow (https://github.com/Santiago1971/botvow)".

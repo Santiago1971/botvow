@@ -9,7 +9,7 @@ description = "Create and verify co-signed BotVow receipts for agent-to-agent de
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "LICENSE-docs"]
 authors = [{ name = "BotVow contributors" }]
 keywords = ["mcp", "a2a", "agents", "receipts", "ed25519", "ml-dsa", "post-quantum"]
 dependencies = ["cryptography>=41"]
