@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.1 — 2026-12-07
+
+Package and MCP server release. The botvow/0.2 receipt format is unchanged.
+
+- **Secret refusal:** `create_vow` and `verify_vow` reject extra and secret tool arguments (`privkey`, `pq_privkey`, `token`, `api_key`). A receipt that carries a private key field is refused.
+- **Key scan in CI:** `tools/scan_private_keys.py` runs on every push and pull request so a private key is not committed.
+- **Official stdio transport:** the local MCP server speaks the official newline-delimited MCP stdio transport (specification 2025-06-18) as well as the existing LSP-style Content-Length framing, and replies in the same style as the first request.
+- **Framework examples:** `examples/frameworks/` shows `create_vow` and `verify_vow` through the OpenAI Agents SDK, CrewAI, LangChain and AutoGen. `docs/where-it-fits.md` places BotVow next to agent-payment standards and states that BotVow is not a payment protocol and does not use blockchain.
+- **Docs:** the package is on PyPI (`uvx botvow` / `pip install botvow`); the old “prepared, not published” wording is removed.
+- **Empty-line fix:** `_read_message` ignores an isolated empty line instead of treating it as an LSP header without Content-Length and shutting the server down.
+
 ## 0.2.0 — 2026-12-03
 
 Adds botvow/0.2, a hybrid post-quantum version of the format. botvow/0.1 is unchanged.

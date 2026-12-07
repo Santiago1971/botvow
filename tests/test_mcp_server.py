@@ -125,5 +125,39 @@ class McpServerTests(unittest.TestCase):
         names = {tool["name"] for tool in payload["result"]["tools"]}
         self.assertEqual(names, {"create_vow", "verify_vow"})
 
+    def test_isolated_empty_line_is_ignored_ndjson(self):
+        # A lone blank line must not be read as an LSP header and must not stop the server.
+        listed = {"jsonrpc": "2.0", "id": 7, "method": "tools/list"}
+        later = {"jsonrpc": "2.0", "id": 8, "method": "tools/list"}
+        stdin = io.BytesIO(
+            b"\n\r\n"
+            + json.dumps(listed).encode("utf-8") + b"\n"
+            + b"\n"
+            + json.dumps(later).encode("utf-8") + b"\n"
+        )
+        stdout = io.BytesIO()
+        mcp_server.serve(stdin, stdout)
+        lines = [ln for ln in stdout.getvalue().decode("utf-8").split("\n") if ln]
+        self.assertEqual(len(lines), 2)
+        ids = [json.loads(ln)["id"] for ln in lines]
+        self.assertEqual(ids, [7, 8])
+        for ln in lines:
+            names = {tool["name"] for tool in json.loads(ln)["result"]["tools"]}
+            self.assertEqual(names, {"create_vow", "verify_vow"})
+
+    def test_isolated_empty_line_is_ignored_lsp(self):
+        req = {"jsonrpc": "2.0", "id": 7, "method": "tools/list"}
+        body = json.dumps(req).encode("utf-8")
+        framed = b"\r\n" + f"Content-Length: {len(body)}\r\n\r\n".encode("utf-8") + body
+        stdin = io.BytesIO(framed)
+        stdout = io.BytesIO()
+        mcp_server.serve(stdin, stdout)
+        raw = stdout.getvalue()
+        self.assertTrue(raw.startswith(b"Content-Length:"))
+        length = int(raw.split(b"\r\n")[0].split(b":")[1])
+        payload = json.loads(raw.split(b"\r\n\r\n", 1)[1][:length])
+        names = {t["name"] for t in payload["result"]["tools"]}
+        self.assertEqual(names, {"create_vow", "verify_vow"})
+
 if __name__ == "__main__":
     unittest.main()
