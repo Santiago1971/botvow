@@ -1,0 +1,98 @@
+"""Root copies and docs/ copies stay identical, and documented tool arguments match the MCP schema."""
+import json, os, re, sys, unittest
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+import mcp_server
+
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+
+# Copies that are meant to be byte-for-byte identical.
+IDENTICAL_COPIES = (
+    ("AGENTS.md", "docs/AGENTS.md"),
+    ("POLICY.md", "docs/POLICY.md"),
+    ("llms.txt", "docs/llms.txt"),
+    ("agent-card.json", "docs/agent-card.json"),
+    ("agent-card.json", "docs/.well-known/agent-card.json"),
+)
+
+def read(path):
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+def backtick_idents(text):
+    """`snake_case` names. A longer token such as `botvow/0.1` does not match."""
+    return set(re.findall(r"`([a-z][a-z0-9_]*)`", text))
+
+def section(text, start, end):
+    i = text.index(start)
+    j = text.index(end, i + len(start))
+    return text[i:j]
+
+def assert_identical(case, pairs, read_text=read):
+    for a, b in pairs:
+        left, right = read_text(a), read_text(b)
+        case.assertEqual(left, right, f"{a} and {b} differ")
+
+def assert_names(case, found, schema, label):
+    expected = set(mcp_server.public_argument_names(schema))
+    case.assertEqual(found, expected, label)
+
+class DocsSyncTests(unittest.TestCase):
+    def test_root_and_docs_copies_are_identical(self):
+        pairs = [(os.path.join(ROOT, a), os.path.join(ROOT, b)) for a, b in IDENTICAL_COPIES]
+        assert_identical(self, pairs)
+
+    def test_difference_between_copies_fails(self):
+        def fake_read(path):
+            return "same\n" if path.endswith("a.md") else "different\n"
+        with self.assertRaises(AssertionError):
+            assert_identical(self, [("a.md", "b.md")], read_text=fake_read)
+
+    def test_agents_md_arguments_match_schema(self):
+        text = read(os.path.join(ROOT, "AGENTS.md"))
+        create = section(text, "### `create_vow`", "### `verify_vow`")
+        verify = section(text, "### `verify_vow`", "## CLI")
+        assert_names(self, backtick_idents(create) - {"create_vow"}, mcp_server.CREATE_SCHEMA, "AGENTS.md create_vow")
+        assert_names(self, backtick_idents(verify) - {"verify_vow"}, mcp_server.VERIFY_SCHEMA, "AGENTS.md verify_vow")
+
+    def test_llms_txt_arguments_match_schema(self):
+        text = read(os.path.join(ROOT, "llms.txt"))
+        tools = section(text, "## Tools", "## Rules")
+        create = section(tools, "create_vow:", "verify_vow:")
+        verify = tools[tools.index("verify_vow:"):]
+        assert_names(self, backtick_idents(create), mcp_server.CREATE_SCHEMA, "llms.txt create_vow")
+        assert_names(self, backtick_idents(verify), mcp_server.VERIFY_SCHEMA, "llms.txt verify_vow")
+
+    def test_agent_card_arguments_match_schema(self):
+        card = json.loads(read(os.path.join(ROOT, "agent-card.json")))
+        schemas = {"create_vow": mcp_server.CREATE_SCHEMA, "verify_vow": mcp_server.VERIFY_SCHEMA}
+        skills = {s["id"]: s for s in card["skills"]}
+        self.assertEqual(set(skills), set(schemas))
+        for sid, schema in schemas.items():
+            skill = skills[sid]
+            blob = "\n".join([skill.get("description") or "", *(skill.get("examples") or [])])
+            assert_names(self, backtick_idents(blob), schema, f"agent card {sid}")
+
+    def test_documented_argument_mismatch_fails(self):
+        schema = mcp_server.input_schema({"key_paths": {"type": "array"}, "summary": {"type": "string"}})
+        with self.assertRaises(AssertionError):
+            assert_names(self, {"key_paths", "out_path"}, schema, "sample")
+
+    def test_argument_names_come_from_the_schema(self):
+        self.assertEqual(
+            mcp_server.public_argument_names(mcp_server.CREATE_SCHEMA),
+            ["key_paths", "peer_paths", "payload_path", "payload_sha256", "summary", "purpose", "receipt_path", "out_path"],
+        )
+        self.assertEqual(
+            mcp_server.public_argument_names(mcp_server.VERIFY_SCHEMA),
+            ["receipt_path", "receipt", "head"],
+        )
+        for schema in (mcp_server.CREATE_SCHEMA, mcp_server.VERIFY_SCHEMA):
+            self.assertIs(schema["additionalProperties"], False)
+            self.assertEqual(mcp_server.refused_secret_fields(schema), list(mcp_server.REFUSED_SECRET_FIELDS))
+        self.assertEqual(list(mcp_server.REFUSED_SECRET_FIELDS), ["privkey", "pq_privkey", "token", "api_key"])
+        refused = set(mcp_server.REFUSED_SECRET_FIELDS)
+        self.assertTrue(refused.isdisjoint(mcp_server.public_argument_names(mcp_server.CREATE_SCHEMA)))
+        self.assertTrue(refused.isdisjoint(mcp_server.public_argument_names(mcp_server.VERIFY_SCHEMA)))
+
+if __name__ == "__main__":
+    unittest.main()

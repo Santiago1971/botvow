@@ -138,8 +138,25 @@ def build_chain(parties, steps, label):
         log.append(make_entry(chain, prev["seq"] + 1, prev["entry_hash"], ts, etype, plist[a]["kid"], content, [privs[i] for i in signers], spec))
     return log
 
+def private_key_field_errors(obj):
+    """Refuse privkey or pq_privkey anywhere in a receipt. Exact field names, not substrings of text."""
+    found = []
+    def walk(node):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k in ("privkey", "pq_privkey"): found.append(k)
+                walk(v)
+        elif isinstance(node, list):
+            for v in node: walk(v)
+    walk(obj)
+    if not found: return []
+    names = ", ".join(sorted(set(found)))
+    return [f"receipt contains a private key field ({names}); refuse to treat this as a BotVow receipt"]
+
 def verify(log, expected_head=None):
     """Same rules for every party, Bot or agent. Returns a list of errors (empty = OK)."""
+    leaked = private_key_field_errors(log)
+    if leaked: return leaked
     errors = []
     if not isinstance(log, list) or not log: return ["empty log"]
     if isinstance(log[0], dict) and log[0].get("spec") == SPEC_V2:
@@ -203,6 +220,8 @@ def verify(log, expected_head=None):
 def verify_v2(log, expected_head=None):
     """botvow/0.2 (SPEC.md section 11): same rules as 0.1, plus every signer gives BOTH a valid Ed25519
     and a valid ML-DSA-87 signature, and each kid binds both public keys. Returns a list of errors."""
+    leaked = private_key_field_errors(log)
+    if leaked: return leaked
     errors = []
     if not all(isinstance(e, dict) for e in log): return ["entries must be JSON objects"]
     try:
