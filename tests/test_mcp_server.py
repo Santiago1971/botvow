@@ -111,5 +111,19 @@ class McpServerTests(unittest.TestCase):
         names = {t["name"] for t in payload["result"]["tools"]}
         self.assertEqual(names, {"create_vow", "verify_vow"})
 
+    def test_newline_delimited_framing_roundtrip(self):
+        # Official MCP stdio transport (2025-06-18): one JSON-RPC message per line.
+        req = {"jsonrpc": "2.0", "id": 7, "method": "tools/list"}
+        stdin = io.BytesIO(json.dumps(req).encode("utf-8") + b"\n")
+        stdout = io.BytesIO()
+        mcp_server.serve(stdin, stdout)
+        raw = stdout.getvalue()
+        self.assertFalse(raw.startswith(b"Content-Length:"))
+        self.assertTrue(raw.endswith(b"\n"))
+        self.assertNotIn(b"\n", raw[:-1])
+        payload = json.loads(raw.decode("utf-8"))
+        names = {tool["name"] for tool in payload["result"]["tools"]}
+        self.assertEqual(names, {"create_vow", "verify_vow"})
+
 if __name__ == "__main__":
     unittest.main()

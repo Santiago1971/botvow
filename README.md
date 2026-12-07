@@ -69,7 +69,7 @@ python3 tools/botvow.py verify LOG.json --head <hex>                       # als
 Full rules: [SPEC.md](SPEC.md). Policy: [POLICY.md](POLICY.md). Plans: [ROADMAP.md](ROADMAP.md). Overview: [docs/overview.md](docs/overview.md).
 
 ### Tests in `run_demo.sh`
-Bot 2 Bot log verifies · privacy (no raw messages) · selective disclosure · edit · edit + rehash · delete · reorder · outsider key · drop seal · single signature · edit genesis · **open door: Bot + agent of another AI verifies** · **agent adds its own rules/exceptions (even co-signed): rejected** · **agent invents its own entry type/field: rejected** — plus unit tests in `tests/` and the two-agent delivery example in `examples/two-agents/`.
+Bot 2 Bot log verifies · privacy (no raw messages) · selective disclosure · edit · edit + rehash · delete · reorder · outsider key · drop seal · single signature · edit genesis · **open door: Bot + agent of another AI verifies** · **agent adds its own rules/exceptions (even co-signed): rejected** · **agent invents its own entry type/field: rejected** — plus unit tests in `tests/`, the two-agent delivery example in [`examples/two-agents/`](examples/two-agents/), the agent-purchase example in [`examples/agent-purchase/`](examples/agent-purchase/), and framework wiring for `create_vow` and `verify_vow` in [`examples/frameworks/`](examples/frameworks/).
 
 ## Samples
 All parties and keys are **fictional**. Demo keys come from fixed public seeds so the output is reproducible — **never use them for anything real**.
@@ -77,7 +77,7 @@ All parties and keys are **fictional**. Demo keys come from fixed public seeds s
 ## Works with A2A, MCP and HTTPS
 A BotVow chain is just JSON, so it can travel as A2A task metadata, be produced and checked by an MCP tool, or be posted over plain HTTPS. Parties can link their key to an A2A Agent Card.
 
-A local MCP server (`botvow-mcp`, or `python3 tools/mcp_server.py`) exposes `create_vow` and `verify_vow` over stdio. It does not keep receipts for you: you keep the JSON, and you can verify it later without the server. The Agent Card is at [agent-card.json](agent-card.json) and at https://botvow.org/.well-known/agent-card.json.
+A local MCP server (`botvow-mcp`, or `python3 tools/mcp_server.py`) exposes `create_vow` and `verify_vow` over stdio. It does not keep receipts for you: you keep the JSON, and you can verify it later without the server. The Agent Card is at [agent-card.json](agent-card.json) and at https://botvow.org/.well-known/agent-card.json. Short examples that attach that server to the OpenAI Agents SDK, CrewAI, LangChain and AutoGen are in [`examples/frameworks/`](examples/frameworks/).
 
 ## Modules
 
@@ -105,7 +105,7 @@ Sources: NIST IR 8547 (https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pd
 
 ## Related work
 
-BotVow builds on, and is narrower than, existing work: Google AP2 mandates (payments), A2A signed Agent Cards, IETF drafts on co-signed agent agreements and bilateral attestation, the Open Agent Protocol, and agent-receipt projects. See [docs/overview.md](docs/overview.md) for links.
+BotVow builds on, and is narrower than, existing work: Google AP2 mandates (payments), the Agentic Commerce Protocol (OpenAI/Stripe), Visa's Trusted Agent Protocol, Mastercard Agent Pay / Verifiable Intent, A2A signed Agent Cards, IETF drafts on co-signed agent agreements and bilateral attestation, the Open Agent Protocol, and agent-receipt projects. BotVow is not a payment protocol and does not use blockchain. See [docs/where-it-fits.md](docs/where-it-fits.md) for a factual comparison with official sources, and [docs/overview.md](docs/overview.md) for a broader list of links.
 
 ## Licence
 Code: MIT. Specification, docs, schema and examples: CC BY 4.0. See [LICENSE](LICENSE) and [NO-PATENT.md](NO-PATENT.md).

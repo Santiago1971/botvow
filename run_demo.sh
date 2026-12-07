@@ -34,6 +34,8 @@ echo "--- two-agent delivery example ---"
 sh examples/two-agents/run.sh
 echo "--- agent-purchase example ---"
 sh examples/agent-purchase/run.sh
+echo "--- framework examples (no API key) ---"
+sh examples/frameworks/run.sh
 echo "--- module tests: translator ---"
 "$PY" modules/translator/tests/test_translate.py
 echo "--- module tests: agent-card ---"
