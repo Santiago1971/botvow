@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:botvow:0.3:record",
+  "title": "BotVow record (spec botvow/0.3, hybrid Ed25519 + ML-DSA-87, revoke and hash refs)",
+  "description": "One entry of a botvow/0.3 log. Same hybrid keys as botvow/0.2 (Ed25519 and ML-DSA-87, both required). ML-DSA context string is \"botvow/0.3\". A revoke entry may follow the seal. Optional content.refs holds hashes and labels only. The schema checks shape; signatures, kid binding, revocation and the chain are checked by the verifier (SPEC.md section 12).",
+  "type": "object",
+  "required": [
+    "spec",
+    "chain_id",
+    "seq",
+    "prev_hash",
+    "ts",
+    "type",
+    "author",
+    "content",
+    "signatures",
+    "entry_hash"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "spec": {
+      "const": "botvow/0.3"
+    },
+    "chain_id": {
+      "type": "string",
+      "minLength": 4
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "prev_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "entry_hash of the previous entry; 64 zeros for genesis"
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC, claimed by the author (not a trusted timestamp)"
+    },
+    "type": {
+      "enum": [
+        "genesis",
+        "proposal",
+        "counter",
+        "agreement",
+        "amendment",
+        "termination",
+        "seal",
+        "revoke"
+      ]
+    },
+    "author": {
+      "type": "string",
+      "pattern": "^bv2:[0-9a-f]{32}$",
+      "description": "\"bv2:\" + first 32 hex of SHA-256(\"botvow/0.2-kid\" || 0x00 || Ed25519 public key (32 bytes) || ML-DSA-87 public key (2592 bytes))"
+    },
+    "content": {
+      "type": "object",
+      "description": "Type-specific. Raw messages are NEVER stored. refs, when present, are hashes and labels of external objects; BotVow does not parse them. A revoke entry's content is exactly revoked_kid and effect.",
+      "properties": {
+        "payload_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "summary_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "consent_to_publish_summary": {
+          "type": "boolean"
+        },
+        "parties": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": [
+              "kid",
+              "name",
+              "pubkey",
+              "pq_alg",
+              "pq_pubkey"
+            ],
+            "properties": {
+              "kid": {
+                "type": "string",
+                "pattern": "^bv2:[0-9a-f]{32}$",
+                "description": "\"bv2:\" + first 32 hex of SHA-256(\"botvow/0.2-kid\" || 0x00 || Ed25519 public key (32 bytes) || ML-DSA-87 public key (2592 bytes))"
+              },
+              "name": {
+                "type": "string"
+              },
+              "pubkey": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{43}$",
+                "description": "raw Ed25519 public key (32 bytes), base64url without padding"
+              },
+              "agent_card": {
+                "type": "string",
+                "format": "uri"
+              },
+              "kind": {
+                "enum": [
+                  "bot",
+                  "agent"
+                ],
+                "description": "bot = core; agent = agent from another AI platform (same rules)"
+              },
+              "platform": {
+                "type": "string"
+              },
+              "pq_alg": {
+                "const": "ML-DSA-87"
+              },
+              "pq_pubkey": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{3456}$",
+                "description": "raw ML-DSA-87 public key (2592 bytes), base64url without padding"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "revoked_kid": {
+          "type": "string",
+          "pattern": "^bv2:[0-9a-f]{32}$"
+        },
+        "effect": {
+          "const": "from_this_entry_on_this_key_authorises_nothing"
+        },
+        "refs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "sha256"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "vct": {
+                "type": "string",
+                "minLength": 1
+              },
+              "media_type": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "rules"
+            ]
+          },
+          {
+            "required": [
+              "own_rules"
+            ]
+          },
+          {
+            "required": [
+              "exceptions"
+            ]
+          },
+          {
+            "required": [
+              "exception"
+            ]
+          },
+          {
+            "required": [
+              "rules_override"
+            ]
+          },
+          {
+            "required": [
+              "policy_override"
+            ]
+          }
+        ]
+      }
+    },
+    "signatures": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "kid",
+          "alg",
+          "sig"
+        ],
+        "properties": {
+          "kid": {
+            "type": "string",
+            "pattern": "^bv2:[0-9a-f]{32}$",
+            "description": "\"bv2:\" + first 32 hex of SHA-256(\"botvow/0.2-kid\" || 0x00 || Ed25519 public key (32 bytes) || ML-DSA-87 public key (2592 bytes))"
+          },
+          "alg": {
+            "enum": [
+              "Ed25519",
+              "ML-DSA-87"
+            ]
+          },
+          "sig": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "base64url signature over canonical JSON of the entry without signatures and entry_hash. Ed25519: 64 bytes. ML-DSA-87: 4627 bytes, context string \"botvow/0.3\"."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "For each signer, one Ed25519 object and one ML-DSA-87 object with the same kid, both over the same canonical body."
+    },
+    "entry_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 of canonical JSON of the entry without entry_hash (signatures included)"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "revoke"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "content": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "revoked_kid",
+              "effect"
+            ],
+            "properties": {
+              "revoked_kid": {
+                "type": "string",
+                "pattern": "^bv2:[0-9a-f]{32}$"
+              },
+              "effect": {
+                "const": "from_this_entry_on_this_key_authorises_nothing"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

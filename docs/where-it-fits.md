@@ -8,6 +8,8 @@ A worked BotVow receipt for a fictional purchase (owner authorisation, order, de
 
 ## Agent Payments Protocol (AP2, Google)
 
+botvow/0.3 can record a hash of a mandate or a receipt inside `content.refs`. That use is compatible by reference with Google's AP2 (now at FIDO Alliance). Buyer and seller co-sign that what the referenced mandate authorised was delivered. AP2 is still changing, which is why BotVow stores only the SHA-256 of the exact bytes and a label, and does not parse or validate the object. A worked fictional example is in [`examples/agent-purchase-ap2`](../examples/agent-purchase-ap2/).
+
 AP2 is an open protocol “designed to enable secure, reliable, and interoperable agent commerce for developers, merchants, and the payments industry.” The official documentation presents it as an extension for the Agent2Agent (A2A) protocol and the Universal Commerce Protocol (UCP), with more integrations in progress. The Google Cloud announcement also describes AP2 as usable as an extension of A2A and of the Model Context Protocol (MCP).
 
 Trust in AP2 is built with verifiable digital credentials. The public documentation describes two primary mandate types, each in open and closed stages:

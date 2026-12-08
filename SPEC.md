@@ -1,6 +1,6 @@
-# BotVow — Specification botvow/0.1 and botvow/0.2
+# BotVow — Specification botvow/0.1, botvow/0.2 and botvow/0.3
 
-Status: v0.1 (draft); v0.2 hybrid post-quantum (draft, section 11). Licence: CC BY 4.0. Key words MUST, SHOULD and MAY are used as in RFC 2119.
+Status: v0.1 (draft); v0.2 hybrid post-quantum (draft, section 11); v0.3 revocation and fulfilment references (section 12). Licence: CC BY 4.0. Key words MUST, SHOULD and MAY are used as in RFC 2119.
 
 BotVow ("the bot's vow") is the black box for Bots: a hash-chained, co-signed record of what two
 Bots agreed — who agreed what, who authorised it, and when. Bots are the core. Agents from other
@@ -60,7 +60,8 @@ expected head hash and report a mismatch. Result: `VERIFY OK` or `REJECTED` with
 ## 9. Out of scope for v0.1
 Trusted timestamps (RFC 3161), transparency logs, key rotation and revocation, binding keys to real
 organisations, encryption, more than two parties in the reference tool (the format allows it).
-A non-normative draft of in-log key revocation for a future `botvow/0.3`, not implemented, is in [docs/revocation-0.3-draft.md](docs/revocation-0.3-draft.md).
+Revocation in `botvow/0.3` is specified in section 12. It is not part of v0.1 or v0.2.
+The design note [docs/revocation-0.3-draft.md](docs/revocation-0.3-draft.md) is superseded by section 12.
 
 ## 10. Note on post-quantum algorithms (informative)
 Ed25519 is a quantum-vulnerable signature algorithm (NIST IR 8547 lists EdDSA as deprecated after 2030
@@ -71,6 +72,7 @@ is verified with sections 1–8 only, and a verifier MUST keep rejecting any oth
 What 0.2 does not change: no trusted timestamps, no key rotation or revocation, no binding of keys to
 real organisations (section 9). An ML-DSA-87 signature is about 72 times the size of an Ed25519
 signature, so 0.2 receipts are much larger than 0.1 receipts.
+Revocation and fulfilment references are `botvow/0.3` (section 12). They are not added to 0.1 or 0.2.
 
 ## 11. botvow/0.2: hybrid Ed25519 + ML-DSA-87
 `botvow/0.2` is `botvow/0.1` (sections 1–8) with the changes below. Everything not listed here is
@@ -137,3 +139,102 @@ that ML-DSA-87 support is missing.
   independently audited**; the page tells the user which implementation checked the signature.
 - Cross-language test vectors: `tests/vectors/` (receipts made in Python, Node and Chrome, with the
   expected result of each).
+
+## 12. botvow/0.3: revocation and fulfilment references
+`botvow/0.3` is `botvow/0.2` (section 11) with the changes in this section. `botvow/0.1` and
+`botvow/0.2` are unchanged. A verifier MUST keep using sections 1–8 for a `botvow/0.1` receipt and
+section 11 for a `botvow/0.2` receipt.
+
+`botvow/0.3` is hybrid-only. Every party has an Ed25519 key and an ML-DSA-87 key, the key id is the
+`bv2:` id from section 11.2, and a party counts as having signed only if both signatures verify.
+Ed25519-only keys stay on `botvow/0.1`. The same key file (`botvow keygen --pq`) is used for 0.2 and
+0.3; the version is the receipt's `spec`, which is inside the signed body.
+
+### 12.1 Version and signatures
+- Every entry of a 0.3 receipt MUST have `spec` = `"botvow/0.3"`. A receipt that mixes `botvow/0.1`,
+  `botvow/0.2` and `botvow/0.3` MUST be rejected. Unknown `spec` values MUST be rejected.
+- The ML-DSA-87 context string for every 0.3 signature is the ASCII bytes `botvow/0.3` (0.2 uses
+  `botvow/0.2`). Both signatures cover `spec`, so a 0.2 signature does not verify over a 0.3 body,
+  and a 0.3 signature does not verify over a 0.2 body.
+- Downgrading `spec` to `botvow/0.1` or `botvow/0.2`, or upgrading a 0.1 or 0.2 receipt to 0.3,
+  MUST be rejected.
+- A verifier that cannot check ML-DSA-87 MUST NOT report `VERIFY OK` for a 0.3 receipt.
+
+### 12.2 Revoke entry
+A `revoke` entry uses the same members as section 1. No new top-level fields.
+
+- `type` MUST be `"revoke"`.
+- `content` MUST be exactly `{ "revoked_kid", "effect" }`.
+  - `revoked_kid` MUST be a party in the genesis of this log, and MUST equal `author`.
+  - `effect` MUST be the exact string `from_this_entry_on_this_key_authorises_nothing`.
+- The revoked key MUST sign the entry with both algorithms (section 11.4, with the 0.3 context).
+  No other party signs that entry. A party revokes only its own key. The other party MAY revoke
+  its own key by appending its own `revoke` entry, signed by its own key. It MUST NOT name the
+  first party's key id.
+- From that entry on, in that log, the named key authorises nothing. Entries before the revoke
+  stay as they were. Revocation is not retroactive.
+- A verifier MUST reject any later entry (higher `seq`, linked by `prev_hash`) that carries a
+  signature whose `kid` is a revoked key. One of the two algorithms is enough to count as signed
+  by that key for this rejection. The verifier MUST NOT use `ts` to decide which entry is later.
+- A second `revoke` for the same key is a later entry signed by that key and MUST be rejected.
+  Revocation cannot be undone inside the log. There is no `unrevoke` type.
+- `ts` remains the author's claim (section 1). It is not a trusted timestamp (section 9). An entry
+  before the revoke in the chain still counts if its `ts` is later than the revoke's `ts`. An entry
+  after the revoke, signed by the revoked key, is rejected even if its `ts` is earlier.
+
+### 12.3 Where a revoke sits
+Today, nothing may follow a seal and the log ends on the seal (section 5). In a 0.3 log:
+
+- There MUST be exactly one `seal`. Its `content.entries` MUST equal the number of entries before
+  the seal, not counting later revoke entries. The revoke does not change the seal.
+- A `revoke` entry MAY follow the seal. It is the only type that may follow the seal. Each party
+  may append its own, so both revoke entries may sit after the seal. The second is signed by the
+  key that has not revoked yet.
+- A log that ends on the seal, or on a revoke, is complete. A log that ends on any other type is
+  truncated.
+- A file that stops at the seal still has a valid chain and does not show the revocation. Dropping
+  a trailing revoke does not break earlier hashes. See section 12.5.
+
+### 12.4 Fulfilment references
+Any entry except `revoke` MAY contain `content.refs`, an array. Each item is an object with:
+
+- `type`: a non-empty string. Examples, not a closed list: `ap2.intent_mandate`, `ap2.cart_mandate`,
+  `ap2.payment_receipt`, `verifiable_intent.credential`, `otel.trace`, `other`.
+- `sha256`: 64 lowercase hex characters, the SHA-256 of the exact referenced bytes.
+- optionally `id`, `vct`, `media_type`: non-empty strings.
+
+No other ref fields are allowed. A `sha256` that is not 64 lowercase hex characters MUST be rejected.
+BotVow does not fetch, parse, or validate the referenced object. A ref is a label and a hash.
+
+#### AP2 fulfilment profile (informative)
+This profile is compatible by reference with Google's AP2 (now at FIDO Alliance). Buyer and seller
+co-sign one receipt whose agreement says that what the referenced mandate authorised was delivered.
+The mandate itself stays outside the receipt; the receipt holds its hash. AP2 is still changing,
+which is why only the hash and a label are stored. BotVow does not check that the bytes are a
+current AP2 object, and it does not move money.
+
+### 12.5 Limits
+- No server, no blockchain, and no global revocation list. The revoke entry is visible only to
+  holders of a copy of that log which includes it. Someone shown a shorter copy, ending at the
+  seal, sees a chain that still verifies.
+- An out-of-band published head hash helps only the people who have it. `verify --head` with the
+  head of the log that includes the revoke reports a mismatch on the shorter copy. It does not
+  distribute the revoke.
+- A key id is not bound to an organisation (section 9). Revoking a kid in one log says nothing
+  about another log that used the same public key. The same key can keep signing other receipts.
+- A revoke entry does not stop a running agent, and it does not control token or compute spending.
+  BotVow records what was authorised and delivered.
+- Someone who still holds the private key can build a second chain that branches off before the
+  revoke and put earlier `ts` values on it. That file can be a valid chain of its own. It is not
+  the log that contains the revoke. Holders of the revoked log, or of its published head hash,
+  can tell the files apart. This section does not add trusted timestamps.
+
+### 12.6 Schema (informative)
+- `schema/record-0.3.schema.json` describes the shape. The verifier checks signatures, kids,
+  revocation, refs and the chain.
+- Reference implementation: `tools/botvow.py`. `create --spec botvow/0.3` writes a 0.3 receipt.
+  `revoke` appends a revoke entry. `check-ref RECEIPT FILE` reports which ref the file's SHA-256
+  matches. Without ML-DSA (`cryptography>=48`), a 0.3 receipt MUST NOT verify as OK.
+- The browser verifier on `/criar/` does not verify `botvow/0.3` yet. It rejects the version as
+  unknown. That is intentional until it is updated. `botvow/0.1` and `botvow/0.2` verification
+  in the browser is unchanged.

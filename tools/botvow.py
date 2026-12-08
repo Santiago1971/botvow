@@ -25,9 +25,13 @@ from cryptography.exceptions import InvalidSignature
 
 SPEC = "botvow/0.1"
 SPEC_V2 = "botvow/0.2"          # hybrid: Ed25519 + ML-DSA-87, both required (SPEC.md section 11)
+SPEC_V3 = "botvow/0.3"          # hybrid-only, plus revoke and hash refs (SPEC.md section 12)
 PQ_ALG = "ML-DSA-87"
-PQ_CONTEXT = b"botvow/0.2"      # FIPS 204 context string for every ML-DSA signature
+PQ_CONTEXT = b"botvow/0.2"      # FIPS 204 context string for botvow/0.2 ML-DSA signatures
+PQ_CONTEXT_V3 = b"botvow/0.3"   # FIPS 204 context string for botvow/0.3 ML-DSA signatures
 KID_V2_TAG = b"botvow/0.2-kid\x00"
+REVOKE_EFFECT = "from_this_entry_on_this_key_authorises_nothing"
+REF_ITEM_KEYS = {"type", "sha256", "id", "vct", "media_type"}
 PARTY_KEYS_V2 = {"kid", "name", "pubkey", "pq_alg", "pq_pubkey", "kind", "platform", "agent_card"}
 ED25519_PUB_LEN, MLDSA87_PUB_LEN, ED25519_SIG_LEN, MLDSA87_SIG_LEN = 32, 2592, 64, 4627
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,6 +39,7 @@ EXAMPLES = os.path.join(HERE, "..", "examples")
 GENESIS_PREV = "0" * 64
 ENTRY_KEYS = {"spec", "chain_id", "seq", "prev_hash", "ts", "type", "author", "content", "signatures", "entry_hash"}
 TYPES = {"genesis", "proposal", "counter", "agreement", "amendment", "termination", "seal"}
+TYPES_V3 = TYPES | {"revoke"}
 CO_SIGNED = {"genesis", "agreement", "seal"}
 PARTY_KEYS = {"kid", "name", "pubkey", "kind", "platform", "agent_card"}
 PARTY_KINDS = {"bot", "agent"}          # "bot" = core; "agent" = agent from another AI platform
@@ -96,12 +101,17 @@ def demo_hybrid(seed):
 def signer_kid(p):
     return p.kid if isinstance(p, HybridKey) else kid_of(pub_raw(p))
 
+def pq_context_for(spec):
+    """ML-DSA context is part of the signature. 0.2 and 0.3 use different strings. 0.1 has none."""
+    return PQ_CONTEXT_V3 if spec == SPEC_V3 else PQ_CONTEXT
+
 def sign(e, priv):
     msg = canon(body_of(e))
     if isinstance(priv, HybridKey):
-        # botvow/0.2: always the pair, over the same canonical body.
+        # Hybrid: always the pair, over the same canonical body. Context follows the entry spec.
+        ctx = pq_context_for(e.get("spec"))
         e.setdefault("signatures", []).append({"kid": priv.kid, "alg": "Ed25519", "sig": b64u(priv.ed.sign(msg))})
-        e["signatures"].append({"kid": priv.kid, "alg": PQ_ALG, "sig": b64u(priv.pq.sign(msg, PQ_CONTEXT))})
+        e["signatures"].append({"kid": priv.kid, "alg": PQ_ALG, "sig": b64u(priv.pq.sign(msg, ctx))})
         return
     e.setdefault("signatures", []).append({"kid": kid_of(pub_raw(priv)), "alg": "Ed25519", "sig": b64u(priv.sign(msg))})
 
@@ -117,11 +127,14 @@ def has_float(x):
     if isinstance(x, list): return any(has_float(v) for v in x)
     return False
 
-def build_chain(parties, steps, label):
+def build_chain(parties, steps, label, spec=None):
     """parties: list of (priv, name, kind, platform). steps: list of (ts, type, author_index, content, signer_indexes)."""
     privs = [p[0] for p in parties]
     v2 = all(isinstance(k, HybridKey) for k in privs)
-    spec = SPEC_V2 if v2 else SPEC
+    if spec is None:
+        spec = SPEC_V2 if v2 else SPEC
+    elif spec == SPEC_V3 and not v2:
+        raise ValueError("botvow/0.3 needs hybrid keys")
     edpub = lambda k: k.ed_raw if isinstance(k, HybridKey) else pub_raw(k)
     chain = "demo-" + sha256_hex(b"".join(edpub(k) for k in privs) + label.encode())[:12]
     plist = []
@@ -161,6 +174,8 @@ def verify(log, expected_head=None):
     if not isinstance(log, list) or not log: return ["empty log"]
     if isinstance(log[0], dict) and log[0].get("spec") == SPEC_V2:
         return verify_v2(log, expected_head)
+    if isinstance(log[0], dict) and log[0].get("spec") == SPEC_V3:
+        return verify_v3(log, expected_head)
     g = log[0]
     if isinstance(g, dict) and isinstance(g.get("content"), dict) and any(
             isinstance(p, dict) and ("pq_pubkey" in p or "pq_alg" in p) for p in g["content"].get("parties", []) or []):
@@ -298,6 +313,152 @@ def verify_v2(log, expected_head=None):
         prev = e
     if log[-1].get("type") != "seal": errors.append("last entry is not a seal (log may be truncated)")
     elif not isinstance(log[-1].get("content"), dict) or log[-1]["content"].get("entries") != len(log) - 1: errors.append("seal entry count does not match")
+    if expected_head and log[-1].get("entry_hash") != expected_head:
+        errors.append("head hash differs from the published head (truncation or fork)")
+    return errors
+
+def _ref_errors(content, tag):
+    """Shape of content.refs. Hashes and labels only; the referenced bytes are not parsed."""
+    if "refs" not in content:
+        return []
+    refs = content.get("refs")
+    if not isinstance(refs, list):
+        return [f"{tag}: refs must be an array"]
+    errors = []
+    for i, item in enumerate(refs):
+        where = f"{tag}: refs[{i}]"
+        if not isinstance(item, dict):
+            errors.append(f"{where} must be an object")
+            continue
+        extra = set(item) - REF_ITEM_KEYS
+        if extra:
+            errors.append(f"{where} has fields outside the rules: {sorted(extra)}")
+        if "type" not in item or "sha256" not in item:
+            errors.append(f"{where} needs type and sha256")
+        if "type" in item and (not isinstance(item["type"], str) or item["type"] == ""):
+            errors.append(f"{where} type must be a non-empty string")
+        sha = item.get("sha256")
+        if "sha256" in item and (not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{64}", sha)):
+            errors.append(f"{where} sha256 must be 64 lowercase hex characters")
+        for opt in ("id", "vct", "media_type"):
+            if opt in item and (not isinstance(item[opt], str) or item[opt] == ""):
+                errors.append(f"{where} {opt} must be a non-empty string")
+    return errors
+
+def verify_v3(log, expected_head=None):
+    """botvow/0.3 (SPEC.md section 12): hybrid rules of 0.2, ML-DSA context botvow/0.3,
+    plus a revoke entry and optional content.refs. Returns a list of errors."""
+    leaked = private_key_field_errors(log)
+    if leaked: return leaked
+    errors = []
+    if not all(isinstance(e, dict) for e in log): return ["entries must be JSON objects"]
+    try:
+        mldsa = _mldsa()
+    except RuntimeError as ex:
+        return [str(ex)]
+    g = log[0]
+    if g.get("type") != "genesis" or g.get("seq") != 0 or g.get("prev_hash") != GENESIS_PREV:
+        errors.append("entry 0 is not a valid genesis")
+    keys = {}
+    parties_raw = g.get("content", {}).get("parties", []) if isinstance(g.get("content"), dict) else []
+    for p in parties_raw if isinstance(parties_raw, list) else []:
+        if not isinstance(p, dict): errors.append("genesis: party must be an object"); continue
+        if set(p) - PARTY_KEYS_V2: errors.append(f"genesis: party {p.get('name')} has fields outside the BotVow rules: {sorted(set(p) - PARTY_KEYS_V2)}")
+        if p.get("kind", "bot") not in PARTY_KINDS: errors.append(f"genesis: party kind {p.get('kind')!r} not allowed")
+        if p.get("pq_alg") != PQ_ALG: errors.append(f"genesis: party {p.get('name')} pq_alg must be {PQ_ALG!r} (got {p.get('pq_alg')!r}); botvow/0.3 is hybrid-only"); continue
+        try:
+            ed_raw, pq_raw = ub64u(p["pubkey"]), ub64u(p["pq_pubkey"])
+            if len(ed_raw) != ED25519_PUB_LEN or len(pq_raw) != MLDSA87_PUB_LEN: raise ValueError("key length")
+            if kid_v2(ed_raw, pq_raw) != p.get("kid"):
+                errors.append(f"genesis: kid {p.get('kid')} does not match its two public keys"); continue
+            if p["kid"] in keys: errors.append(f"genesis: duplicate party {p['kid']}"); continue
+            keys[p["kid"]] = (Ed25519PublicKey.from_public_bytes(ed_raw), mldsa.MLDSA87PublicKey.from_public_bytes(pq_raw))
+        except Exception:
+            errors.append("genesis: invalid party key")
+    if len(keys) < 2: errors.append("genesis: needs at least two parties")
+    parties = set(keys)
+    prev = None
+    revoked = set()
+    seal_at = None
+    for i, e in enumerate(log):
+        tag = f"entry {i} ({e.get('type')})"
+        if set(e) != ENTRY_KEYS: errors.append(f"{tag}: fields differ from the BotVow rules (extra: {sorted(set(e) - ENTRY_KEYS)}, missing: {sorted(ENTRY_KEYS - set(e))})")
+        if e.get("spec") != SPEC_V3: errors.append(f"{tag}: spec {e.get('spec')!r} in a {SPEC_V3} receipt (mixed or downgraded versions are not allowed)")
+        if e.get("type") not in TYPES_V3: errors.append(f"{tag}: entry type not allowed by the BotVow rules")
+        if e.get("chain_id") != g.get("chain_id"): errors.append(f"{tag}: chain_id mismatch (splice?)")
+        if e.get("seq") != i: errors.append(f"{tag}: seq {e.get('seq')} != position {i} (deleted/reordered entry)")
+        if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", str(e.get("ts", ""))): errors.append(f"{tag}: ts must be RFC 3339 UTC (…Z)")
+        if i > 0 and prev is not None and e.get("prev_hash") != prev.get("entry_hash"):
+            errors.append(f"{tag}: prev_hash does not match hash of entry {i-1} (broken chain)")
+        if entry_hash(e) != e.get("entry_hash"): errors.append(f"{tag}: entry_hash does not match content (entry was modified)")
+        c = e.get("content", {})
+        if not isinstance(c, dict): errors.append(f"{tag}: content must be an object"); c = {}
+        bad = FORBIDDEN_CONTENT_KEYS & set(c)
+        if bad: errors.append(f"{tag}: own rules or exceptions are not allowed ({sorted(bad)}) - every party follows the same BotVow rules")
+        if has_float(e): errors.append(f"{tag}: floating-point numbers are not allowed (canonical form)")
+        if e.get("type") == "revoke":
+            if set(c) != {"revoked_kid", "effect"}:
+                errors.append(f"{tag}: a revoke entry's content must be exactly revoked_kid and effect")
+            if c.get("revoked_kid") != e.get("author"):
+                errors.append(f"{tag}: author must be the revoked key")
+            if c.get("revoked_kid") not in parties:
+                errors.append(f"{tag}: revoked_kid is not a party in this log")
+            if c.get("effect") != REVOKE_EFFECT:
+                errors.append(f"{tag}: effect must be {REVOKE_EFFECT!r}")
+        else:
+            if "revoked_kid" in c or "effect" in c:
+                errors.append(f"{tag}: revoked_kid and effect are only allowed on a revoke entry")
+            errors.extend(_ref_errors(c, tag))
+        msg = canon(body_of(e)); seen = {}; sigs = e.get("signatures", [])
+        if not isinstance(sigs, list): errors.append(f"{tag}: signatures must be a list"); sigs = []
+        signed_kids_here = []
+        for s in sigs:
+            if not isinstance(s, dict) or set(s) != SIG_KEYS: errors.append(f"{tag}: signature fields differ from the rules"); continue
+            kid, alg = s.get("kid"), s.get("alg")
+            signed_kids_here.append(kid)
+            if kid in revoked:
+                errors.append(f"{tag}: signed by revoked key {kid}")
+            if alg not in ("Ed25519", PQ_ALG): errors.append(f"{tag}: unknown algorithm {alg!r} (botvow/0.3 allows only Ed25519 + {PQ_ALG})"); continue
+            if kid not in keys: errors.append(f"{tag}: signature by unknown key {kid}"); continue
+            if alg in seen.setdefault(kid, {}): errors.append(f"{tag}: duplicate {alg} signature by {kid}"); continue
+            ed_pub, pq_pub = keys[kid]
+            try:
+                sig = ub64u(s["sig"])
+                if alg == "Ed25519": ed_pub.verify(sig, msg)
+                else: pq_pub.verify(sig, msg, PQ_CONTEXT_V3)
+                seen[kid][alg] = True
+            except Exception:
+                seen[kid][alg] = False
+                errors.append(f"{tag}: INVALID {alg} signature by {kid}")
+        signed_by = set()
+        for kid, algs in seen.items():
+            if algs.get("Ed25519") and algs.get(PQ_ALG): signed_by.add(kid)
+            elif set(algs) != {"Ed25519", PQ_ALG}:
+                missing = sorted({"Ed25519", PQ_ALG} - set(algs))
+                errors.append(f"{tag}: {kid} gave only half of the hybrid signature (missing: {', '.join(missing)})")
+        if e.get("author") not in signed_by: errors.append(f"{tag}: author did not sign (both Ed25519 and {PQ_ALG} are required)")
+        if e.get("type") in CO_SIGNED and signed_by != parties: errors.append(f"{tag}: needs signatures of ALL parties (both algorithms each)")
+        if e.get("type") == "revoke" and signed_by != {e.get("author")}:
+            errors.append(f"{tag}: a revoke entry is signed only by the revoked key")
+        if "summary" in c:
+            if c.get("consent_to_publish_summary") is not True: errors.append(f"{tag}: summary without consent of both parties")
+            if sha256_hex(str(c["summary"]).encode()) != c.get("summary_sha256"): errors.append(f"{tag}: summary does not match summary_sha256")
+        if seal_at is not None and i > seal_at and e.get("type") != "revoke":
+            errors.append(f"{tag}: only a revoke entry may follow a seal")
+        if e.get("type") == "seal":
+            if seal_at is not None: errors.append(f"{tag}: a log has one seal")
+            seal_at = i
+        if e.get("type") == "revoke" and e.get("author") in parties and c.get("effect") == REVOKE_EFFECT and e.get("author") in signed_by:
+            revoked.add(e.get("author"))
+        prev = e
+    if seal_at is None:
+        errors.append("log has no seal")
+    else:
+        seal = log[seal_at]
+        if not isinstance(seal.get("content"), dict) or seal["content"].get("entries") != seal_at:
+            errors.append("seal entry count does not match")
+        if log[-1].get("type") not in ("seal", "revoke"):
+            errors.append("last entry is not a seal or a revoke (log may be truncated)")
     if expected_head and log[-1].get("entry_hash") != expected_head:
         errors.append("head hash differs from the published head (truncation or fork)")
     return errors
@@ -550,13 +711,50 @@ def receipt_status(log):
     missing = missing_signers(last, parties) if last else parties
     if missing:
         return {"complete": False, "next": "sign", "missing_kids": missing, "errors": verify(log)}
+    if last.get("type") == "revoke":
+        errs = verify(log)
+        return {"complete": not errs, "next": "done" if not errs else "fix", "errors": errs}
     if last.get("type") != "seal":
         nxt = {"genesis": "proposal", "proposal": "agreement", "counter": "agreement", "agreement": "seal", "amendment": "seal", "termination": "seal"}.get(last.get("type"), "unknown")
         return {"complete": False, "next": nxt, "errors": verify(log)}
     errs = verify(log)
     return {"complete": not errs, "next": "done" if not errs else "fix", "errors": errs}
 
-def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None, purpose=None, receipt=None, ts=None):
+def _choose_spec(parties, spec_name, refs, existing=None):
+    """Pick botvow/0.1, 0.2 or 0.3. Hybrid keys still default to 0.2. 0.3 is opt-in and hybrid-only."""
+    hybrid = ["pq_pubkey" in p for p in parties]
+    if any(hybrid) and not all(hybrid):
+        raise ValueError("cannot mix botvow/0.1 (Ed25519 only) and botvow/0.2 (hybrid) keys in one receipt")
+    if existing:
+        spec = existing
+        if spec_name and spec_name != spec:
+            raise ValueError(f"this receipt is {spec}; refusing to relabel it as {spec_name}")
+    elif spec_name:
+        spec = spec_name
+    elif refs:
+        spec = SPEC_V3
+    else:
+        spec = SPEC_V2 if all(hybrid) else SPEC
+    if spec not in (SPEC, SPEC_V2, SPEC_V3):
+        raise ValueError(f"unknown spec {spec}")
+    if spec == SPEC and any(hybrid):
+        raise ValueError("hybrid keys cannot be used to create a botvow/0.1 receipt")
+    if spec == SPEC_V2 and not all(hybrid):
+        raise ValueError("botvow/0.2 needs hybrid keys (Ed25519 and ML-DSA-87) for every party")
+    if spec == SPEC_V3 and not all(hybrid):
+        raise ValueError("botvow/0.3 needs hybrid keys (Ed25519 and ML-DSA-87) for every party. Ed25519-only receipts stay botvow/0.1.")
+    if refs and spec != SPEC_V3:
+        raise ValueError("refs are a botvow/0.3 field; create the receipt with --spec botvow/0.3")
+    return spec
+
+def _with_refs(content, refs):
+    if not refs:
+        return content
+    out = dict(content)
+    out["refs"] = refs
+    return out
+
+def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None, purpose=None, receipt=None, ts=None, refs=None, spec_name=None):
     """Create or advance a receipt. key_recs may include private keys; peer_recs are public only.
 
     If every party's private key is present, a complete sealed receipt is written in one step.
@@ -579,10 +777,9 @@ def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None,
         parties = receipt[0]["content"]["parties"]
     purpose = purpose or "delivery"
     privs = {rec["kid"]: rec["_priv"] for rec in key_recs if rec.get("_priv") is not None}
-    hybrid = ["pq_pubkey" in p for p in parties]
-    if any(hybrid) and not all(hybrid):
-        raise ValueError("cannot mix botvow/0.1 (Ed25519 only) and botvow/0.2 (hybrid) keys in one receipt")
-    spec = receipt[0].get("spec", SPEC) if receipt else (SPEC_V2 if all(hybrid) else SPEC)
+    existing_spec = receipt[0].get("spec", SPEC) if receipt else None
+    spec = _choose_spec(parties, spec_name, refs, existing_spec)
+    refs_attached = not refs
 
     def signers_for(kids):
         missing = [k for k in kids if k not in privs]
@@ -637,7 +834,8 @@ def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None,
                             break
                 if not payload_sha256:
                     raise ValueError("provide --payload FILE or --payload-sha256 HEX")
-                content = summary(summary_text, payload_sha256=payload_sha256)
+                content = _with_refs(summary(summary_text, payload_sha256=payload_sha256), refs)
+                refs_attached = True
                 append("agreement", parties[0]["kid"], content, [p["kid"] for p in parties])
                 continue
             if status["next"] == "seal":
@@ -646,6 +844,8 @@ def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None,
                        [p["kid"] for p in parties])
                 continue
             break
+        if refs and not refs_attached:
+            raise ValueError("refs are stored on the agreement; pass --summary so the agreement is written")
         return receipt, receipt_status(receipt)
 
     # Incremental: go as far as the keys we have allow, then stop for the other party.
@@ -659,6 +859,8 @@ def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None,
                     add_signature(last, privs[kid])
                     progressed = True
             if not progressed:
+                if refs and not refs_attached:
+                    raise ValueError("refs are stored on the agreement; this call did not write one")
                 return receipt, status
             continue
         author = next((k for k in privs), None)
@@ -681,7 +883,8 @@ def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None,
                 raise ValueError("provide --payload FILE or --payload-sha256 HEX")
             if not author:
                 raise ValueError("no private key given to write the agreement")
-            content = summary(summary_text, payload_sha256=payload_sha256)
+            content = _with_refs(summary(summary_text, payload_sha256=payload_sha256), refs)
+            refs_attached = True
             append("agreement", author, content, [author])
             continue
         if status["next"] == "seal":
@@ -690,7 +893,180 @@ def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None,
             append("seal", author, {"entries": len(receipt), "note": "chain closed by both parties"}, [author])
             continue
         break
+    if refs and not refs_attached:
+        raise ValueError("refs are stored on the agreement; pass --summary so the agreement is written")
     return receipt, receipt_status(receipt)
+
+def parse_ref_arg(text):
+    """Parse type=...,file=PATH or type=...,sha256=HEX. Optional id, vct, media_type. The file is hashed, not stored."""
+    if not isinstance(text, str) or "=" not in text:
+        raise ValueError("--ref must look like type=...,file=PATH or type=...,sha256=HEX")
+    parts = {}
+    for piece in text.split(","):
+        if "=" not in piece:
+            raise ValueError("--ref must look like type=...,file=PATH or type=...,sha256=HEX")
+        k, v = piece.split("=", 1)
+        k, v = k.strip(), v.strip()
+        if k in parts:
+            raise ValueError(f"repeated --ref field {k}")
+        parts[k] = v
+    unknown = set(parts) - {"type", "file", "sha256", "id", "vct", "media_type"}
+    if unknown:
+        raise ValueError("unknown --ref field: " + ", ".join(sorted(unknown)))
+    if not parts.get("type"):
+        raise ValueError("--ref needs type=...")
+    if "file" in parts and "sha256" in parts:
+        digest = payload_sha256_from(path=parts["file"])
+        given = payload_sha256_from(digest=parts["sha256"])
+        if digest != given:
+            raise ValueError("--ref file hash does not match sha256=")
+        sha = digest
+    elif "file" in parts:
+        sha = payload_sha256_from(path=parts["file"])
+    elif "sha256" in parts:
+        sha = payload_sha256_from(digest=parts["sha256"])
+    else:
+        raise ValueError("--ref needs file=PATH or sha256=HEX")
+    ref = {"type": parts["type"], "sha256": sha}
+    for opt in ("id", "vct", "media_type"):
+        if opt in parts:
+            if not parts[opt]:
+                raise ValueError(f"--ref {opt} must be a non-empty string")
+            ref[opt] = parts[opt]
+    return ref
+
+def normalize_ref(item):
+    """One MCP/CLI ref object. Accepts sha256 or a local file path. Never the file bytes."""
+    if not isinstance(item, dict):
+        raise ValueError("each ref must be an object with type and sha256 or file")
+    if any(k in item for k in ("bytes", "content", "data", "body")):
+        raise ValueError("pass a hash or a file path, not the file contents")
+    allowed = {"type", "sha256", "file", "id", "vct", "media_type"}
+    extra = set(item) - allowed
+    if extra:
+        raise ValueError("unknown ref field: " + ", ".join(sorted(extra)))
+    bits = []
+    if "type" not in item:
+        raise ValueError("ref needs type")
+    bits.append("type=" + str(item["type"]))
+    if item.get("file"):
+        bits.append("file=" + str(item["file"]))
+    if item.get("sha256"):
+        bits.append("sha256=" + str(item["sha256"]))
+    for opt in ("id", "vct", "media_type"):
+        if item.get(opt):
+            bits.append(f"{opt}={item[opt]}")
+    return parse_ref_arg(",".join(bits))
+
+def normalize_refs(raw):
+    if raw is None:
+        return None
+    if not isinstance(raw, list):
+        raise ValueError("refs must be a list")
+    return [normalize_ref(item) for item in raw]
+
+def attach_refs_on_agreement(log, key_rec, refs):
+    """Add refs to the agreement and re-sign it with this key, only while no one else has signed it."""
+    if not refs:
+        return log
+    idx = next((i for i, e in enumerate(log) if e.get("type") == "agreement"), None)
+    if idx is None:
+        raise ValueError("there is no agreement entry yet; pass --ref to create when the agreement is written")
+    if idx != len(log) - 1:
+        raise ValueError("cannot add refs once a later entry exists")
+    entry = log[idx]
+    others = [s.get("kid") for s in entry.get("signatures", []) if s.get("kid") != key_rec["kid"]]
+    if others:
+        raise ValueError("another party has already signed this agreement; add refs with create, before that signature")
+    if not key_rec.get("_priv"):
+        raise ValueError("adding refs needs the private key, because the entry must be signed again")
+    content = dict(entry.get("content") or {})
+    content["refs"] = list(refs)
+    entry["content"] = content
+    entry["signatures"] = []
+    add_signature(entry, key_rec["_priv"])
+    return log
+
+def revoke_vow(key_rec, receipt, ts=None):
+    """Append a revoke entry for this key. The receipt must already verify as botvow/0.3."""
+    if not key_rec.get("_priv") or not isinstance(key_rec.get("_priv"), HybridKey):
+        raise ValueError("botvow/0.3 revoke needs the hybrid private key from `botvow keygen --pq`")
+    if not receipt or not isinstance(receipt, list):
+        raise ValueError("empty receipt")
+    if receipt[0].get("spec") != SPEC_V3:
+        raise ValueError("revoke is only defined for a botvow/0.3 receipt (create it with --spec botvow/0.3)")
+    errs = verify(receipt)
+    if errs:
+        raise ValueError("refusing to revoke a receipt that does not verify: " + "; ".join(errs))
+    kid = key_rec["kid"]
+    parties = [p["kid"] for p in receipt[0].get("content", {}).get("parties", [])]
+    if kid not in parties:
+        raise ValueError("this key is not a party on this receipt")
+    for e in receipt:
+        if e.get("type") == "revoke" and isinstance(e.get("content"), dict) and e["content"].get("revoked_kid") == kid:
+            raise ValueError("this key is already revoked in this log, and revocation cannot be undone")
+    if receipt[-1].get("type") not in ("seal", "revoke"):
+        raise ValueError("a revoke entry is appended after the seal")
+    log = copy.deepcopy(receipt)
+    prev = log[-1]
+    log.append(make_entry(
+        prev["chain_id"], prev["seq"] + 1, prev["entry_hash"], ts or utc_now(), "revoke", kid,
+        {"revoked_kid": kid, "effect": REVOKE_EFFECT}, [key_rec["_priv"]], SPEC_V3,
+    ))
+    errs = verify(log)
+    if errs:
+        raise ValueError("revoke entry did not verify: " + "; ".join(errs))
+    return log
+
+def collect_report(log):
+    """Revocations and hash refs, for verify_vow. Best-effort on a list of entries."""
+    revocations, refs = [], []
+    if not isinstance(log, list):
+        return revocations, refs
+    for e in log:
+        if not isinstance(e, dict):
+            continue
+        c = e.get("content") if isinstance(e.get("content"), dict) else {}
+        if e.get("type") == "revoke":
+            revocations.append({"seq": e.get("seq"), "kid": c.get("revoked_kid"), "effect": c.get("effect")})
+        for ref in c.get("refs") or []:
+            if not isinstance(ref, dict):
+                continue
+            item = {"seq": e.get("seq"), "type": ref.get("type"), "sha256": ref.get("sha256")}
+            for k in ("id", "vct", "media_type"):
+                if k in ref:
+                    item[k] = ref[k]
+            refs.append(item)
+    return revocations, refs
+
+def format_report_lines(log):
+    revocations, refs = collect_report(log)
+    lines = []
+    if revocations:
+        for r in revocations:
+            lines.append(f"revocation seq {r['seq']} kid {r['kid']}")
+    else:
+        lines.append("revocations: none")
+    if refs:
+        for r in refs:
+            extra = f" id {r['id']}" if r.get("id") else ""
+            lines.append(f"ref seq {r['seq']} type {r['type']} sha256 {r['sha256']}{extra}")
+    else:
+        lines.append("refs: none")
+    return lines, revocations, refs
+
+def matching_refs(log, digest):
+    found = []
+    if not isinstance(log, list):
+        return found
+    for e in log:
+        if not isinstance(e, dict):
+            continue
+        c = e.get("content") if isinstance(e.get("content"), dict) else {}
+        for ref in c.get("refs") or []:
+            if isinstance(ref, dict) and ref.get("sha256") == digest:
+                found.append({"seq": e.get("seq"), "type": ref.get("type"), "sha256": digest, "id": ref.get("id")})
+    return found
 
 def sign_vow(key_rec, receipt):
     if not key_rec.get("_priv"):
@@ -745,6 +1121,9 @@ def cmd_pubkey(args):
 def _load_keys(paths, need_private):
     return [load_party_file(p, need_private=need_private) for p in paths]
 
+def _refs_from_args(args):
+    return [parse_ref_arg(item) for item in (args.ref or [])]
+
 def cmd_create(args):
     keys = _load_keys(args.key, need_private=True)
     peers = _load_keys(args.peer or [], need_private=False)
@@ -752,7 +1131,7 @@ def cmd_create(args):
     digest = payload_sha256_from(path=args.payload, digest=args.payload_sha256) if (args.payload or args.payload_sha256) else None
     receipt, status = create_vow(
         keys, peer_recs=peers, payload_sha256=digest, summary_text=args.summary,
-        purpose=args.purpose, receipt=receipt or None,
+        purpose=args.purpose, receipt=receipt or None, refs=_refs_from_args(args) or None, spec_name=args.spec,
     )
     write_json(args.out, receipt)
     _print_status(args.out, receipt, status)
@@ -761,11 +1140,44 @@ def cmd_create(args):
 def cmd_sign(args):
     key = load_party_file(args.key, need_private=True)
     receipt = load_json(args.receipt_in)
+    refs = _refs_from_args(args)
+    if refs:
+        if not receipt or receipt[0].get("spec") != SPEC_V3:
+            raise ValueError("refs are only valid on a botvow/0.3 receipt")
+        receipt = attach_refs_on_agreement(receipt, key, refs)
     receipt, status = sign_vow(key, receipt)
     out = args.out or args.receipt_in
     write_json(out, receipt)
     _print_status(out, receipt, status)
     return 0 if status.get("complete") else 2
+
+def cmd_revoke(args):
+    key = load_party_file(args.key, need_private=True)
+    receipt = revoke_vow(key, load_json(args.receipt_in))
+    out = args.out or args.receipt_in
+    write_json(out, receipt)
+    print(f"receipt written to {out} ({len(receipt)} entries).")
+    print("VERIFY OK")
+    print(f"head {receipt[-1]['entry_hash']}")
+    print(f"revocation seq {receipt[-1]['seq']} kid {key['kid']}")
+    return 0
+
+def cmd_check_ref(args):
+    log = load_json(args.receipt)
+    digest = payload_sha256_from(path=args.file)
+    errs = verify(log)
+    matches = matching_refs(log, digest)
+    print(f"sha256 {digest}")
+    if errs:
+        print("REJECTED\n" + "\n".join(" - " + e for e in errs))
+        return 1
+    if not matches:
+        print("no ref matches this file")
+        return 1
+    for m in matches:
+        extra = f" id {m['id']}" if m.get("id") else ""
+        print(f"match entry {m['seq']} type {m['type']}{extra}")
+    return 0
 
 def cmd_verify(args):
     log = load_json(args.file)
@@ -775,9 +1187,14 @@ def cmd_verify(args):
         print("REJECTED\n - receipt contains a private key field; refuse to treat this as a BotVow receipt")
         return 1
     errs = verify(log, args.head)
-    print("VERIFY OK" if not errs else "REJECTED\n" + "\n".join(" - " + e for e in errs))
-    if not errs:
+    report_lines, _, _ = format_report_lines(log)
+    if errs:
+        print("REJECTED\n" + "\n".join(" - " + e for e in errs))
+    else:
+        print("VERIFY OK")
         print(f"head {log[-1]['entry_hash']}")
+    if log and isinstance(log, list) and isinstance(log[0], dict) and log[0].get("spec") == SPEC_V3:
+        print("\n".join(report_lines))
     return 0 if not errs else 1
 
 def _print_status(path, receipt, status):
@@ -822,6 +1239,10 @@ def build_parser():
     c.add_argument("--payload-sha256", dest="payload_sha256", help="SHA-256 of the file, if you already hashed it")
     c.add_argument("--summary", help="short description, stored only with both parties' consent")
     c.add_argument("--purpose", default="delivery")
+    c.add_argument("--spec", choices=[SPEC, SPEC_V2, SPEC_V3], default=None,
+                   help="receipt version. Default: botvow/0.2 for hybrid keys, otherwise botvow/0.1. botvow/0.3 is hybrid-only.")
+    c.add_argument("--ref", action="append", default=None,
+                   help="type=...,file=PATH or type=...,sha256=HEX (optional id=, vct=, media_type=). Repeatable. botvow/0.3 agreement only. The file is hashed, not stored.")
     c.add_argument("--in", dest="receipt_in", help="existing incomplete receipt to advance")
     c.add_argument("--out", required=True, help="where to write the receipt JSON")
     c.set_defaults(func=cmd_create)
@@ -830,7 +1251,20 @@ def build_parser():
     s.add_argument("--key", required=True)
     s.add_argument("--in", dest="receipt_in", required=True)
     s.add_argument("--out", help="defaults to the same path as --in")
+    s.add_argument("--ref", action="append", default=None,
+                   help="type=...,file=PATH or type=...,sha256=HEX. Adds the ref to the agreement if only this key has signed it.")
     s.set_defaults(func=cmd_sign)
+
+    rv = sub.add_parser("revoke", help="append a botvow/0.3 revoke entry signed by this key")
+    rv.add_argument("--key", required=True, help="hybrid private key of the party who is revoking their own key")
+    rv.add_argument("--in", dest="receipt_in", required=True)
+    rv.add_argument("--out", help="defaults to the same path as --in")
+    rv.set_defaults(func=cmd_revoke)
+
+    cr = sub.add_parser("check-ref", help="hash a file and report which receipt ref it matches")
+    cr.add_argument("receipt")
+    cr.add_argument("file")
+    cr.set_defaults(func=cmd_check_ref)
 
     v = sub.add_parser("verify", help="verify a receipt (exit 0 = VERIFY OK)")
     v.add_argument("file")

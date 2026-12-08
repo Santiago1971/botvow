@@ -80,7 +80,7 @@ class DocsSyncTests(unittest.TestCase):
     def test_argument_names_come_from_the_schema(self):
         self.assertEqual(
             mcp_server.public_argument_names(mcp_server.CREATE_SCHEMA),
-            ["key_paths", "peer_paths", "payload_path", "payload_sha256", "summary", "purpose", "receipt_path", "out_path"],
+            ["key_paths", "peer_paths", "payload_path", "payload_sha256", "summary", "purpose", "receipt_path", "out_path", "refs", "spec"],
         )
         self.assertEqual(
             mcp_server.public_argument_names(mcp_server.VERIFY_SCHEMA),

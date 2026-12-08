@@ -1,16 +1,12 @@
 # Key revocation for botvow/0.3
 
-**DRAFT. Not normative. Not implemented.**
+**Superseded by [SPEC.md section 12](../SPEC.md).** Section 12 is the normative rule and the reference verifier implements it. Where this note and section 12 differ, section 12 wins.
 
-This file is a design note for reviewers. It is not part of the BotVow specification.
-[SPEC.md](../SPEC.md) sections 1–8 and 10–11 are unchanged. Section 9 has one pointer to
-this file. That pointer does not make this draft a rule. `botvow/0.1` and `botvow/0.2` verifiers
-do not accept a `revoke` entry, and they do not accept `spec` `"botvow/0.3"`. Unknown
-entry types are rejected (SPEC.md section 6). Unknown `spec` values are rejected
-(SPEC.md section 11.1). No tool in this repository writes or checks a revoke entry.
+This file is the design note section 12 was written from. It is not normative. One decision section 12 makes, which this note left open: `botvow/0.3` is hybrid-only (the same Ed25519 and ML-DSA-87 keys as `botvow/0.2`). An Ed25519-only `botvow/0.3` receipt is not accepted.
 
-The words MUST and MAY below describe **proposed** rules for a future version. They are
-not requirements anyone can rely on today. Do not build a receipt that depends on them.
+`botvow/0.1` and `botvow/0.2` verifiers still reject a `revoke` entry and still reject `spec` `"botvow/0.3"`. Unknown entry types are rejected (SPEC.md section 6). Unknown `spec` values are rejected (SPEC.md section 11.1).
+
+The words MUST and MAY below are the proposal this note made. They are not a second specification.
 
 BotVow records what was authorised and delivered. A revoke entry, if this draft were
 ever implemented, would be one more entry in one log. It would not control token spending
