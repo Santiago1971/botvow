@@ -1,13 +1,13 @@
 # Changelog
 
-## Unreleased — 0.3.0
+## 0.3.0 — 2026-12-08
 
-botvow/0.3. The package version in pyproject.toml, server.json and agent-card.json stays 0.2.1 until a release. The 0.2.0 format change bumped only pyproject; 0.2.1 was the release that moved pyproject, server.json and the agent card together. This entry is not a release.
+botvow/0.3 is the stable current spec (SPEC.md section 12). The package version is 0.3.0. The 0.2.0 format change bumped only pyproject; 0.2.1 was the release that moved pyproject, server.json and the agent card together.
 
 - **Format botvow/0.3** (SPEC.md section 12, `schema/record-0.3.schema.json`): hybrid-only, same Ed25519 and ML-DSA-87 keys and the same `bv2:` key id as botvow/0.2. ML-DSA context string `botvow/0.3`. A `revoke` entry, signed by the revoked key with both algorithms, may follow the seal. From that entry on, verifiers reject any later entry signed by that key. Order is chain position, not `ts`. Revocation cannot be undone inside the log. Optional `content.refs` stores a label and a SHA-256 only. botvow/0.1 and botvow/0.2 receipts are unchanged. Mixed versions and downgrades are rejected.
 - **CLI:** `create --spec botvow/0.3`, `create` and `sign` take repeatable `--ref type=...,file=PATH` or `--ref type=...,sha256=HEX`, `botvow revoke`, and `botvow check-ref RECEIPT FILE`.
 - **MCP:** `create_vow` accepts optional `refs` and `spec`. `verify_vow` reports revocations and refs.
-- **Limits:** a revoke is visible only to holders of that log. A published head hash can show that a shorter copy dropped it. BotVow does not stop a running agent and does not control token or compute spending. The browser verifier does not check botvow/0.3 yet.
+- **Limits:** a revoke is visible only to holders of that log. A published head hash can show that a shorter copy dropped it. BotVow does not stop a running agent and does not control token or compute spending. The browser verifier checks botvow/0.3.
 - **Example:** `examples/agent-purchase-ap2/` is a fictional mandate and a receipt that references its hash. Compatible by reference with Google's AP2 (now at FIDO Alliance). AP2 is still changing, which is why only the hash is stored.
 
 ## 0.2.1 — 2026-12-07
