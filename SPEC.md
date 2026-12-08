@@ -60,6 +60,7 @@ expected head hash and report a mismatch. Result: `VERIFY OK` or `REJECTED` with
 ## 9. Out of scope for v0.1
 Trusted timestamps (RFC 3161), transparency logs, key rotation and revocation, binding keys to real
 organisations, encryption, more than two parties in the reference tool (the format allows it).
+A non-normative draft of in-log key revocation for a future `botvow/0.3`, not implemented, is in [docs/revocation-0.3-draft.md](docs/revocation-0.3-draft.md).
 
 ## 10. Note on post-quantum algorithms (informative)
 Ed25519 is a quantum-vulnerable signature algorithm (NIST IR 8547 lists EdDSA as deprecated after 2030
