@@ -1,6 +1,6 @@
 # BotVow — Specification botvow/0.1, botvow/0.2 and botvow/0.3
 
-Status: v0.1 (draft); v0.2 hybrid post-quantum (draft, section 11); v0.3 revocation and fulfilment references (section 12). Licence: CC BY 4.0. Key words MUST, SHOULD and MAY are used as in RFC 2119.
+Status: v0.1 (draft); v0.2 hybrid post-quantum (draft, section 11); v0.3 stable (revocation and fulfilment references, section 12). Licence: CC BY 4.0. Key words MUST, SHOULD and MAY are used as in RFC 2119. botvow/0.1 and botvow/0.2 receipts still verify under their own rules.
 
 BotVow ("the bot's vow") is the black box for Bots: a hash-chained, co-signed record of what two
 Bots agreed — who agreed what, who authorised it, and when. Bots are the core. Agents from other

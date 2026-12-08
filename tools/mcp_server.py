@@ -19,7 +19,7 @@ import botvow as bv
 
 PROTOCOL_VERSION = "2025-06-18"
 SERVER_NAME = "botvow"
-SERVER_VERSION = "0.2.1"
+SERVER_VERSION = "0.3.0"
 
 # Refused as object keys by the input schema (`not` / `required`), not by searching argument text.
 # public_argument_names() is the source of truth for the argument lists in AGENTS.md, llms.txt and the agent card.
