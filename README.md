@@ -108,6 +108,20 @@ Sources: NIST IR 8547 (https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pd
 
 BotVow builds on, and is narrower than, existing work: Google AP2 mandates (payments), the Agentic Commerce Protocol (OpenAI/Stripe), Visa's Trusted Agent Protocol, Mastercard Agent Pay / Verifiable Intent, A2A signed Agent Cards, IETF drafts on co-signed agent agreements and bilateral attestation, the Open Agent Protocol, and agent-receipt projects. BotVow is not a payment protocol and does not use blockchain. See [docs/where-it-fits.md](docs/where-it-fits.md) for a factual comparison with official sources, and [docs/overview.md](docs/overview.md) for a broader list of links.
 
+## BotVow and agentic governance
+
+Dell Technologies' 2027 predictions were published as Forbes brand content on 8 December 2026, by Jeff Clarke and John Roese: [2027 Tech Predictions: Welcome To The Age Of Agentic Governance](https://www.forbes.com/sites/delltechnologies/2026/12/08/2027-tech-predictions-welcome-to-the-age-of-agentic-governance/). The article is a prediction, not a news report. It says organisations will need a clear identity for each agent, and a record of which agent did what, on whose behalf, and with what authority. It also says authentication, authorisation and accountability have to be reinvented for agents. Dell's John Roese has described revoking that identity as a kill switch: without it, the agent can no longer open sessions, reach data, or talk to other agents ([his account](https://www.linkedin.com/posts/johnroese_agents-without-governance-are-incredibly-activity-7432861265225658368-2pTi)). BotVow does not provide that switch.
+
+| Need | What BotVow does today | Not done yet |
+|---|---|---|
+| Verifiable identity | Each agent signs with its own key (Ed25519; in botvow/0.2 also ML-DSA-87). Key id is a hash of the public key(s). | Keys are not bound to real organisations. |
+| Authorisation and a record of what was done | Buyer and seller agents co-sign one hash-chained receipt of what was authorised and what was delivered; anyone can verify it offline with public keys alone. | `ts` is still the author's claim (no trusted timestamps). |
+| Revocation as an off switch | Not supported yet. | Key revocation is drafted for botvow/0.3 ([docs/revocation-0.3-draft.md](docs/revocation-0.3-draft.md)). |
+
+BotVow records what was authorised and delivered; it does not control token or compute spending.
+
+The limits in that table are the same ones in [SPEC.md](SPEC.md) sections 9–11 and in "Not done yet" under Post-quantum security above. The revocation link is a draft. It is not part of the specification, and it is not implemented. botvow/0.1 and botvow/0.2 verifiers reject an unknown version and an unknown entry type.
+
 ## Licence
 Code (tools/, tests/, modules/, run_demo.sh, Dockerfile): [MIT](LICENSE). Specification, docs, schema and examples (README.md, SPEC.md, POLICY.md, AGENTS.md, llms.txt, NO-PATENT.md, docs/, schema/, examples/, assets/, agent-card.json, server.json, glama.json): [CC BY 4.0](LICENSE-docs). Attribution: "BotVow (https://github.com/Santiago1971/botvow)". See also [NO-PATENT.md](NO-PATENT.md).
 

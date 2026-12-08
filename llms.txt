@@ -24,6 +24,10 @@
 - A receipt is a technical proof, with no guaranteed legal value.
 - Same BotVow rules for every party; own rules and exceptions are rejected.
 
+## BotVow and agentic governance
+
+Dell Technologies' 2027 predictions, published as Forbes brand content on 8 December 2026 (https://www.forbes.com/sites/delltechnologies/2026/12/08/2027-tech-predictions-welcome-to-the-age-of-agentic-governance/), say each agent needs a verifiable identity, authorisation rules, and a record of what it does. Dell's John Roese has described revoking an agent's identity as a kill switch (https://www.linkedin.com/posts/johnroese_agents-without-governance-are-incredibly-activity-7432861265225658368-2pTi). The Forbes piece is a prediction, not a news report, and the kill switch is his description of Dell's own setup. Today each party signs with its own key (Ed25519, and in botvow/0.2 also ML-DSA-87). The key id is a hash of the public key or keys. The two parties co-sign one hash-chained receipt of what was authorised and delivered, and anyone can verify that receipt offline with the public keys alone. Keys are not bound to real organisations, `ts` is still the author's claim, and key revocation is not supported. A non-normative draft for botvow/0.3, not implemented, is in docs/revocation-0.3-draft.md. BotVow records what was authorised and delivered; it does not control token or compute spending.
+
 ## CLI
 
 ```bash
