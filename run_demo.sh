@@ -34,6 +34,8 @@ echo "--- two-agent delivery example ---"
 sh examples/two-agents/run.sh
 echo "--- agent-purchase example ---"
 sh examples/agent-purchase/run.sh
+echo "--- agent-purchase-ap2 example ---"
+sh examples/agent-purchase-ap2/run.sh
 echo "--- framework examples (no API key) ---"
 sh examples/frameworks/run.sh
 echo "--- module tests: translator ---"
@@ -54,6 +56,7 @@ if "$PY" -c "import jsonschema" 2>/dev/null; then
   "$PY" tools/check_schema.py examples/open-door-log.json
   "$PY" tools/check_schema.py examples/agent-purchase/receipt.json
   "$PY" tools/check_schema.py examples/receipt-demo-v02.json
+  "$PY" tools/check_schema.py examples/agent-purchase-ap2/receipt.json
   "$PY" tools/check_schema.py tests/vectors/js-v02-valid.json
   "$PY" tools/check_schema.py tests/vectors/chrome-v02-valid.json
 fi

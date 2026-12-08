@@ -44,6 +44,8 @@ Arguments:
 - `purpose`: short purpose label for a new chain. Default: delivery.
 - `receipt_path`: an existing incomplete receipt to advance or co-sign.
 - `out_path`: where to write the receipt. Each party should keep a copy.
+- `refs`: optional hash references stored on a botvow/0.3 agreement. Do not pass file contents.
+- `spec`: optional receipt version. botvow/0.3 is hybrid-only; refs and revoke use it.
 
 If both private key files are present, the receipt is sealed in one step and should return `VERIFY OK`. If only one key is present, the result is incomplete until the other party signs.
 
@@ -53,7 +55,7 @@ Verify a receipt with the public keys listed in it.
 
 Arguments: `receipt_path` or `receipt`, and optional `head` (expected head hash).
 
-Returns `VERIFY OK` and the head hash, or `REJECTED` with reasons. Needs no private keys.
+Returns `VERIFY OK` and the head hash, or `REJECTED` with reasons. Needs no private keys. A botvow/0.3 result also lists revocations and hash refs.
 
 ## CLI equivalent
 
@@ -63,20 +65,26 @@ python3 tools/botvow.py create --key /safe/local/your.key.json --key /safe/local
   --payload ./document.pdf --summary "Your Bot delivered document.pdf to Their Bot." \
   --out receipt.json
 python3 tools/botvow.py verify receipt.json
+python3 tools/botvow.py create --key /safe/local/your.key.json --key /safe/local/their.key.json \
+  --spec botvow/0.3 --ref type=ap2.intent_mandate,file=mandate.json \
+  --payload ./document.pdf --summary "Your Bot delivered document.pdf to Their Bot." \
+  --out receipt.json
+python3 tools/botvow.py revoke --key /safe/local/your.key.json --in receipt.json --out receipt.json
+python3 tools/botvow.py check-ref receipt.json mandate.json
 ```
 
 When the two keys are on different machines, use `--peer their.pub.json`, send the receipt to the other party, and have them run `sign` (or `create_vow` with their `key_paths` and `receipt_path`). See `examples/two-agents/run.sh`.
 
 ## Limits
 
-- Spec `botvow/0.1`, and hybrid `botvow/0.2` (Ed25519 and ML-DSA-87, both required). Same rules for every party; own rules and exceptions are rejected even if everyone signed.
+- Spec `botvow/0.1`, hybrid `botvow/0.2`, and hybrid `botvow/0.3` (Ed25519 and ML-DSA-87, both required; 0.3 adds revoke and hash refs, SPEC.md section 12). Same rules for every party; own rules and exceptions are rejected even if everyone signed.
 - A receipt is technical evidence, with no guaranteed legal value.
 - Demo keys in `examples/` are fictional and must never be used for a real vow.
 
 ## BotVow and agentic governance
 
-Dell Technologies' 2027 predictions, published as Forbes brand content on 8 December 2026 (https://www.forbes.com/sites/delltechnologies/2026/12/08/2027-tech-predictions-welcome-to-the-age-of-agentic-governance/), say each agent needs a verifiable identity, authorisation rules, and a record of what it does. Dell's John Roese has described revoking an agent's identity as a kill switch (https://www.linkedin.com/posts/johnroese_agents-without-governance-are-incredibly-activity-7432861265225658368-2pTi). The Forbes piece is a prediction, not a news report, and the kill switch is his description of Dell's own setup. Today each party signs with its own key (Ed25519, and in botvow/0.2 also ML-DSA-87). The key id is a hash of the public key or keys. The two parties co-sign one hash-chained receipt of what was authorised and delivered, and anyone can verify that receipt offline with the public keys alone. Keys are not bound to real organisations, `ts` is still the author's claim, and key revocation is not supported. A non-normative draft for botvow/0.3, not implemented, is in docs/revocation-0.3-draft.md. BotVow records what was authorised and delivered; it does not control token or compute spending.
+Dell Technologies' 2027 predictions, published as Forbes brand content on 8 December 2026 (https://www.forbes.com/sites/delltechnologies/2026/12/08/2027-tech-predictions-welcome-to-the-age-of-agentic-governance/), say each agent needs a verifiable identity, authorisation rules, and a record of what it does. Dell's John Roese has described revoking an agent's identity as a kill switch (https://www.linkedin.com/posts/johnroese_agents-without-governance-are-incredibly-activity-7432861265225658368-2pTi). The Forbes piece is a prediction, not a news report, and the kill switch is his description of Dell's own setup. Today each party signs with its own key (Ed25519, and in botvow/0.2 also ML-DSA-87). The key id is a hash of the public key or keys. The two parties co-sign one hash-chained receipt of what was authorised and delivered, and anyone can verify that receipt offline with the public keys alone. Keys are not bound to real organisations and `ts` is still the author's claim. botvow/0.3 revocation is an entry in that log (SPEC.md section 12): verifiers reject any later entry signed by the revoked key, and it cannot be undone inside the log. It is visible only to holders of the log and it does not stop a running agent. BotVow records what was authorised and delivered; it does not control token or compute spending.
 
 ## Post-quantum note
 
-botvow/0.1 receipts use Ed25519 signatures and SHA-256 hashes. SHA-256 is not the concern. Ed25519, like other elliptic-curve and RSA signatures, could be forged by a large quantum computer that does not exist today; NIST IR 8547 (October 2026) lists EdDSA as deprecated after 2030 and disallowed after 2035. A receipt holds no secrets, so "harvest now, decrypt later" does not apply to it. If a receipt must stay trustworthy for years, publish or timestamp its head hash while Ed25519 is still trusted. **botvow/0.2 now exists (SPEC.md section 11):** every party has an Ed25519 key and an ML-DSA-87 key (FIPS 204), signs every entry with both, and counts only if both signatures verify; the key id (`bv2:...`) is a hash of both public keys and `spec` is signed, so key swaps and downgrades to 0.1 are rejected. Make a hybrid key with `botvow keygen --pq` (needs `cryptography>=48`, `pip install "botvow[pq]"`); `create`, `sign`, `verify`, `create_vow` and `verify_vow` handle both versions. The browser verifier on /criar/ uses native WebCrypto ML-DSA when present, else a local copy of @noble/post-quantum 0.7.1, which has not been independently audited. botvow/0.1 is unchanged. Not done yet: creating 0.2 receipts in the browser, key rotation and revocation. The package is on PyPI (`uvx botvow` or `pip install botvow`). A 4-entry, two-party 0.2 receipt measured 55,454 bytes (0.1: 4,839 bytes). Verifiers reject unknown versions and unknown signature algorithms.
+botvow/0.1 receipts use Ed25519 signatures and SHA-256 hashes. SHA-256 is not the concern. Ed25519, like other elliptic-curve and RSA signatures, could be forged by a large quantum computer that does not exist today; NIST IR 8547 (October 2026) lists EdDSA as deprecated after 2030 and disallowed after 2035. A receipt holds no secrets, so "harvest now, decrypt later" does not apply to it. If a receipt must stay trustworthy for years, publish or timestamp its head hash while Ed25519 is still trusted. **botvow/0.2 now exists (SPEC.md section 11):** every party has an Ed25519 key and an ML-DSA-87 key (FIPS 204), signs every entry with both, and counts only if both signatures verify; the key id (`bv2:...`) is a hash of both public keys and `spec` is signed, so key swaps and downgrades to 0.1 are rejected. Make a hybrid key with `botvow keygen --pq` (needs `cryptography>=48`, `pip install "botvow[pq]"`); `create`, `sign`, `verify`, `create_vow` and `verify_vow` handle both versions. The browser verifier on /criar/ uses native WebCrypto ML-DSA when present, else a local copy of @noble/post-quantum 0.7.1, which has not been independently audited. botvow/0.1 is unchanged. botvow/0.3 (SPEC.md section 12) is hybrid-only, with a revoke entry and optional hash refs; the ML-DSA context string is botvow/0.3. Not done yet: creating 0.2 receipts in the browser, verifying botvow/0.3 in the browser, and key rotation. The package is on PyPI (`uvx botvow` or `pip install botvow`). A 4-entry, two-party 0.2 receipt measured 55,454 bytes (0.1: 4,839 bytes). Verifiers reject unknown versions and unknown signature algorithms.

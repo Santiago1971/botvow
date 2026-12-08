@@ -116,8 +116,8 @@
         </tr>
         <tr>
           <th scope="row">Revocation as an off switch</th>
-          <td>Not supported yet.</td>
-          <td>Key revocation is drafted for botvow/0.3 (<a href="https://github.com/Santiago1971/botvow/blob/main/docs/revocation-0.3-draft.md">docs/revocation-0.3-draft.md</a>).</td>
+          <td>botvow/0.3: the key signs a revoke entry in the log. From that entry on, verifiers reject any later entry signed by that key. Revocation cannot be undone inside the log (<a href="https://github.com/Santiago1971/botvow/blob/main/SPEC.md">SPEC.md section 12</a>).</td>
+          <td>Visible only to holders of that log. A published head hash can show that a shorter copy dropped it. It does not stop a running agent. Keys are still not bound to organisations.</td>
         </tr>
       </tbody>
     </table>

@@ -1,0 +1,10 @@
+{
+  "fictional": true,
+  "note": "These bytes are not an AP2 object. The receipt stores only their SHA-256. Do not treat this file as a real mandate or as evidence of a purchase.",
+  "label": "ap2.intent_mandate",
+  "buyer": "Buyer Demo Bot (fictional)",
+  "seller": "Corner Shop Demo Bot (fictional)",
+  "item": "Demo ceramic mug (fictional)",
+  "max_amount_cents": 5000,
+  "currency": "EUR"
+}

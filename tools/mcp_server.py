@@ -74,6 +74,28 @@ CREATE_SCHEMA = input_schema({
         "type": "string",
         "description": "Where to write the receipt JSON. Each party should keep their own copy.",
     },
+    "refs": {
+        "type": "array",
+        "description": "botvow/0.3 only. Hash references stored on the agreement. Each item has type (string) and sha256 (64 lowercase hex) or file (a local path to hash). Optional id, vct, media_type. The file bytes are not stored and must not be passed as an argument.",
+        "items": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["type"],
+            "properties": {
+                "type": {"type": "string"},
+                "sha256": {"type": "string"},
+                "file": {"type": "string"},
+                "id": {"type": "string"},
+                "vct": {"type": "string"},
+                "media_type": {"type": "string"},
+            },
+        },
+    },
+    "spec": {
+        "type": "string",
+        "enum": ["botvow/0.1", "botvow/0.2", "botvow/0.3"],
+        "description": "Receipt version. Default: botvow/0.2 when every key is hybrid, otherwise botvow/0.1. botvow/0.3 is hybrid-only. refs require botvow/0.3.",
+    },
 })
 
 VERIFY_SCHEMA = input_schema({
@@ -103,9 +125,9 @@ TOOLS = [
         "name": "verify_vow",
         "description": (
             "Verify a BotVow receipt. Checks the hash chain and the signatures with the public keys listed "
-            "in the genesis: Ed25519 for botvow/0.1; Ed25519 AND ML-DSA-87 for botvow/0.2 (both required, "
-            "needs cryptography>=48). Returns VERIFY OK or REJECTED with reasons. Does not need "
-            "private keys or this server to remain running afterwards."
+            "in the genesis: Ed25519 for botvow/0.1; Ed25519 AND ML-DSA-87 for botvow/0.2 and botvow/0.3 "
+            "(both required, needs cryptography>=48). For botvow/0.3, also reports revocations and hash refs. "
+            "Returns VERIFY OK or REJECTED with reasons. Does not need private keys or this server to remain running afterwards."
         ),
         "inputSchema": VERIFY_SCHEMA,
     },
@@ -237,6 +259,8 @@ def call_create_vow(args):
         summary_text=args.get("summary"),
         purpose=args.get("purpose") or "delivery",
         receipt=receipt,
+        refs=bv.normalize_refs(args.get("refs")),
+        spec_name=args.get("spec"),
     )
     dumped = json.dumps(receipt)
     if "privkey" in dumped:
@@ -244,6 +268,7 @@ def call_create_vow(args):
     out_path = args.get("out_path")
     if out_path:
         bv.write_json(out_path, receipt)
+    report_lines, revocations, refs = bv.format_report_lines(receipt)
     structured = {
         "complete": bool(status.get("complete")),
         "next": status.get("next"),
@@ -252,9 +277,13 @@ def call_create_vow(args):
         "out_path": out_path,
         "receipt": receipt,
         "errors": status.get("errors") or [],
+        "revocations": revocations,
+        "refs": refs,
     }
     if status.get("complete"):
         text = "VERIFY OK\nhead " + structured["head"]
+        if report_lines:
+            text += "\n" + "\n".join(report_lines)
         if out_path:
             text += f"\nreceipt written to {out_path}"
         text += "\nKeep this receipt. This server is not the source of truth."
@@ -286,12 +315,18 @@ def call_verify_vow(args):
             is_error=True,
         )
     errs = bv.verify(receipt, args.get("head"))
+    report_lines, revocations, refs = bv.format_report_lines(receipt)
+    report = {"revocations": revocations, "refs": refs}
     if errs:
         text = "REJECTED\n" + "\n".join(" - " + e for e in errs)
-        return _tool_result(text, {"complete": False, "errors": errs}, is_error=False)
+        if report_lines:
+            text += "\n" + "\n".join(report_lines)
+        return _tool_result(text, {"complete": False, "errors": errs, **report}, is_error=False)
     head = receipt[-1]["entry_hash"]
     text = f"VERIFY OK\nhead {head}"
-    return _tool_result(text, {"complete": True, "errors": [], "head": head}, is_error=False)
+    if report_lines:
+        text += "\n" + "\n".join(report_lines)
+    return _tool_result(text, {"complete": True, "errors": [], "head": head, **report}, is_error=False)
 
 
 def handle(msg):

@@ -6,7 +6,11 @@ Shape only: signatures, kid binding and the chain are checked by tools/botvow.py
 import json, os, sys
 import jsonschema
 HERE = os.path.dirname(os.path.abspath(__file__))
-SCHEMAS = {"botvow/0.1": "record.schema.json", "botvow/0.2": "record-0.2.schema.json"}
+SCHEMAS = {
+    "botvow/0.1": "record.schema.json",
+    "botvow/0.2": "record-0.2.schema.json",
+    "botvow/0.3": "record-0.3.schema.json",
+}
 def schema_for(spec):
     name = SCHEMAS.get(spec)
     if not name:
