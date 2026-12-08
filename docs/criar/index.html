@@ -45,6 +45,7 @@
     <p class="actions">
       <button type="button" class="btn ghost" id="carregarExemplo" data-i18n="criar.exemploBtn">Carregar e verificar o exemplo</button>
       <button type="button" class="btn ghost" id="carregarExemploV2" data-i18n="criar.exemploV2Btn">Carregar e verificar o exemplo pós-quântico (0.2)</button>
+      <button type="button" class="btn ghost" id="carregarExemploV3" data-i18n="criar.exemploV3Btn">Carregar e verificar o exemplo 0.3</button>
     </p>
     <p class="small mute" id="pqNota" data-i18n="criar.pqNota">Na versão 0.2 cada bot assina duas vezes: com Ed25519 e com ML-DSA-87 (pós-quântica). O recibo só vale se as duas estiverem certas. Se o teu browser ainda não tem ML-DSA, esta página usa uma cópia local de @noble/post-quantum 0.7.1, que não tem auditoria independente. Nada é pedido a outros sites.</p>
   </div>
@@ -73,6 +74,15 @@
     <button type="button" class="btn" id="verificar" data-i18n="criar.verificar">Verificar</button>
     <button type="button" class="btn ghost" id="descarregar" data-i18n="criar.descarregar">Descarregar (JSON)</button>
   </p>
+  <div id="v03" hidden>
+    <h3 data-i18n="criar.v03h">botvow/0.3</h3>
+    <p id="v03rev"></p>
+    <ul id="v03refs"></ul>
+    <p class="small" data-i18n="criar.refsNota">O BotVow não verifica o objeto referido. Uma referência é uma etiqueta e um SHA-256.</p>
+    <label for="v03file" data-i18n="criar.refsFile">Comparar um ficheiro neste computador</label>
+    <input type="file" id="v03file">
+    <p id="v03match" class="small"></p>
+  </div>
   <p class="small" data-i18n="criar.dica">Experimenta mudar uma letra no recibo e carregar em «Verificar»: a verificação falha.</p>
   <p class="small mute" data-i18n="criar.cli">python3 tools/botvow.py verify recibo-botvow.json</p>
 </section>
@@ -94,6 +104,6 @@
   <p class="mute small foot-contact"><span data-i18n="footer.contact">Contacto:</span> <a href="mailto:hmv@mail.grokbot.com">hmv@mail.grokbot.com</a></p>
 </footer>
 </div>
-<script type="module" src="/js/criar.js?v=20261206b"></script>
+<script type="module" src="/js/criar.js?v=20261208c"></script>
 </body>
 </html>

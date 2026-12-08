@@ -197,4 +197,48 @@ await test("vendored noble files match VENDOR.json hashes", async () => {
   }
 });
 
+// ---- botvow/0.3 (same hybrid keys, context botvow/0.3, revoke, refs) ----
+const v03 = (name) => load(`tests/vectors/${name}`);
+await test("0.3 example (docs/examples/receipt-demo-v03.json) verifies and lists its ref", async () => {
+  const r = await verifyReceipt(load("docs/examples/receipt-demo-v03.json"), subtle, { pq: "noble" });
+  assert.equal(r.ok, true);
+  assert.equal(r.pq, "noble");
+  assert.deepEqual(r.revocations, []);
+  assert.equal(r.refs.length, 1);
+  assert.equal(r.refs[0].type, "ap2.intent_mandate");
+  assert.match(r.refs[0].sha256, /^[0-9a-f]{64}$/);
+});
+await test("0.3 valid vector -> ok, with the ref and no revocation", async () => {
+  const r = await verifyReceipt(v03("py-v03-valid.json"), subtle, { pq: "noble" });
+  assert.equal(r.ok, true);
+  assert.equal(r.refs[0].type, "ap2.intent_mandate");
+  assert.deepEqual(r.revocations, []);
+});
+await test("0.3 revoke as last entry -> ok", async () => {
+  const r = await verifyReceipt(v03("py-v03-revoke-ok.json"), subtle, { pq: "noble" });
+  assert.equal(r.ok, true);
+  assert.equal(r.revocations.length, 1);
+  assert.equal(typeof r.revocations[0].kid, "string");
+});
+await test("0.3 later entry signed by the revoked key -> invalid", async () => {
+  const r = await verifyReceipt(v03("py-v03-revoked-later.json"), subtle, { pq: "noble" });
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "invalid");
+  assert.match(r.detail, /signed by revoked key/);
+});
+await test("0.3 revoke with only one hybrid signature -> hybrid_incomplete", async () => {
+  const r = await verifyReceipt(v03("py-v03-revoke-half.json"), subtle, { pq: "noble" });
+  assert.deepEqual(r, { ok: false, code: "hybrid_incomplete", detail: "ML-DSA-87" });
+});
+await test("0.3 ref sha256 that is not 64 lowercase hex -> invalid", async () => {
+  const r = await verifyReceipt(v03("py-v03-bad-sha.json"), subtle, { pq: "noble" });
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "invalid");
+  assert.match(r.detail, /refs sha256/);
+});
+await test("0.2 result shape is unchanged after 0.3 support", async () => {
+  assert.deepEqual(await verifyReceipt(load("docs/examples/receipt-demo-v02.json"), subtle, { pq: "noble" }), { ok: true, pq: "noble" });
+  assert.deepEqual(await verifyReceipt(load("examples/bot2bot-log.json")), { ok: true });
+});
+
 console.log(`\n${n} browser-verifier tests passed`);

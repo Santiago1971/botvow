@@ -235,6 +235,7 @@ current AP2 object, and it does not move money.
 - Reference implementation: `tools/botvow.py`. `create --spec botvow/0.3` writes a 0.3 receipt.
   `revoke` appends a revoke entry. `check-ref RECEIPT FILE` reports which ref the file's SHA-256
   matches. Without ML-DSA (`cryptography>=48`), a 0.3 receipt MUST NOT verify as OK.
-- The browser verifier on `/criar/` does not verify `botvow/0.3` yet. It rejects the version as
-  unknown. That is intentional until it is updated. `botvow/0.1` and `botvow/0.2` verification
-  in the browser is unchanged.
+- The browser verifier on `/criar/` (`docs/js/verify.js`) verifies `botvow/0.3` with the same ML-DSA
+  path as 0.2 (native WebCrypto, otherwise the embedded noble code) and context `botvow/0.3`.
+  `botvow/0.1` and `botvow/0.2` verification in the browser is unchanged. Creating a 0.3 receipt
+  in the browser is not done.

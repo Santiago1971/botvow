@@ -1,8 +1,8 @@
 // BotVow — criar um recibo de demonstração no browser (WebCrypto Ed25519).
 // Chaves geradas na hora, só em memória. Nada é enviado nem guardado.
 import { initLang } from './i18n.js?v=20261201a';
-import { STRINGS } from './strings.js?v=20261206b';
-import { verifyReceipt } from './verify.js?v=20261203b';
+import { STRINGS } from './strings.js?v=20261208c';
+import { verifyReceipt } from './verify.js?v=20261208c';
 
 const L = initLang({ storageKey: 'botvow-lang', origin: 'https://botvow.org', path: '/criar/', strings: STRINGS });
 const $ = (id) => document.getElementById(id);
@@ -66,6 +66,8 @@ async function verifyJson() {
   try { log = JSON.parse($('json').value); } catch { return show(false, L.tr('criar.jsonInvalido')); }
   const r = await verifyReceipt(log);
   lastResult = r;
+  renderV03(r);
+  if (r.ok && Array.isArray(r.revocations)) return show(true, L.tr('criar.okV3', { impl: implText(r.pq) }));
   if (r.ok && r.pq) return show(true, L.tr('criar.okV2', { impl: implText(r.pq) }));
   if (r.ok) return show(true, L.tr('criar.ok'));
   if (r.code === 'unknown_spec') return show(false, L.tr('criar.specDesconhecida', { v: r.detail }));
@@ -82,6 +84,30 @@ const implText = (pq) => L.tr(pq === 'webcrypto' ? 'criar.pqNativo' : 'criar.pqN
 
 function show(ok, msg) { const r = $('estado'); r.textContent = msg; r.className = 'estado ' + (ok ? 'ok' : 'bad'); }
 
+function renderV03(r) {
+  const box = $('v03');
+  if (!box) return;
+  const match = $('v03match');
+  if (match) match.textContent = '';
+  if (!r || !r.ok || !Array.isArray(r.revocations)) { box.hidden = true; return; }
+  box.hidden = false;
+  $('v03rev').textContent = r.revocations.length
+    ? r.revocations.map((item) => L.tr('criar.revItem', { seq: item.seq, kid: item.kid })).join('\n')
+    : L.tr('criar.revNone');
+  const ul = $('v03refs');
+  ul.replaceChildren();
+  for (const ref of r.refs || []) {
+    const li = document.createElement('li');
+    li.textContent = ref.type + '  ' + ref.sha256;
+    ul.appendChild(li);
+  }
+  if (!(r.refs || []).length) {
+    const li = document.createElement('li');
+    li.textContent = L.tr('criar.refsNone');
+    ul.appendChild(li);
+  }
+}
+
 function download() {
   const blob = new Blob([$('json').value], { type: 'application/json' });
   const a = document.createElement('a');
@@ -97,7 +123,7 @@ $('criar').addEventListener('click', create);
 $('verificar').addEventListener('click', verifyJson);
 $('descarregar').addEventListener('click', download);
 
-const DEMO_URL = { v01: '/examples/receipt-demo.json', v02: '/examples/receipt-demo-v02.json' };
+const DEMO_URL = { v01: '/examples/receipt-demo.json', v02: '/examples/receipt-demo-v02.json', v03: '/examples/receipt-demo-v03.json' };
 
 async function loadDemo(which = 'v01') {
   const url = DEMO_URL[which] || DEMO_URL.v01;
@@ -111,7 +137,8 @@ async function loadDemo(which = 'v01') {
     await verifyJson();
     const estado = $('estado');
     if (estado.classList.contains('ok')) {
-      if (lastResult && lastResult.pq) show(true, L.tr('criar.exemploV2Ok', { impl: implText(lastResult.pq) }));
+      if (lastResult && Array.isArray(lastResult.revocations)) show(true, L.tr('criar.exemploV3Ok', { impl: implText(lastResult.pq) }));
+      else if (lastResult && lastResult.pq) show(true, L.tr('criar.exemploV2Ok', { impl: implText(lastResult.pq) }));
       else show(true, L.tr('criar.exemploOk'));
     }
   } catch {
@@ -121,10 +148,27 @@ async function loadDemo(which = 'v01') {
 
 $('carregarExemplo').addEventListener('click', () => loadDemo('v01'));
 $('carregarExemploV2').addEventListener('click', () => loadDemo('v02'));
-// Shortcuts: /criar/?demo (0.1 example) and /criar/?demo=v02 (post-quantum 0.2 example).
+$('carregarExemploV3').addEventListener('click', () => loadDemo('v03'));
+$('v03file').addEventListener('change', async () => {
+  const file = $('v03file').files && $('v03file').files[0];
+  const out = $('v03match');
+  if (!file || !lastResult || !Array.isArray(lastResult.refs)) { if (out) out.textContent = ''; return; }
+  const digest = hex(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
+  const hits = lastResult.refs.filter((ref) => ref.sha256 === digest);
+  out.textContent = hits.length
+    ? hits.map((ref) => L.tr('criar.refsMatch', { type: ref.type })).join(' ')
+    : L.tr('criar.refsMiss');
+});
+document.querySelectorAll('.langs a[data-lang]').forEach((a) => {
+  a.addEventListener('click', () => setTimeout(() => renderV03(lastResult), 0));
+});
+// Shortcuts: /criar/?demo (0.1), /criar/?demo=v02 (0.2), /criar/?demo=v03 (0.3).
 const demo = new URLSearchParams(location.search).get('demo');
-if (demo !== null && demo !== '0' && demo !== 'false') loadDemo(demo === 'v02' || demo === '0.2' ? 'v02' : 'v01');
+if (demo !== null && demo !== '0' && demo !== 'false') {
+  const which = (demo === 'v03' || demo === '0.3') ? 'v03' : (demo === 'v02' || demo === '0.2') ? 'v02' : 'v01';
+  loadDemo(which);
+}
 
-supported().then((ok) => { if (!ok) { $('semEd').hidden = false; $('criar').disabled = true; $('carregarExemplo').disabled = true; $('carregarExemploV2').disabled = true; } });
+supported().then((ok) => { if (!ok) { $('semEd').hidden = false; $('criar').disabled = true; $('carregarExemplo').disabled = true; $('carregarExemploV2').disabled = true; $('carregarExemploV3').disabled = true; } });
 
 window.__botvowCriar = { loadDemo, verifyJson, verifyReceipt, last: () => lastResult };
