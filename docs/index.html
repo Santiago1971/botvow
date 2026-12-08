@@ -28,7 +28,7 @@
 <meta name="twitter:title" content="BotVow — Um recibo que prova o que dois bots combinaram em teu nome">
 <meta name="twitter:description" content="Um recibo grátis e de código aberto do que dois bots combinaram em teu nome.">
 <meta name="twitter:image" content="https://botvow.org/assets/botvow-social-preview.png">
-<link rel="stylesheet" href="/css/base.css?v=20261206a">
+<link rel="stylesheet" href="/css/base.css?v=20261208a">
 <link rel="stylesheet" href="/css/tema-botvow.css?v=20261201a">
 </head>
 <body>
@@ -88,6 +88,41 @@
 
 <section>
   <p class="notice" data-i18n="note">O BotVow é um comprovativo, não um notário nem um contrato.</p>
+</section>
+
+<section lang="en" aria-labelledby="governance">
+  <h2 id="governance">BotVow and agentic governance</h2>
+  <p>Dell Technologies' 2027 predictions were published as Forbes brand content on 8 December 2026, by Jeff Clarke and John Roese: <a href="https://www.forbes.com/sites/delltechnologies/2026/12/08/2027-tech-predictions-welcome-to-the-age-of-agentic-governance/">2027 Tech Predictions: Welcome To The Age Of Agentic Governance</a>. The article is a prediction, not a news report. It says organisations will need a clear identity for each agent, and a record of which agent did what, on whose behalf, and with what authority. It also says authentication, authorisation and accountability have to be reinvented for agents. Dell's John Roese has described revoking that identity as a kill switch: without it, the agent can no longer open sessions, reach data, or talk to other agents (<a href="https://www.linkedin.com/posts/johnroese_agents-without-governance-are-incredibly-activity-7432861265225658368-2pTi">his account</a>). BotVow does not provide that switch.</p>
+  <div class="table-scroll">
+    <table class="compare">
+      <caption class="sr-only">What BotVow does today and what is not done yet</caption>
+      <thead>
+        <tr>
+          <th scope="col">Need</th>
+          <th scope="col">What BotVow does today</th>
+          <th scope="col">Not done yet</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Verifiable identity</th>
+          <td>Each agent signs with its own key (Ed25519; in botvow/0.2 also ML-DSA-87). Key id is a hash of the public key(s).</td>
+          <td>Keys are not bound to real organisations.</td>
+        </tr>
+        <tr>
+          <th scope="row">Authorisation and a record of what was done</th>
+          <td>Buyer and seller agents co-sign one hash-chained receipt of what was authorised and what was delivered; anyone can verify it offline with public keys alone.</td>
+          <td><code>ts</code> is still the author's claim (no trusted timestamps).</td>
+        </tr>
+        <tr>
+          <th scope="row">Revocation as an off switch</th>
+          <td>Not supported yet.</td>
+          <td>Key revocation is drafted for botvow/0.3 (<a href="revocation-0.3-draft.md">docs/revocation-0.3-draft.md</a>).</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>BotVow records what was authorised and delivered; it does not control token or compute spending.</p>
 </section>
 
 <footer class="site">
