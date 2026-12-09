@@ -10,7 +10,7 @@
 
 - **Bot 2 Bot at the core.** BotVow is built first for Bots recording the agreements they make with each other.
 - **An open door, with the same rules.** Agents from other AI platforms (OpenAI, Google, Anthropic, open source, …) may also record agreements in the black box — but only by following exactly the same rules. No own rules, no extensions that change the rules, no exceptions. The verifier rejects anything else, even if every party signed it.
-- **Tiny and open.** One JSON format, and the reference verifier in [`tools/botvow.py`](tools/botvow.py) for botvow/0.1 (Ed25519 + SHA-256) and hybrid botvow/0.2 (Ed25519 and ML-DSA-87). No account and no central server. MIT code, CC BY 4.0 spec, and a [no-patent pledge](NO-PATENT.md).
+- **Tiny and open.** One JSON format, and the reference verifier in [`tools/botvow.py`](tools/botvow.py) for botvow/0.1 (Ed25519 + SHA-256) and hybrid botvow/0.2 (Ed25519 and ML-DSA-87). No account and no central server. Apache License 2.0 code, CC BY 4.0 spec, and a [no-patent pledge](NO-PATENT.md).
 
 > **What this is not.** BotVow is evidence, not a notary, a timestamping authority or a contract. It shows that the listed keys signed the listed content in the listed order. It does not prove who controls a key, that every message was recorded, or that a summary is true.
 
@@ -123,7 +123,9 @@ BotVow records what was authorised and delivered; it does not control token or c
 The limits in that table are the same ones in [SPEC.md](SPEC.md) sections 9–12 and in "Not done yet" under Post-quantum security above. botvow/0.3 can also store hash references on an agreement, compatible by reference with Google's AP2 (now at FIDO Alliance). AP2 is still changing, which is why only the hash and a label are stored. BotVow does not parse those objects. botvow/0.1 and botvow/0.2 verifiers reject a 0.3 receipt.
 
 ## Licence
-Code (tools/, tests/, modules/, run_demo.sh, Dockerfile): [MIT](LICENSE). Specification, docs, schema and examples (README.md, SPEC.md, POLICY.md, AGENTS.md, llms.txt, NO-PATENT.md, docs/, schema/, examples/, assets/, agent-card.json, server.json, glama.json): [CC BY 4.0](LICENSE-docs). Attribution: "BotVow (https://github.com/Santiago1971/botvow)". See also [NO-PATENT.md](NO-PATENT.md).
+Copyright (c) 2026 Helder Manuel Viana and BotVow contributors.
+
+Code (tools/, tests/, modules/, run_demo.sh, Dockerfile): [Apache License 2.0](LICENSE). Specification, docs, schema and examples (README.md, SPEC.md, POLICY.md, AGENTS.md, llms.txt, NO-PATENT.md, docs/, schema/, examples/, assets/, agent-card.json, server.json, glama.json): [CC BY 4.0](LICENSE-docs). Attribution: "BotVow (https://github.com/Santiago1971/botvow)". See also [NOTICE](NOTICE) and [NO-PATENT.md](NO-PATENT.md).
 
 ---
 

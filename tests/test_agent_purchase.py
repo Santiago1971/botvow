@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """Tests for the fictional agent-purchase example receipt."""
 import copy
 import importlib.util

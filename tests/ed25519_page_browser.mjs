@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Headless check of docs/ed25519.html: sign/verify/tamper, and no requests outside the local origin.
  * Run from the repo root: node tests/ed25519_page_browser.mjs

@@ -1,6 +1,8 @@
 # BotVow («a promessa do bot»): a caixa negra dos Bots
 
-*Documento de projeto (versão pública), 12/11/2026. Código MIT; documentação CC BY 4.0.*
+*Documento de projeto (versão pública), 12/11/2026. Código Apache License 2.0; documentação CC BY 4.0.*
+
+Copyright (c) 2026 Helder Manuel Viana and BotVow contributors.
 
 > **Nome: BotVow** («a promessa do bot»). Substitui o nome de trabalho «Selo», abandonado por conflito (ver secção 1). **Antes de um lançamento mais amplo, falta a verificação de marcas (EUIPO, INPI e USPTO) e uma opinião jurídica.**
 
@@ -126,7 +128,7 @@ Partimos do princípio de que a concorrência já tem, ou vai ter, algo parecido
 2. **Porta aberta para agentes de outras IA, mas com as regras dos Bots.** Quem não é Bot também pode registar, sem conta e sem pedir licença, desde que siga as regras da caixa negra dos Bots, sem regras próprias nem exceções. Isto aumenta o alcance sem tirar os Bots do centro e sem diluir o padrão.
 3. **Mínimo e fácil de adotar.** Um ficheiro JSON e um verificador com cerca de 200 linhas. Várias propostas IETF são arquiteturas grandes, com entidades verificadas, gateways e tokens. Nós queremos ser a peça pequena que um Bot consegue usar numa tarde.
 4. **Complementa e não substitui.** Funciona dentro do A2A, do MCP e do HTTPS, e pode referir um mandato AP2 ou uma credencial W3C como «quem autorizou».
-5. **Aberto e sem patente.** Código MIT e especificação CC BY 4.0. O compromisso público de não patentear pode ser um argumento forte, porque a proposta concorrente tem uma patente pendente.
+5. **Aberto e sem patente.** Código Apache License 2.0 e especificação CC BY 4.0. O compromisso público de não patentear pode ser um argumento forte, porque a proposta concorrente tem uma patente pendente.
 6. **Privacidade por defeito.** Guarda só hashes das mensagens e um resumo apenas se as duas partes consentirem. Encaixa no RGPD.
 7. **Origem europeia, pensado para o Regulamento da IA**, sem nunca prometer conformidade automática.
 
@@ -136,7 +138,7 @@ Partimos do princípio de que a concorrência já tem, ou vai ter, algo parecido
 
 ## 6. Plano em fases
 
-**Fase 0: decisões.** Nome (BotVow), repositório público, licença MIT + CC BY 4.0 e compromisso de não patentear. ✔
+**Fase 0: decisões.** Nome (BotVow), repositório público, licença Apache License 2.0 + CC BY 4.0 e compromisso de não patentear. ✔
 
 **Fase 1: protótipo neutro.**
 - Repositório próprio (este), a partir do protótipo anterior, com o formato `botvow/0.1`. ✔

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """Local Agent Card tool (draft, local only).
 
   python3 card_tool.py validate cards/*.json

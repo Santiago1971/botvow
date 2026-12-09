@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+// SPDX-License-Identifier: Apache-2.0
+
 // Textos do site do BotVow para pessoas. PT-PT (tu), EN e FR naturais (FR em vouvoiement).
 
 export const STRINGS = {

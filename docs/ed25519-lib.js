@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Browser helpers for the BotVow Ed25519 demo.
  * kid and canonical JSON follow SPEC.md and tools/botvow.py — do not invent other rules.

@@ -9,8 +9,8 @@ server.json and glama.json.
 Attribution: "BotVow (https://github.com/Santiago1971/botvow)".
 
 The code (tools/, tests/, modules/, run_demo.sh, Dockerfile) is
-licensed under the MIT License in LICENSE. The terms themselves are
-unchanged; they now live in two files so that GitHub can detect MIT.
+licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE).
+Copyright (c) 2026 Helder Manuel Viana and BotVow contributors.
 
 The official CC BY 4.0 license text follows.
 

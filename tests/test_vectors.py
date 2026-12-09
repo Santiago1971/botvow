@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """Cross-language vectors (tests/vectors/manifest.json): Python must give the expected result for every
 receipt, including the ones made in Node and in Chrome. botvow/0.2 entries need cryptography>=48."""
 import json, os, sys, unittest

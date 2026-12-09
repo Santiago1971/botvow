@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """botvow_translate — translate agent messages between MCP, A2A (0.3 and 1.0) and plain email.
 
 Pure functions, standard library only. It NEVER executes a request and NEVER opens a network

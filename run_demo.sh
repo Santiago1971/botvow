@@ -1,4 +1,7 @@
 #!/usr/bin/env sh
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 # One command: build the samples, verify them, run tamper and same-rules tests, unit tests, schema check.
 set -e
 cd "$(dirname "$0")"

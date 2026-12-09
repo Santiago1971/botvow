@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """Tests for the framework examples and docs/where-it-fits.md.
 
 The no-key path must run without paid LLM keys and without the optional

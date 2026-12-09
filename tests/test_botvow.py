@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """Unit tests for BotVow (run: python3 -m unittest discover -s tests -v)."""
 import copy, os, sys, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))

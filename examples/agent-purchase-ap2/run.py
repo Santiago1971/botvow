@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """Fictional buyer and shop co-sign a botvow/0.3 receipt that references a fictional mandate by hash.
 
 Demo keys are derived from fixed public seeds. Private keys stay in memory.

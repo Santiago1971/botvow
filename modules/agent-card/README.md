@@ -16,4 +16,5 @@ Both example cards — a café in Peso da Régua and a lodging in Sintra — are
 
 Public holidays come from `data/feriados-pt-2026-2027.json`, a bundled snapshot of the Está no Ir dated official facts calendar (calculated from the Portuguese Labour Code rules, not an official gazette). The calendar file itself says the dates are calculated.
 
-Schema and examples: CC BY 4.0. Code: MIT.
+Copyright (c) 2026 Helder Manuel Viana and BotVow contributors.
+Schema and examples: CC BY 4.0. Code: Apache License 2.0.

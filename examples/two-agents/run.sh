@@ -1,4 +1,7 @@
 #!/usr/bin/env sh
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 # Two agents, two key directories: a fictional inspector delivers a report to a client.
 # Each side keeps only its own private key. The receipt is the proof.
 set -e

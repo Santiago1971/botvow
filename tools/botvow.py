@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """BotVow - reference tool for spec botvow/0.1 ("the bot's vow").
 
 The black box for Bots: a hash-chained, Ed25519 co-signed record of what two Bots agreed.
@@ -15,7 +18,9 @@ Usage:
 
 Private keys stay in the local key file. They are never written into a receipt.
 
-Licence: MIT (see LICENSE).
+Copyright (c) 2026 Helder Manuel Viana and BotVow contributors.
+Licence: Apache License 2.0 (see LICENSE).
+SPDX-License-Identifier: Apache-2.0
 """
 import argparse, base64, copy, hashlib, json, os, re, sys
 from datetime import datetime, timezone

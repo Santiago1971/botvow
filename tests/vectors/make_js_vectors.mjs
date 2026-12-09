@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+// SPDX-License-Identifier: Apache-2.0
+
 // Makes the Node-side cross vectors ONCE: js-v02-valid.json and js-v02-pq-sig-tampered.json.
 // Existing files are kept unless --force. Run: node tests/vectors/make_js_vectors.mjs [--force]
 import fs from 'node:fs';

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """CLI:  python3 -m botvow_translate --to a2a|mcp|email [--a2a-version 0.3|1.0] [--catalog FILE] [--estanoir] FILE|-"""
 import argparse, json, sys
 from . import translate, TranslationError

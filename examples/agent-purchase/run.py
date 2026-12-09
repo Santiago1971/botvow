@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """Build and check the fictional agent-purchase receipt.
 
 Demo keys are derived from fixed public seeds, as in the other sample logs.

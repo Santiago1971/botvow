@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Cross-check the demo library against tools/botvow.py and exercise sign/verify/tamper.
  * Run from the repo root: node tests/ed25519_page_test.mjs

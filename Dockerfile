@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
 # Local BotVow MCP server (stdio). No secrets required to start.
 # Glama and other directories build this image and call tools/list.
 FROM python:3.12-slim
