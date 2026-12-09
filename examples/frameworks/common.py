@@ -202,6 +202,8 @@ def text_from_mcp_result(result):
                 for item in content:
                     if isinstance(item, dict) and "text" in item:
                         parts.append(item["text"])
+                    elif getattr(item, "text", None) is not None:
+                        parts.append(item.text)
                     else:
                         parts.append(str(item))
             else:
