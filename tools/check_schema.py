@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """Validate every entry of a BotVow log against its JSON schema (needs: pip install jsonschema).
 
 botvow/0.1 entries use schema/record.schema.json; botvow/0.2 entries use schema/record-0.2.schema.json.

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Licence:** the code is Apache License 2.0 (see LICENSE and NOTICE). Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. The specification, docs, schema and examples stay CC BY 4.0 (LICENSE-docs).
+
 ## 0.3.0 — 2026-12-08
 
 botvow/0.3 is the stable current spec (SPEC.md section 12). The package version is 0.3.0. The 0.2.0 format change bumped only pyproject; 0.2.1 was the release that moved pyproject, server.json and the agent card together.

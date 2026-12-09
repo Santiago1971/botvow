@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+// SPDX-License-Identifier: Apache-2.0
+
 // Kit de base comum — PT | EN | FR.
 // Ordem da língua: ?lang= no endereço > escolha guardada > língua do browser
 // (pt-* → PT, fr-* → FR, en-* → EN; a primeira destas na lista do browser ganha; se nenhuma, EN).

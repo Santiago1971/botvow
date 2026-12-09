@@ -25,4 +25,5 @@ Output: `{"from", "to", "executed": false, "output", "notes"}` — `notes` lists
 
 `catalog/` holds a local snapshot (11/11/2026) of the Está no Ir MCP `tools/list` and A2A Agent Card, used for validation only.
 
-Licence: MIT (code), same as the rest of this repository.
+Copyright (c) 2026 Helder Manuel Viana and BotVow contributors.
+Licence: Apache License 2.0 (code), same as the rest of this repository.

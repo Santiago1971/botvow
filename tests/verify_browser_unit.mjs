@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+// SPDX-License-Identifier: Apache-2.0
+
 /**
  * Unit tests for docs/js/verify.js (the browser verifier, run here in Node with WebCrypto).
  * Run from the repo root: node tests/verify_browser_unit.mjs

@@ -1,7 +1,7 @@
 {
   "protocolVersion": "1.0.0",
   "name": "BotVow",
-  "description": "Open, tamper-evident receipts for a commitment or a delivery between two Bots or agents. The receipt is a co-signed JSON chain; anyone verifies it with the public keys. No account, no central server. This card describes the open tools (CLI and a local MCP server). It is not a hosted conversation endpoint.",
+  "description": "Open, tamper-evident receipts for a commitment or a delivery between two Bots or agents. The receipt is a co-signed JSON chain; anyone verifies it with the public keys. No account, no central server. This card describes the open tools (CLI and a local MCP server). It is not a hosted conversation endpoint. Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. Code: Apache License 2.0.",
   "url": "https://botvow.org",
   "provider": {
     "organization": "BotVow",

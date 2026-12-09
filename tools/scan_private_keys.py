@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """Fail if a private key is committed in this repository.
 
 What is flagged

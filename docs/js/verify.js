@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+// SPDX-License-Identifier: Apache-2.0
+
 // BotVow — browser verifier for spec botvow/0.1, botvow/0.2 and botvow/0.3 (same rules as tools/botvow.py verify).
 // Pure module: no DOM, no network. Used by /criar/ and by tests/verify_browser_unit.mjs (Node).
 //

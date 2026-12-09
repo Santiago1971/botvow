@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """Local-only demo of the future endpoint: POST /translate?to=a2a|mcp|email  (binds 127.0.0.1).
 Not deployed anywhere. Stores nothing, executes nothing, calls no URL."""
 import json, sys

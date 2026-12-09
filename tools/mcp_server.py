@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """BotVow MCP server (stdio). Local helper only: it is not the source of truth.
 
 Two tools: create_vow and verify_vow. Private keys stay in local key files the
@@ -7,7 +10,9 @@ verify it offline with tools/botvow.py, even if this process is not running.
 
 Transport: JSON-RPC 2.0 on stdin/stdout. The official MCP stdio transport (specification 2025-06-18) delimits messages with newlines. This server also accepts the LSP-style Content-Length framing used in this repository's tests, and replies in the same style as the first request.
 
-Licence: MIT (see LICENSE).
+Copyright (c) 2026 Helder Manuel Viana and BotVow contributors.
+Licence: Apache License 2.0 (see LICENSE).
+SPDX-License-Identifier: Apache-2.0
 """
 import json, os, sys, traceback
 

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """Root copies and docs/ copies stay identical, and documented tool arguments match the MCP schema."""
 import json, os, re, sys, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))

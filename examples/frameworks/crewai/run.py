@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """CrewAI: attach the local BotVow MCP server over stdio.
 
 Documented integration (no-LLM path): MCPServerAdapter with StdioServerParameters

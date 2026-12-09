@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """botvow/0.2 (hybrid Ed25519 + ML-DSA-87) tests. Needs cryptography>=48 with ML-DSA; skipped otherwise."""
 import base64, copy, json, os, shutil, subprocess, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))

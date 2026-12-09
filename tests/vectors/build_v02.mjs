@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+// SPDX-License-Identifier: Apache-2.0
+
 // Builds a botvow/0.2 receipt in JavaScript (fresh random keys): Ed25519 with WebCrypto, ML-DSA-87 with
 // the embedded @noble/post-quantum. Used by make_js_vectors.mjs (Node) and by the Playwright run (inside
 // Chrome) to make receipts that tools/botvow.py must verify: the "browser -> Python" direction.

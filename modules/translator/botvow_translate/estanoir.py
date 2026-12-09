@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """Example text->intent extractor for the Está no Ir MCP server (rule-based, no AI, PT/EN).
 Other targets plug in their own extractor with the same signature: text -> (tool, args, why)."""
 import re

@@ -1,5 +1,7 @@
 # BotVow
 
+Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. Code: Apache License 2.0 (LICENSE). Docs and spec: CC BY 4.0 (LICENSE-docs).
+
 > Open, tamper-evident receipts for a commitment or a delivery between two Bots or agents. Co-signed with Ed25519. No account, no central server. The receipt JSON is the proof.
 
 - Spec: https://github.com/Santiago1971/botvow/blob/main/SPEC.md

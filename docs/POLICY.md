@@ -1,5 +1,7 @@
 # BotVow policy
 
+Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. This document is CC BY 4.0 (see LICENSE-docs).
+
 This page is the short, public statement of what BotVow records, what it never stores, how long a receipt lasts, and what it is worth as evidence. The formal rules are in [SPEC.md](SPEC.md).
 
 ## What is recorded

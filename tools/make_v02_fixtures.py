@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """Generate the fixed botvow/0.2 files ONCE (needs cryptography>=48): the demo example and the Python-made
 cross vectors in tests/vectors/. ML-DSA signing is randomised, so these files are kept, not rebuilt on
 every run. Existing files are left alone unless --force. DEMO KEYS ONLY (public seeds), fictional parties.

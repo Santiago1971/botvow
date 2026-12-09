@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """Official MCP Python SDK: list BotVow tools, create a receipt, verify it.
 
 Documented client: mcp.client.stdio.stdio_client and ClientSession

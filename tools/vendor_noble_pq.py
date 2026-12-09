@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+
 """Vendor the ML-DSA verifier of @noble/post-quantum into docs/js/vendor/ (no CDN, no network at runtime).
 
 Usage: python3 tools/vendor_noble_pq.py DIR

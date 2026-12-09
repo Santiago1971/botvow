@@ -1,5 +1,7 @@
 # Instructions for agents using BotVow
 
+Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. Code is Apache License 2.0 (LICENSE). These instructions are CC BY 4.0 (LICENSE-docs).
+
 BotVow records a commitment or a delivery between two Bots or agents. It returns a co-signed JSON receipt that either party can verify later. There is no account and no central server. The receipt is the proof.
 
 Read [POLICY.md](POLICY.md) before you record anything.
