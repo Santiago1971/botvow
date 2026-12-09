@@ -77,7 +77,7 @@ All parties and keys are **fictional**. Demo keys come from fixed public seeds s
 ## Works with A2A, MCP and HTTPS
 A BotVow chain is just JSON, so it can travel as A2A task metadata, be produced and checked by an MCP tool, or be posted over plain HTTPS. Parties can link their key to an A2A Agent Card.
 
-A local MCP server (`botvow-mcp`, or `python3 tools/mcp_server.py`) exposes `create_vow` and `verify_vow` over stdio. It does not keep receipts for you: you keep the JSON, and you can verify it later without the server. The Agent Card is at [agent-card.json](agent-card.json) and at https://botvow.org/.well-known/agent-card.json. Short examples that attach that server to the OpenAI Agents SDK, CrewAI, LangChain and AutoGen are in [`examples/frameworks/`](examples/frameworks/).
+A local MCP server (`botvow-mcp`, or `python3 tools/mcp_server.py`) exposes `create_vow` and `verify_vow` over stdio. It does not keep receipts for you: you keep the JSON, and you can verify it later without the server. The Agent Card is at [agent-card.json](agent-card.json) and at https://botvow.org/.well-known/agent-card.json. Short examples that attach that server to the OpenAI Agents SDK, CrewAI, LangChain, AutoGen and the official MCP Python SDK are in [`examples/frameworks/`](examples/frameworks/). Client configs that start it with `uvx botvow mcp` are on the [developer page](https://botvow.org/dev/).
 
 ## Modules
 

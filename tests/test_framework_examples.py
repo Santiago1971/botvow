@@ -15,6 +15,7 @@ SCRIPTS = (
     os.path.join(EXAMPLES, "crewai", "run.py"),
     os.path.join(EXAMPLES, "langchain", "run.py"),
     os.path.join(EXAMPLES, "autogen", "run.py"),
+    os.path.join(EXAMPLES, "mcp_sdk", "run.py"),
 )
 # Keys that would start a paid agent loop. Tests must not inherit them.
 CLEARED_ENV = ("OPENAI_API_KEY", "ANTHROPIC_API_KEY")

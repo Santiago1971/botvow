@@ -28,6 +28,39 @@ python3 tools/botvow.py verify /tmp/receipt.json</code></pre>
 <pre><code>pip install botvow          # or: pipx install botvow
 botvow-mcp                  # local MCP server on stdio (also: uvx botvow)
 botvow verify examples/bot2bot-log.json</code></pre>
+<h2 id="mcp-client">Add BotVow to your MCP client</h2>
+<p><code>botvow mcp</code> starts the MCP server on stdio. <code>uvx botvow mcp</code> does the same from PyPI, without a clone. The official Python client that lists the tools, creates a receipt and checks it is in <a href="https://github.com/Santiago1971/botvow/tree/main/examples/frameworks/mcp_sdk">examples/frameworks/mcp_sdk</a>.</p>
+<h3>Claude Desktop</h3>
+<p><code>claude_desktop_config.json</code></p>
+<pre><code>{
+  "mcpServers": {
+    "botvow": {
+      "command": "uvx",
+      "args": ["botvow", "mcp"]
+    }
+  }
+}</code></pre>
+<h3>Cursor</h3>
+<p><code>.cursor/mcp.json</code></p>
+<pre><code>{
+  "mcpServers": {
+    "botvow": {
+      "command": "uvx",
+      "args": ["botvow", "mcp"]
+    }
+  }
+}</code></pre>
+<h3>VS Code</h3>
+<p><code>.vscode/mcp.json</code> uses a <code>servers</code> key.</p>
+<pre><code>{
+  "servers": {
+    "botvow": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["botvow", "mcp"]
+    }
+  }
+}</code></pre>
 <p>You can also verify a ready-made demo receipt in the browser, with no install: <a href="../criar/?demo=1">load and verify the example</a>.</p>
 <p><a href="https://github.com/Santiago1971/botvow">Repository</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/SPEC.md">Spec</a> · <a href="../POLICY.md">Policy</a> · <a href="../AGENTS.md">Agents</a> · <a href="../.well-known/agent-card.json">Agent Card</a> · <a href="../overview.html">Overview</a> · <a href="../ed25519.html">Ed25519</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/docs/projeto-botvow.md">Projeto (PT)</a></p>
 <h2 id="pqc">Post-quantum security</h2>

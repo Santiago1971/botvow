@@ -1,6 +1,6 @@
 # Framework examples
 
-Short, runnable examples that attach the local BotVow MCP server (`create_vow` and `verify_vow`) to four agent frameworks, using each framework's documented MCP or tools integration (checked 7 December 2026).
+Short, runnable examples that attach the local BotVow MCP server (`create_vow` and `verify_vow`) to agent frameworks and to the official MCP Python SDK, using each project's documented MCP client (checked 9 December 2026).
 
 The same steps can also be done with the BotVow Python library, which every script runs first. That path needs no API key and no framework package.
 
@@ -11,6 +11,7 @@ python3 examples/frameworks/openai_agents/run.py
 python3 examples/frameworks/crewai/run.py
 python3 examples/frameworks/langchain/run.py
 python3 examples/frameworks/autogen/run.py
+python3 examples/frameworks/mcp_sdk/run.py
 ```
 
 Each script:
@@ -33,6 +34,7 @@ BotVow is not a payment protocol and does not use blockchain. For how it sits ne
 | [crewai](crewai/run.py) | `MCPServerAdapter` with `StdioServerParameters`; `--agent` also shows the `mcps=` DSL with `MCPServerStdio` | [Stdio transport](https://docs.crewai.com/en/mcp/stdio), [MCP overview](https://docs.crewai.com/en/mcp/overview) |
 | [langchain](langchain/run.py) | `MCPAdapter` with an `MCPConfig` stdio server, tools passed to `create_agent` | [Model Context Protocol](https://docs.langchain.com/oss/python/langchain/mcp), [Connections](https://docs.langchain.com/oss/python/langchain/mcp/connections) |
 | [autogen](autogen/run.py) | `StdioServerParams` and `mcp_server_tools` from `autogen_ext.tools.mcp` | [autogen_ext.tools.mcp](https://microsoft.github.io/autogen/stable/reference/python/autogen_ext.tools.mcp.html) |
+| [mcp_sdk](mcp_sdk/run.py) | `stdio_client` and `ClientSession` from the official MCP Python SDK (`mcp.client.stdio.StdioServerParameters`) | [Python SDK](https://github.com/modelcontextprotocol/python-sdk) |
 
 Install only the framework you want to try (optional extras; not required for the repository test suite):
 
@@ -41,6 +43,7 @@ pip install openai-agents          # OpenAI Agents SDK
 pip install 'crewai-tools[mcp]'    # CrewAI MCPServerAdapter
 pip install "langchain[mcp]"       # LangChain MCPAdapter (beta in langchain.mcp, >=1.4.0)
 pip install "autogen-ext[mcp]" autogen-agentchat
+pip install mcp                   # official MCP Python SDK client
 ```
 
 The local MCP server speaks the official MCP stdio transport (newline-delimited JSON-RPC, [specification 2025-06-18](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports#stdio)) and, for compatibility with this repository's tests, also accepts LSP-style Content-Length framing.
