@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.3.2 — 2026-12-17
+
+Package and MCP server release. The botvow/0.3 receipt format is unchanged. There are no format or breaking API changes. 0.3.1 skipped to avoid confusion with an earlier directory listing.
 
 - **Licence:** the code is Apache License 2.0 (see LICENSE and NOTICE). Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. The specification, docs, schema and examples stay CC BY 4.0 (LICENSE-docs).
+- **Purchase mandates (read-only):** `botvow check-mandate` verifies agent purchase results offline against co-signed botvow/0.3 mandates. Fictional example in `examples/agent-purchase-mandate/`. Limits guide in `docs/purchase-mandates.md` (PR #14).
+- **MCP docs and /dev:** an official MCP Python SDK example (`examples/frameworks/mcp_sdk/`) and copy-paste client config for Claude Desktop, Cursor and VS Code on `/dev` (PR #12).
 
 ## 0.3.0 — 2026-12-08
 
