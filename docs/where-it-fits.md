@@ -84,4 +84,6 @@ They can sit next to each other in a larger flow — for example TAP or Web Bot 
 
 BotVow receipts can include an application-level authorisation (maximum amount, deadline, an opaque `authorized_by` reference) as in the agent-purchase example. That is a record inside the receipt. It is not an AP2 mandate, not a Visa TAP signature, not an ACP checkout session, and not a Mastercard Agent Pay or Verifiable Intent credential.
 
+A second application profile, [purchase mandates](purchase-mandates.md), records a human's spending limit and the purchase result as botvow/0.3 receipts. The worked fictional example is in [`examples/agent-purchase-mandate`](../examples/agent-purchase-mandate/). `check-mandate` is a read-only check. The profile does not call Stripe, Visa, Mastercard or AP2, and it does not move money.
+
 Again: **BotVow is not a payment protocol and does not use blockchain.** If an independent date for a receipt’s head hash is needed, the project documents an optional RFC 3161 trusted timestamp, not a chain of blocks. See [POLICY.md](../POLICY.md).

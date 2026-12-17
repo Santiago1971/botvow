@@ -1,0 +1,8 @@
+Fictional payment receipt
+merchant: corner-shop.example
+mcc: 5945
+amount_minor: 6000
+currency: EUR
+status: captured
+item: Demo ceramic mug (fictional)
+mandate_id: pm-0001

@@ -22,7 +22,7 @@ botvow verify examples/bot2bot-log.json
 botvow-mcp                  # local MCP server on stdio (also: uvx botvow)
 ```
 
-The package exposes two console scripts: `botvow` (CLI) and `botvow-mcp` (MCP server). With no arguments, `botvow` starts the MCP server, so `uvx botvow` and `pipx run botvow` speak MCP on stdio. Subcommands (`keygen`, `create`, `sign`, `verify`, `demo`, `mcp`) still run the CLI.
+The package exposes two console scripts: `botvow` (CLI) and `botvow-mcp` (MCP server). With no arguments, `botvow` starts the MCP server, so `uvx botvow` and `pipx run botvow` speak MCP on stdio. Subcommands (`keygen`, `pubkey`, `create`, `sign`, `revoke`, `check-ref`, `check-mandate`, `verify`, `demo`, `mcp`) still run the CLI.
 
 ## 30-second example: create and verify a receipt
 
@@ -69,10 +69,13 @@ python3 tools/botvow.py verify LOG.json --head <hex>                       # als
 Full rules: [SPEC.md](SPEC.md). Policy: [POLICY.md](POLICY.md). Plans: [ROADMAP.md](ROADMAP.md). Overview: [docs/overview.md](docs/overview.md).
 
 ### Tests in `run_demo.sh`
-Bot 2 Bot log verifies · privacy (no raw messages) · selective disclosure · edit · edit + rehash · delete · reorder · outsider key · drop seal · single signature · edit genesis · **open door: Bot + agent of another AI verifies** · **agent adds its own rules/exceptions (even co-signed): rejected** · **agent invents its own entry type/field: rejected** — plus unit tests in `tests/`, the two-agent delivery example in [`examples/two-agents/`](examples/two-agents/), the agent-purchase example in [`examples/agent-purchase/`](examples/agent-purchase/), and framework wiring for `create_vow` and `verify_vow` in [`examples/frameworks/`](examples/frameworks/).
+Bot 2 Bot log verifies · privacy (no raw messages) · selective disclosure · edit · edit + rehash · delete · reorder · outsider key · drop seal · single signature · edit genesis · **open door: Bot + agent of another AI verifies** · **agent adds its own rules/exceptions (even co-signed): rejected** · **agent invents its own entry type/field: rejected** — plus unit tests in `tests/`, the two-agent delivery example in [`examples/two-agents/`](examples/two-agents/), the agent-purchase example in [`examples/agent-purchase/`](examples/agent-purchase/), the purchase-mandate example in [`examples/agent-purchase-mandate/`](examples/agent-purchase-mandate/), and framework wiring for `create_vow` and `verify_vow` in [`examples/frameworks/`](examples/frameworks/).
 
 ## Samples
 All parties and keys are **fictional**. Demo keys come from fixed public seeds so the output is reproducible — **never use them for anything real**.
+
+### Purchase mandates
+A human owner and a buyer agent can co-sign a spending limit, and later a purchase result, as botvow/0.3 receipts. `botvow check-mandate` verifies the receipt and then checks the result against that limit. It does not move money. The limits and the offline commands are in [docs/purchase-mandates.md](docs/purchase-mandates.md). The fictional mug purchase is in [`examples/agent-purchase-mandate/`](examples/agent-purchase-mandate/).
 
 ## Works with A2A, MCP and HTTPS
 A BotVow chain is just JSON, so it can travel as A2A task metadata, be produced and checked by an MCP tool, or be posted over plain HTTPS. Parties can link their key to an A2A Agent Card.
@@ -106,7 +109,7 @@ Sources: NIST IR 8547 (https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pd
 
 ## Related work
 
-BotVow builds on, and is narrower than, existing work: Google AP2 mandates (payments), the Agentic Commerce Protocol (OpenAI/Stripe), Visa's Trusted Agent Protocol, Mastercard Agent Pay / Verifiable Intent, A2A signed Agent Cards, IETF drafts on co-signed agent agreements and bilateral attestation, the Open Agent Protocol, and agent-receipt projects. BotVow is not a payment protocol and does not use blockchain. See [docs/where-it-fits.md](docs/where-it-fits.md) for a factual comparison with official sources, and [docs/overview.md](docs/overview.md) for a broader list of links.
+BotVow builds on, and is narrower than, existing work: Google AP2 mandates (payments), the Agentic Commerce Protocol (OpenAI/Stripe), Visa's Trusted Agent Protocol, Mastercard Agent Pay / Verifiable Intent, A2A signed Agent Cards, IETF drafts on co-signed agent agreements and bilateral attestation, the Open Agent Protocol, and agent-receipt projects. BotVow is not a payment protocol and does not use blockchain. See [docs/where-it-fits.md](docs/where-it-fits.md) for a factual comparison with official sources, [docs/purchase-mandates.md](docs/purchase-mandates.md) for the purchase-mandate profile (audit only, beside those rails), and [docs/overview.md](docs/overview.md) for a broader list of links.
 
 ## BotVow and agentic governance
 
