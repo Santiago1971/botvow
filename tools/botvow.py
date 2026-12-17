@@ -14,6 +14,7 @@ Usage:
   python3 tools/botvow.py create --key A.key.json --key B.key.json --payload FILE --summary TEXT --out receipt.json
   python3 tools/botvow.py sign --key FILE.key.json --in receipt.json --out receipt.json
   python3 tools/botvow.py verify FILE [--head HEX]  # exit 0 = VERIFY OK, exit 1 = REJECTED
+  python3 tools/botvow.py check-mandate RECEIPT [RESULT ...]  # read-only purchase-mandate check
   python3 tools/botvow.py demo                     # write examples/*.json and run all tests
 
 Private keys stay in the local key file. They are never written into a receipt.
@@ -31,6 +32,15 @@ from cryptography.exceptions import InvalidSignature
 SPEC = "botvow/0.1"
 SPEC_V2 = "botvow/0.2"          # hybrid: Ed25519 + ML-DSA-87, both required (SPEC.md section 11)
 SPEC_V3 = "botvow/0.3"          # hybrid-only, plus revoke and hash refs (SPEC.md section 12)
+# Application profiles inside content. They are not receipt spec versions and add no entry type.
+PURCHASE_MANDATE_PROFILE = "botvow-purchase-mandate/0.1"
+PURCHASE_RESULT_PROFILE = "botvow-purchase-result/0.1"
+PURCHASE_STATUSES = {"captured", "declined", "refunded", "failed"}
+PURCHASE_COUNTED_STATUSES = {"captured", "refunded"}  # declined and failed are not purchases
+_PURCHASE_SECRET_KEYS = {"pan", "cvv", "cvc", "card_number", "primary_account_number", "account_number"}
+_TS_UTC = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
+_HEX64 = re.compile(r"[0-9a-f]{64}")
+_ISO4217 = re.compile(r"[A-Z]{3}")
 PQ_ALG = "ML-DSA-87"
 PQ_CONTEXT = b"botvow/0.2"      # FIPS 204 context string for botvow/0.2 ML-DSA signatures
 PQ_CONTEXT_V3 = b"botvow/0.3"   # FIPS 204 context string for botvow/0.3 ML-DSA signatures
@@ -1167,6 +1177,363 @@ def cmd_revoke(args):
     print(f"revocation seq {receipt[-1]['seq']} kid {key['kid']}")
     return 0
 
+def _coerce_logs(logs):
+    """One receipt (list of entries) or a list of receipts."""
+    if not isinstance(logs, list) or not logs:
+        return []
+    if isinstance(logs[0], dict):
+        return [logs]
+    if isinstance(logs[0], list):
+        return [log for log in logs if isinstance(log, list)]
+    return []
+
+def _unique(items):
+    out, seen = [], set()
+    for item in items:
+        if item not in seen:
+            seen.add(item)
+            out.append(item)
+    return out
+
+def _purchase_walk(obj, where, errors):
+    """Reject nested own-rules keys and card secrets. The verifier only sees top-level content keys."""
+    if isinstance(obj, dict):
+        bad = FORBIDDEN_CONTENT_KEYS & set(obj)
+        if bad:
+            errors.append(f"{where}: own rules or exceptions are not allowed ({sorted(bad)})")
+        secrets = _PURCHASE_SECRET_KEYS & {str(k).lower() for k in obj}
+        if secrets:
+            errors.append(f"{where}: payment secrets are not allowed ({sorted(secrets)})")
+        for value in obj.values():
+            _purchase_walk(value, where, errors)
+    elif isinstance(obj, list):
+        for value in obj:
+            _purchase_walk(value, where, errors)
+
+def _minor_error(value, name):
+    if isinstance(value, float):
+        return f"{name} must be an integer (floats are rejected)"
+    if isinstance(value, bool) or not isinstance(value, int):
+        return f"{name} must be an integer"
+    if value < 0:
+        return f"{name} must be zero or greater"
+    return None
+
+def _allowlist(mandate, key, where, errors):
+    """None if the key is absent. 'bad' if it was rejected. Otherwise the list."""
+    if key not in mandate:
+        return None
+    value = mandate[key]
+    if not isinstance(value, list) or not value:
+        errors.append(f"{where}: {key} must be a non-empty list")
+        return "bad"
+    ok = True
+    for item in value:
+        if isinstance(item, str) and "*" in item:
+            errors.append(f"{where}: {key} must not contain a wildcard")
+            ok = False
+        elif not isinstance(item, str) or item == "":
+            errors.append(f"{where}: {key} entries must be non-empty strings")
+            ok = False
+    return value if ok else "bad"
+
+def _entry_refs(entry):
+    content = entry.get("content") if isinstance(entry, dict) else None
+    refs = content.get("refs") if isinstance(content, dict) else None
+    if not isinstance(refs, list):
+        return []
+    return [ref for ref in refs if isinstance(ref, dict)]
+
+def _ref_type_errors(entry, type_name, sha=None):
+    hits = [ref for ref in _entry_refs(entry) if ref.get("type") == type_name]
+    if not hits:
+        return [f"missing ref {type_name}"]
+    errors = []
+    for ref in hits:
+        if not isinstance(ref.get("sha256"), str) or not _HEX64.fullmatch(ref["sha256"]):
+            errors.append(f"ref {type_name} sha256 must be 64 lowercase hex characters")
+    if sha is not None and not any(ref.get("sha256") == sha for ref in hits):
+        errors.append(f"ref {type_name} sha256 does not match")
+    return errors
+
+def _mandate_shape(entry, mandate):
+    """Return (info, errors). info is None when the object cannot be matched to a result."""
+    where = "purchase_mandate"
+    errors = []
+    if not isinstance(mandate, dict):
+        return None, [f"{where} must be an object"]
+    _purchase_walk(mandate, where, errors)
+    if mandate.get("profile") != PURCHASE_MANDATE_PROFILE:
+        errors.append(f"{where}: profile must be {PURCHASE_MANDATE_PROFILE!r}")
+    mandate_id = mandate.get("mandate_id")
+    if not isinstance(mandate_id, str) or mandate_id == "":
+        errors.append(f"{where}: mandate_id must be a non-empty string")
+        mandate_id = None
+    amount_error = _minor_error(mandate.get("max_amount_minor"), f"{where}: max_amount_minor")
+    if amount_error:
+        errors.append(amount_error)
+    currency = mandate.get("currency")
+    if not isinstance(currency, str) or not _ISO4217.fullmatch(currency):
+        errors.append(f"{where}: currency must be a 3-letter ISO 4217 code")
+        currency = None
+    merchants = _allowlist(mandate, "merchant_allowlist", where, errors)
+    mccs = _allowlist(mandate, "mcc_allowlist", where, errors)
+    if merchants is None and mccs is None:
+        errors.append(f"{where}: merchant_allowlist or mcc_allowlist is required")
+    not_before, expires = mandate.get("not_before"), mandate.get("expires")
+    if not isinstance(not_before, str) or not _TS_UTC.fullmatch(not_before):
+        errors.append(f"{where}: not_before must be RFC 3339 UTC (…Z)")
+        not_before = None
+    if not isinstance(expires, str) or not _TS_UTC.fullmatch(expires):
+        errors.append(f"{where}: expires must be RFC 3339 UTC (…Z)")
+        expires = None
+    if not_before and expires and not_before > expires:
+        errors.append(f"{where}: not_before is after expires")
+    purpose = mandate.get("purpose")
+    if not isinstance(purpose, str) or not purpose.strip() or len(purpose) > 200:
+        errors.append(f"{where}: purpose must be a short non-empty string")
+    instrument = mandate.get("payment_instrument")
+    instrument_sha = None
+    if not isinstance(instrument, dict) or set(instrument) != {"provider", "kind", "ref_sha256"}:
+        errors.append(f"{where}: payment_instrument must contain only provider, kind and ref_sha256")
+    else:
+        if not isinstance(instrument.get("provider"), str) or instrument["provider"] == "":
+            errors.append(f"{where}: payment_instrument.provider must be a non-empty string")
+        if not isinstance(instrument.get("kind"), str) or instrument["kind"] == "":
+            errors.append(f"{where}: payment_instrument.kind must be a non-empty string")
+        if not isinstance(instrument.get("ref_sha256"), str) or not _HEX64.fullmatch(instrument["ref_sha256"]):
+            errors.append(f"{where}: payment_instrument.ref_sha256 must be 64 lowercase hex characters")
+        else:
+            instrument_sha = instrument["ref_sha256"]
+            if instrument.get("provider") == "stripe" and instrument.get("kind") == "shared_payment_token":
+                errors.extend(_ref_type_errors(entry, "stripe.shared_payment_token", instrument_sha))
+            elif not any(ref.get("sha256") == instrument_sha for ref in _entry_refs(entry)):
+                errors.append(f"{where}: payment_instrument.ref_sha256 is not in content.refs")
+    purchases = mandate.get("max_purchases")
+    purchase_error = _minor_error(purchases, f"{where}: max_purchases")
+    if purchase_error:
+        errors.append(purchase_error)
+    elif purchases < 1:
+        errors.append(f"{where}: max_purchases must be at least 1")
+    errors.extend(_ref_type_errors(entry, "botvow.purchase_mandate"))
+    entry_hash = entry.get("entry_hash")
+    if not isinstance(entry_hash, str) or not _HEX64.fullmatch(entry_hash):
+        errors.append(f"{where}: entry_hash must be 64 lowercase hex characters")
+        entry_hash = None
+    if mandate_id is None or entry_hash is None:
+        return None, errors
+    # Comparable means the fields a result is checked against are usable.
+    # A missing ref is still reported, and does not hide an over-limit amount.
+    comparable = (
+        amount_error is None
+        and currency is not None
+        and not_before is not None
+        and expires is not None
+        and not_before <= expires
+        and (isinstance(merchants, list) or isinstance(mccs, list))
+        and isinstance(purchases, int) and not isinstance(purchases, bool) and purchases >= 1
+    )
+    info = {
+        "id": mandate_id,
+        "entry_hash": entry_hash,
+        "ok": comparable,
+        "max_amount_minor": mandate.get("max_amount_minor"),
+        "currency": currency,
+        "merchants": merchants if isinstance(merchants, list) else None,
+        "mccs": mccs if isinstance(mccs, list) else None,
+        "not_before": not_before,
+        "expires": expires,
+        "max_purchases": purchases if isinstance(purchases, int) and not isinstance(purchases, bool) else None,
+        "cancelled": False,
+    }
+    return info, errors
+
+def _result_shape(result):
+    errors = []
+    if not isinstance(result, dict):
+        return None, ["purchase_result must be an object"]
+    _purchase_walk(result, "purchase_result", errors)
+    if result.get("profile") != PURCHASE_RESULT_PROFILE:
+        errors.append(f"purchase_result: profile must be {PURCHASE_RESULT_PROFILE!r}")
+    mandate_id = result.get("mandate_id")
+    if not isinstance(mandate_id, str) or mandate_id == "":
+        errors.append("purchase_result: mandate_id must be a non-empty string")
+        mandate_id = None
+    mandate_hash = result.get("mandate_entry_hash")
+    if not isinstance(mandate_hash, str) or not _HEX64.fullmatch(mandate_hash):
+        errors.append("purchase_result: mandate_entry_hash must be 64 lowercase hex characters")
+        mandate_hash = None
+    return {
+        "id": mandate_id,
+        "mandate_entry_hash": mandate_hash,
+        "body": result,
+        "shape_errors": errors,
+    }, errors
+
+def _collect_purchase(logs):
+    mandates, results, cancels = [], [], []
+    shape_errors = []
+    for log in logs:
+        for entry in log:
+            if not isinstance(entry, dict):
+                continue
+            content = entry.get("content")
+            if not isinstance(content, dict):
+                continue
+            if "purchase_mandate" in content:
+                info, errors = _mandate_shape(entry, content["purchase_mandate"])
+                shape_errors.extend(errors)
+                if info is not None:
+                    mandates.append(info)
+            if "purchase_result" in content:
+                info, errors = _result_shape(content["purchase_result"])
+                shape_errors.extend(errors)
+                if info is not None:
+                    info["entry"] = entry
+                    results.append(info)
+            cancel = content.get("purchase_mandate_cancel")
+            if cancel is None:
+                continue
+            if entry.get("type") != "termination":
+                shape_errors.append("purchase_mandate_cancel is only valid on a termination entry")
+                continue
+            if not isinstance(cancel, dict):
+                shape_errors.append("purchase_mandate_cancel must be an object")
+                continue
+            _purchase_walk(cancel, "purchase_mandate_cancel", shape_errors)
+            mandate_id = cancel.get("mandate_id")
+            mandate_hash = cancel.get("mandate_entry_hash")
+            if not isinstance(mandate_id, str) or mandate_id == "":
+                shape_errors.append("purchase_mandate_cancel: mandate_id must be a non-empty string")
+                continue
+            if not isinstance(mandate_hash, str) or not _HEX64.fullmatch(mandate_hash):
+                shape_errors.append("purchase_mandate_cancel: mandate_entry_hash must be 64 lowercase hex characters")
+                continue
+            cancels.append({"id": mandate_id, "entry_hash": mandate_hash})
+    return mandates, results, cancels, shape_errors
+
+def mandate_rule_errors(logs):
+    """Purchase-mandate rules only. Does not verify signatures. Read-only."""
+    logs = _coerce_logs(logs)
+    if not logs:
+        return ["no receipt"]
+    mandates, results, cancels, errors = _collect_purchase(logs)
+    ids = [item["id"] for item in mandates]
+    for mandate_id in sorted(set(ids)):
+        if ids.count(mandate_id) > 1:
+            errors.append(f"duplicate mandate_id {mandate_id!r}")
+    by_id = {}
+    by_hash = {}
+    for item in mandates:
+        by_hash[item["entry_hash"]] = item
+        if ids.count(item["id"]) == 1:
+            by_id[item["id"]] = item
+    for cancel in cancels:
+        match = by_id.get(cancel["id"])
+        if match is None:
+            errors.append(f"purchase_mandate_cancel names unknown mandate_id {cancel['id']!r}")
+            continue
+        if cancel["entry_hash"] != match["entry_hash"]:
+            errors.append(f"purchase_mandate_cancel mandate_entry_hash does not match mandate {cancel['id']}")
+        match["cancelled"] = True
+    if not mandates:
+        errors.append("no purchase mandate")
+    cancelled = [item for item in mandates if item["cancelled"]]
+    for item in cancelled:
+        errors.append(f"mandate {item['id']} is cancelled")
+    if not results:
+        if mandates and not cancelled:
+            errors.append("no purchase result to check")
+        return _unique(errors)
+    counts = {item["entry_hash"]: 0 for item in mandates}
+    for result in results:
+        body = result["body"]
+        linked = None
+        if result["id"] is not None and result["mandate_entry_hash"] is not None:
+            by_hash_hit = by_hash.get(result["mandate_entry_hash"])
+            by_id_hit = by_id.get(result["id"])
+            if by_hash_hit is None and by_id_hit is None:
+                errors.append(f"mandate_id {result['id']!r} does not match a purchase mandate")
+            elif by_hash_hit is None or by_id_hit is None or by_hash_hit is not by_id_hit:
+                if by_id_hit is not None and (by_hash_hit is None or by_hash_hit is not by_id_hit):
+                    errors.append("mandate_entry_hash does not match the mandate entry")
+                else:
+                    errors.append(f"mandate_id {result['id']!r} does not match the mandate entry")
+            else:
+                linked = by_hash_hit
+        if linked is None or not linked["ok"]:
+            continue
+        amount_error = _minor_error(body.get("amount_minor"), "amount_minor")
+        if amount_error:
+            errors.append(amount_error)
+        elif isinstance(linked["max_amount_minor"], int) and not isinstance(linked["max_amount_minor"], bool):
+            if body["amount_minor"] > linked["max_amount_minor"]:
+                errors.append(
+                    f"amount_minor {body['amount_minor']} is greater than max_amount_minor {linked['max_amount_minor']}"
+                )
+        currency = body.get("currency")
+        if linked["currency"] and currency != linked["currency"]:
+            errors.append(f"currency {currency!r} does not match mandate currency {linked['currency']!r}")
+        if linked["merchants"] is not None and body.get("merchant") not in linked["merchants"]:
+            errors.append(f"merchant {body.get('merchant')!r} is not in merchant_allowlist")
+        if linked["mccs"] is not None and body.get("mcc") not in linked["mccs"]:
+            errors.append(f"mcc {body.get('mcc')!r} is not in mcc_allowlist")
+        purchased_at = body.get("purchased_at")
+        if not isinstance(purchased_at, str) or not _TS_UTC.fullmatch(purchased_at):
+            errors.append("purchased_at must be RFC 3339 UTC (…Z)")
+        elif linked["not_before"] and purchased_at < linked["not_before"]:
+            errors.append(f"purchased_at {purchased_at} is before not_before {linked['not_before']}")
+        elif linked["expires"] and purchased_at > linked["expires"]:
+            errors.append(f"purchased_at {purchased_at} is after expires {linked['expires']}")
+        status = body.get("status")
+        if status not in PURCHASE_STATUSES:
+            errors.append(f"status {status!r} is not one of captured, declined, refunded, failed")
+        elif status in PURCHASE_COUNTED_STATUSES:
+            counts[linked["entry_hash"]] += 1
+        errors.extend(_ref_type_errors(result["entry"], "botvow.purchase_mandate", result["mandate_entry_hash"]))
+        errors.extend(_ref_type_errors(result["entry"], "payment.receipt"))
+    for item in mandates:
+        if not item["ok"] or not isinstance(item["max_purchases"], int):
+            continue
+        count = counts.get(item["entry_hash"], 0)
+        if count > item["max_purchases"]:
+            errors.append(f"max_purchases {item['max_purchases']} exceeded ({count} purchases)")
+    return _unique(errors)
+
+def check_mandate(logs):
+    """Verify each receipt, then check purchase results against the mandate.
+
+    `logs` is one receipt (a list of entries) or a list of receipts.
+    Returns a list of errors; empty means the purchase matches the mandate.
+    Read-only: does not sign, write files, or use the network.
+    A float amount fails here even when the receipt also fails canonical-form verification.
+    """
+    logs = _coerce_logs(logs)
+    if not logs:
+        return ["no receipt"]
+    errors = []
+    multi = len(logs) > 1
+    for i, log in enumerate(logs):
+        prefix = f"receipt {i + 1}: " if multi else ""
+        for err in verify(log):
+            errors.append(prefix + err)
+    errors.extend(mandate_rule_errors(logs))
+    return _unique(errors)
+
+def cmd_check_mandate(args):
+    logs = [load_json(path) for path in args.receipts]
+    errors = check_mandate(logs)
+    if errors:
+        print("REJECTED")
+        for err in errors:
+            print(" - " + err)
+        return 1
+    print("MANDATE OK")
+    for path, log in zip(args.receipts, logs):
+        if isinstance(log, list) and log and isinstance(log[-1], dict) and log[-1].get("entry_hash"):
+            print(f"head {log[-1]['entry_hash']} {path}")
+    return 0
+
 def cmd_check_ref(args):
     log = load_json(args.receipt)
     digest = payload_sha256_from(path=args.file)
@@ -1270,6 +1637,10 @@ def build_parser():
     cr.add_argument("receipt")
     cr.add_argument("file")
     cr.set_defaults(func=cmd_check_ref)
+
+    cm = sub.add_parser("check-mandate", help="read-only: verify a receipt, then check a purchase result against its mandate")
+    cm.add_argument("receipts", nargs="+", help="one receipt, or a mandate receipt followed by purchase-result receipt(s)")
+    cm.set_defaults(func=cmd_check_mandate)
 
     v = sub.add_parser("verify", help="verify a receipt (exit 0 = VERIFY OK)")
     v.add_argument("file")

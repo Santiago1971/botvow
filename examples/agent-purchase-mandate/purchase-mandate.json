@@ -1,0 +1,21 @@
+{
+  "profile": "botvow-purchase-mandate/0.1",
+  "mandate_id": "pm-0001",
+  "max_amount_minor": 5000,
+  "currency": "EUR",
+  "merchant_allowlist": [
+    "corner-shop.example"
+  ],
+  "mcc_allowlist": [
+    "5945"
+  ],
+  "not_before": "2026-12-01T00:00:00Z",
+  "expires": "2026-12-31T23:59:59Z",
+  "purpose": "one fictional ceramic mug",
+  "payment_instrument": {
+    "provider": "stripe",
+    "kind": "shared_payment_token",
+    "ref_sha256": "d32499152ea9ef76341814c933417442acf4e58a5d218378f63b4abe7dc5b162"
+  },
+  "max_purchases": 1
+}
