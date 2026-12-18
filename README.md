@@ -4,6 +4,8 @@
 
 <!-- mcp-name: io.github.Santiago1971/botvow -->
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-santiago1971-botvow-547eea00/badge.svg)](https://www.tensorblock.co/mcp/servers/github-santiago1971-botvow-547eea00)
+
 [![Santiago1971/botvow MCP server](https://glama.ai/mcp/servers/Santiago1971/botvow/badges/score.svg)](https://glama.ai/mcp/servers/Santiago1971/botvow)
 
 **BotVow ("the bot's vow") is a free, open-source receipt of what two bots agreed in your name: who agreed what, who authorised it, and when — co-signed by both and verifiable by anyone with nothing but public keys.**
