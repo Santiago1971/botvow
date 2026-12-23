@@ -15,7 +15,7 @@ BotVow does not call a payment network. Stripe Shared Payment Tokens, Visa Trust
 
 ## Two sealed chains
 
-`botvow create` and `create_vow`, once the agreement is co-signed, write the seal next. They have no argument that appends an `amendment` or a `termination`. The published example therefore uses two botvow/0.3 chains, both hybrid (`bv2:` keys), both sealed:
+`botvow create` and `create_vow`, once the agreement is co-signed, write the seal next. They have no argument that appends an `amendment` or a `termination`. `create_vow` can store `purchase_mandate` or `purchase_result` on the agreement. The published example therefore uses two botvow/0.3 chains, both hybrid (`bv2:` keys), both sealed:
 
 1. **Mandate.** `agreement.content.purchase_mandate` with `profile` `botvow-purchase-mandate/0.1`. The parties are the owner and the buyer agent. Amounts are integers in minor currency units (`max_amount_minor` 5000 means 50.00 EUR, never a float). At least one of `merchant_allowlist` and `mcc_allowlist` is a non-empty list with no `*` wildcard. `content.refs` includes `botvow.purchase_mandate` (the hash of the mandate bytes) and `stripe.shared_payment_token` (the same hash as `payment_instrument.ref_sha256`).
 2. **Result.** A second chain. `agreement.content.purchase_result` with `profile` `botvow-purchase-result/0.1`, the same `mandate_id`, and `mandate_entry_hash` equal to the mandate agreement's `entry_hash`. `content.refs` includes `botvow.purchase_mandate` (that entry hash) and `payment.receipt` (the hash of the payment-receipt bytes). Then `seal`.

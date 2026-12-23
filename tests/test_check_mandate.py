@@ -484,9 +484,9 @@ class ExamplePurchaseMandateTests(unittest.TestCase):
 
 
 class McpToolsUnchangedTests(unittest.TestCase):
-    def test_only_create_vow_and_verify_vow(self):
+    def test_create_vow_verify_vow_and_check_mandate(self):
         import mcp_server
-        self.assertEqual([tool["name"] for tool in mcp_server.TOOLS], ["create_vow", "verify_vow"])
+        self.assertEqual([tool["name"] for tool in mcp_server.TOOLS], ["create_vow", "verify_vow", "check_mandate"])
 
 
 if __name__ == "__main__":

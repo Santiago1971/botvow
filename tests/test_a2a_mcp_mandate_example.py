@@ -29,16 +29,16 @@ class A2aMcpMandateExampleTests(unittest.TestCase):
         out = proc.stdout + proc.stderr
         self.assertEqual(proc.returncode, 0, out)
         self.assertIn("mandate VERIFY OK", proc.stdout)
-        self.assertIn("MCP tools: create_vow, verify_vow", proc.stdout)
+        self.assertIn("MCP tools: create_vow, verify_vow, check_mandate", proc.stdout)
         self.assertIn("VERIFY OK", proc.stdout)
         self.assertIn("A2A SendMessage metadata carries the BotVow mandate reference.", proc.stdout)
         self.assertIn("A2A task metadata carries the co-signed delivery receipt", proc.stdout)
         self.assertIn("MANDATE OK", proc.stdout)
-        self.assertIn("check-mandate mandate.json result.json: MANDATE OK", proc.stdout)
+        self.assertIn("MCP check_mandate mandate.json result.json: MANDATE OK", proc.stdout)
         self.assertIn("REJECTED", proc.stdout)
         self.assertIn("amount_minor 6000 is greater than max_amount_minor 5000", proc.stdout)
         self.assertIn(
-            "check-mandate mandate.json result-over-limit.json: REJECTED",
+            "MCP check_mandate mandate.json result-over-limit.json: REJECTED",
             proc.stdout,
         )
         self.assertNotIn("privkey", out)

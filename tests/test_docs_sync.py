@@ -53,21 +53,29 @@ class DocsSyncTests(unittest.TestCase):
     def test_agents_md_arguments_match_schema(self):
         text = read(os.path.join(ROOT, "AGENTS.md"))
         create = section(text, "### `create_vow`", "### `verify_vow`")
-        verify = section(text, "### `verify_vow`", "## CLI")
+        verify = section(text, "### `verify_vow`", "### `check_mandate`")
+        check = section(text, "### `check_mandate`", "## CLI")
         assert_names(self, backtick_idents(create) - {"create_vow"}, mcp_server.CREATE_SCHEMA, "AGENTS.md create_vow")
         assert_names(self, backtick_idents(verify) - {"verify_vow"}, mcp_server.VERIFY_SCHEMA, "AGENTS.md verify_vow")
+        assert_names(self, backtick_idents(check) - {"check_mandate"}, mcp_server.CHECK_MANDATE_SCHEMA, "AGENTS.md check_mandate")
 
     def test_llms_txt_arguments_match_schema(self):
         text = read(os.path.join(ROOT, "llms.txt"))
         tools = section(text, "## Tools", "## Rules")
         create = section(tools, "create_vow:", "verify_vow:")
-        verify = tools[tools.index("verify_vow:"):]
+        verify = section(tools, "verify_vow:", "check_mandate:")
+        check = tools[tools.index("check_mandate:"):]
         assert_names(self, backtick_idents(create), mcp_server.CREATE_SCHEMA, "llms.txt create_vow")
         assert_names(self, backtick_idents(verify), mcp_server.VERIFY_SCHEMA, "llms.txt verify_vow")
+        assert_names(self, backtick_idents(check), mcp_server.CHECK_MANDATE_SCHEMA, "llms.txt check_mandate")
 
     def test_agent_card_arguments_match_schema(self):
         card = json.loads(read(os.path.join(ROOT, "agent-card.json")))
-        schemas = {"create_vow": mcp_server.CREATE_SCHEMA, "verify_vow": mcp_server.VERIFY_SCHEMA}
+        schemas = {
+            "create_vow": mcp_server.CREATE_SCHEMA,
+            "verify_vow": mcp_server.VERIFY_SCHEMA,
+            "check_mandate": mcp_server.CHECK_MANDATE_SCHEMA,
+        }
         skills = {s["id"]: s for s in card["skills"]}
         self.assertEqual(set(skills), set(schemas))
         for sid, schema in schemas.items():
@@ -83,19 +91,24 @@ class DocsSyncTests(unittest.TestCase):
     def test_argument_names_come_from_the_schema(self):
         self.assertEqual(
             mcp_server.public_argument_names(mcp_server.CREATE_SCHEMA),
-            ["key_paths", "peer_paths", "payload_path", "payload_sha256", "summary", "purpose", "receipt_path", "out_path", "refs", "spec"],
+            ["key_paths", "peer_paths", "payload_path", "payload_sha256", "summary", "purpose", "receipt_path", "out_path", "refs", "spec", "purchase_mandate", "purchase_result"],
         )
         self.assertEqual(
             mcp_server.public_argument_names(mcp_server.VERIFY_SCHEMA),
             ["receipt_path", "receipt", "head"],
         )
-        for schema in (mcp_server.CREATE_SCHEMA, mcp_server.VERIFY_SCHEMA):
+        self.assertEqual(
+            mcp_server.public_argument_names(mcp_server.CHECK_MANDATE_SCHEMA),
+            ["mandate_path", "mandate", "result_path", "result"],
+        )
+        for schema in (mcp_server.CREATE_SCHEMA, mcp_server.VERIFY_SCHEMA, mcp_server.CHECK_MANDATE_SCHEMA):
             self.assertIs(schema["additionalProperties"], False)
             self.assertEqual(mcp_server.refused_secret_fields(schema), list(mcp_server.REFUSED_SECRET_FIELDS))
         self.assertEqual(list(mcp_server.REFUSED_SECRET_FIELDS), ["privkey", "pq_privkey", "token", "api_key"])
         refused = set(mcp_server.REFUSED_SECRET_FIELDS)
         self.assertTrue(refused.isdisjoint(mcp_server.public_argument_names(mcp_server.CREATE_SCHEMA)))
         self.assertTrue(refused.isdisjoint(mcp_server.public_argument_names(mcp_server.VERIFY_SCHEMA)))
+        self.assertTrue(refused.isdisjoint(mcp_server.public_argument_names(mcp_server.CHECK_MANDATE_SCHEMA)))
 
 if __name__ == "__main__":
     unittest.main()

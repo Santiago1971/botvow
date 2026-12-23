@@ -48,6 +48,8 @@ Arguments:
 - `out_path`: where to write the receipt. Each party should keep a copy.
 - `refs`: optional hash references stored on a botvow/0.3 agreement. Do not pass file contents.
 - `spec`: optional receipt version. botvow/0.3 is hybrid-only; refs and revoke use it.
+- `purchase_mandate`: optional botvow/0.3 purchase mandate stored on the agreement. Amounts are integers. Pass only a salted SHA-256 for the payment instrument, never a card number, PAN, CVV or payment token.
+- `purchase_result`: optional botvow/0.3 purchase result stored on a second chain. Pass the matching hash refs. Existing calls without these fields behave as before.
 
 If both private key files are present, the receipt is sealed in one step and should return `VERIFY OK`. If only one key is present, the result is incomplete until the other party signs.
 
@@ -58,6 +60,14 @@ Verify a receipt with the public keys listed in it.
 Arguments: `receipt_path` or `receipt`, and optional `head` (expected head hash).
 
 Returns `VERIFY OK` and the head hash, or `REJECTED` with reasons. Needs no private keys. A botvow/0.3 result also lists revocations and hash refs.
+
+### `check_mandate`
+
+Read-only purchase-mandate check. Same offline rules as `botvow check-mandate`.
+
+Arguments: `mandate_path` or `mandate`, and optional `result_path` or `result`. A cancelled mandate can be checked from the mandate receipt alone.
+
+Returns `MANDATE OK`, or `REJECTED` with the exact reason. Needs no private keys. Does not sign, write a file, or use the network.
 
 ## CLI equivalent
 
@@ -79,7 +89,7 @@ When the two keys are on different machines, use `--peer their.pub.json`, send t
 
 ## Conformance Kit and the A2A example
 
-`conformance/manifest.json` lists 36 offline vectors: 27 `verify` and 9 `check-mandate`. Run `python3 conformance/run.py`. The vector files are CC BY 4.0. `examples/a2a-mcp-mandate/` co-signs a botvow/0.3 purchase mandate, puts the mandate reference on an A2A task, calls the local MCP tools `create_vow` and `verify_vow`, and runs `botvow check-mandate`. An in-bounds purchase prints `MANDATE OK`. An amount over the mandate prints `REJECTED`.
+`conformance/manifest.json` lists 36 offline vectors: 27 `verify` and 9 `check-mandate`. Run `python3 conformance/run.py`. The vector files are CC BY 4.0. `examples/a2a-mcp-mandate/` co-signs a botvow/0.3 purchase mandate through MCP `create_vow`, puts the mandate reference on an A2A task, calls `verify_vow`, and runs MCP `check_mandate`. An in-bounds purchase prints `MANDATE OK`. An amount over the mandate prints `REJECTED`.
 
 ## Limits
 
