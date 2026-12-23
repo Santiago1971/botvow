@@ -31,3 +31,7 @@ jobs:
         run: python3 tools/scan_private_keys.py
       - name: Run the test suite
         run: sh run_demo.sh
+      - name: Node verifier conformance kit (36 vectors, no Python)
+        run: node conformance/run.mjs
+      - name: Node verifier unit tests
+        run: node --test tests/test_node_verifier.mjs

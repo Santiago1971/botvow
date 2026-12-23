@@ -27,6 +27,10 @@ fi
 echo "--- conformance kit ---"
 "$PY" conformance/run.py
 if command -v node >/dev/null 2>&1; then
+  echo "--- Node verifier conformance kit ---"
+  node conformance/run.mjs
+  echo "--- Node verifier unit tests ---"
+  node --test tests/test_node_verifier.mjs
   echo "--- browser verifier tests (Node) ---"
   # Node's WebCrypto ML-DSA is experimental: hide only that warning when this Node supports the flag.
   if node --disable-warning=ExperimentalWarning -e 0 2>/dev/null; then

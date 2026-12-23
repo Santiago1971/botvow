@@ -73,12 +73,13 @@ Full rules: [SPEC.md](SPEC.md). Policy: [POLICY.md](POLICY.md). Plans: [ROADMAP.
 
 ```bash
 python3 conformance/run.py
+node conformance/run.mjs
 ```
 
-A third-party verifier can load the same receipts and compare each outcome with `expect`. No vector needs a private key or a network call. See [conformance/README.md](conformance/README.md).
+`python3 conformance/run.py` checks the Python reference verifier (and the browser verifier where it applies). `node conformance/run.mjs` checks the independent Node.js / TypeScript verifier in [`js/botvow.mjs`](js/botvow.mjs) against all 36 vectors, with no Python and no `npm install` (Node 20+). A third-party verifier can load the same receipts and compare each outcome with `expect`. No vector needs a private key or a network call. See [conformance/README.md](conformance/README.md) and [js/README.md](js/README.md).
 
 ### Tests in `run_demo.sh`
-Bot 2 Bot log verifies · privacy (no raw messages) · selective disclosure · edit · edit + rehash · delete · reorder · outsider key · drop seal · single signature · edit genesis · **open door: Bot + agent of another AI verifies** · **agent adds its own rules/exceptions (even co-signed): rejected** · **agent invents its own entry type/field: rejected** — plus unit tests in `tests/`, the offline [Conformance Kit](conformance/) (36 vectors: 27 `verify` and 9 `check-mandate`; `python3 conformance/run.py`), the two-agent delivery example in [`examples/two-agents/`](examples/two-agents/), the agent-purchase example in [`examples/agent-purchase/`](examples/agent-purchase/), the purchase-mandate example in [`examples/agent-purchase-mandate/`](examples/agent-purchase-mandate/), the A2A + MCP + `check_mandate` example in [`examples/a2a-mcp-mandate/`](examples/a2a-mcp-mandate/), and framework wiring for `create_vow` and `verify_vow` in [`examples/frameworks/`](examples/frameworks/).
+Bot 2 Bot log verifies · privacy (no raw messages) · selective disclosure · edit · edit + rehash · delete · reorder · outsider key · drop seal · single signature · edit genesis · **open door: Bot + agent of another AI verifies** · **agent adds its own rules/exceptions (even co-signed): rejected** · **agent invents its own entry type/field: rejected** — plus unit tests in `tests/`, the offline [Conformance Kit](conformance/) (36 vectors: 27 `verify` and 9 `check-mandate`; `python3 conformance/run.py` and `node conformance/run.mjs`), the two-agent delivery example in [`examples/two-agents/`](examples/two-agents/), the agent-purchase example in [`examples/agent-purchase/`](examples/agent-purchase/), the purchase-mandate example in [`examples/agent-purchase-mandate/`](examples/agent-purchase-mandate/), the A2A + MCP + `check_mandate` example in [`examples/a2a-mcp-mandate/`](examples/a2a-mcp-mandate/), and framework wiring for `create_vow` and `verify_vow` in [`examples/frameworks/`](examples/frameworks/).
 
 ## Samples
 All parties and keys are **fictional**. Demo keys come from fixed public seeds so the output is reproducible — **never use them for anything real**.
@@ -137,7 +138,7 @@ The limits in that table are the same ones in [SPEC.md](SPEC.md) sections 9–12
 ## Licence
 Copyright (c) 2026 Helder Manuel Viana and BotVow contributors.
 
-Code (tools/, tests/, modules/, conformance/run.py, conformance/generate.py, run_demo.sh, Dockerfile): [Apache License 2.0](LICENSE). Specification, docs, schema, examples and conformance vectors (README.md, SPEC.md, POLICY.md, AGENTS.md, llms.txt, NO-PATENT.md, docs/, schema/, examples/, conformance/README.md, conformance/manifest.json, conformance/vectors/, assets/, agent-card.json, server.json, glama.json): [CC BY 4.0](LICENSE-docs). Attribution: "BotVow (https://github.com/Santiago1971/botvow)". See also [NOTICE](NOTICE) and [NO-PATENT.md](NO-PATENT.md).
+Code (tools/, tests/, modules/, js/, conformance/run.py, conformance/run.mjs, conformance/generate.py, run_demo.sh, Dockerfile): [Apache License 2.0](LICENSE). Specification, docs, schema, examples and conformance vectors (README.md, SPEC.md, POLICY.md, AGENTS.md, llms.txt, NO-PATENT.md, docs/, schema/, examples/, conformance/README.md, conformance/manifest.json, conformance/vectors/, assets/, agent-card.json, server.json, glama.json): [CC BY 4.0](LICENSE-docs). Attribution: "BotVow (https://github.com/Santiago1971/botvow)". See also [NOTICE](NOTICE) and [NO-PATENT.md](NO-PATENT.md).
 
 ---
 
