@@ -1,0 +1,431 @@
+{
+  "kit": "botvow-conformance/1",
+  "copyright": "Copyright (c) 2026 Helder Manuel Viana and BotVow contributors",
+  "licence": "CC BY 4.0",
+  "note": "Fictional parties. DEMO KEYS ONLY. Never use these receipts or the published demo seeds for a real vow. No private key is stored in this directory.",
+  "specs": [
+    "botvow/0.1",
+    "botvow/0.2",
+    "botvow/0.3"
+  ],
+  "vectors": [
+    {
+      "id": "v01-valid-sealed",
+      "file": "vectors/v01-valid-sealed.json",
+      "spec": "botvow/0.1",
+      "category": "verify",
+      "expect": "pass",
+      "reason": "ok",
+      "description": "Valid sealed botvow/0.1 receipt co-signed by both fictional parties."
+    },
+    {
+      "id": "v01-forbidden-own-rules",
+      "file": "vectors/v01-forbidden-own-rules.json",
+      "spec": "botvow/0.1",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "forbidden_content",
+      "description": "Forbidden content keys own_rules and exceptions are rejected even when both parties re-sign.",
+      "python_contains": "own rules or exceptions are not allowed"
+    },
+    {
+      "id": "v01-missing-cosignature",
+      "file": "vectors/v01-missing-cosignature.json",
+      "spec": "botvow/0.1",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "missing_cosignature",
+      "description": "Seal signed by only one party is rejected.",
+      "python_contains": "needs signatures of ALL parties"
+    },
+    {
+      "id": "v01-invalid-signature",
+      "file": "vectors/v01-invalid-signature.json",
+      "spec": "botvow/0.1",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "invalid_signature",
+      "description": "Agreement with a flipped Ed25519 signature is rejected.",
+      "python_contains": "INVALID signature"
+    },
+    {
+      "id": "v01-backdated-ts-chain-order",
+      "file": "vectors/v01-backdated-ts-chain-order.json",
+      "spec": "botvow/0.1",
+      "category": "verify",
+      "expect": "pass",
+      "reason": "ok",
+      "description": "Backdated ts values still verify: chain order is seq and prev_hash, not ts (SPEC.md sections 1 and 4).",
+      "section": "backdated-entry"
+    },
+    {
+      "id": "v01-tampered-prev-hash",
+      "file": "vectors/v01-tampered-prev-hash.json",
+      "spec": "botvow/0.1",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "prev_hash",
+      "description": "Tampered prev_hash breaks the chain and is rejected.",
+      "python_contains": "prev_hash does not match",
+      "section": "backdated-entry"
+    },
+    {
+      "id": "v01-tampered-content",
+      "file": "vectors/v01-tampered-content.json",
+      "spec": "botvow/0.1",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "tampered_content",
+      "description": "Tampered agreement content without a matching entry_hash is rejected.",
+      "python_contains": "entry_hash does not match",
+      "section": "backdated-entry"
+    },
+    {
+      "id": "v02-valid-sealed",
+      "file": "vectors/v02-valid-sealed.json",
+      "spec": "botvow/0.2",
+      "category": "verify",
+      "expect": "pass",
+      "reason": "ok",
+      "description": "Valid sealed botvow/0.2 hybrid receipt co-signed by both fictional parties."
+    },
+    {
+      "id": "v02-forbidden-rules",
+      "file": "vectors/v02-forbidden-rules.json",
+      "spec": "botvow/0.2",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "forbidden_content",
+      "description": "Forbidden content key rules is rejected on a hybrid receipt even when both parties re-sign.",
+      "python_contains": "own rules or exceptions are not allowed"
+    },
+    {
+      "id": "v02-missing-cosignature",
+      "file": "vectors/v02-missing-cosignature.json",
+      "spec": "botvow/0.2",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "missing_cosignature",
+      "description": "Hybrid seal missing the second party's signatures is rejected.",
+      "python_contains": "needs signatures of ALL parties"
+    },
+    {
+      "id": "v02-spec-downgraded",
+      "file": "vectors/v02-spec-downgraded.json",
+      "spec": "botvow/0.2",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "downgrade",
+      "description": "A botvow/0.2 receipt relabelled botvow/0.1 is rejected as a downgrade.",
+      "python_contains": "downgrade",
+      "section": "backdated-entry"
+    },
+    {
+      "id": "v02-mixed-spec",
+      "file": "vectors/v02-mixed-spec.json",
+      "spec": "botvow/0.2",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "mixed_spec",
+      "description": "A botvow/0.2 chain with one entry labelled botvow/0.1 is rejected.",
+      "python_contains": "mixed or downgraded",
+      "section": "backdated-entry"
+    },
+    {
+      "id": "v02-tampered-content",
+      "file": "vectors/v02-tampered-content.json",
+      "spec": "botvow/0.2",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "tampered_content",
+      "description": "Tampered hybrid agreement content is rejected.",
+      "python_contains": "entry_hash does not match",
+      "section": "backdated-entry"
+    },
+    {
+      "id": "v03-valid-sealed-refs",
+      "file": "vectors/v03-valid-sealed-refs.json",
+      "spec": "botvow/0.3",
+      "category": "verify",
+      "expect": "pass",
+      "reason": "ok",
+      "description": "Valid sealed botvow/0.3 receipt with content.refs on the agreement."
+    },
+    {
+      "id": "v03-revoke-after-seal",
+      "file": "vectors/v03-revoke-after-seal.json",
+      "spec": "botvow/0.3",
+      "category": "verify",
+      "expect": "pass",
+      "reason": "revocation",
+      "description": "Valid revoke after seal, signed by the revoked key: verify passes and reports the revocation.",
+      "expect_revocation": true,
+      "section": "revoke-after-seal"
+    },
+    {
+      "id": "v03-revoked-key-later-entry",
+      "file": "vectors/v03-revoked-key-later-entry.json",
+      "spec": "botvow/0.3",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "revoked_key",
+      "description": "A later entry signed by the revoked key after revoke is rejected.",
+      "python_contains": "signed by revoked key",
+      "section": "revoke-after-seal"
+    },
+    {
+      "id": "v03-revoke-signed-by-other-party",
+      "file": "vectors/v03-revoke-signed-by-other-party.json",
+      "spec": "botvow/0.3",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "revoke_wrong_signer",
+      "description": "A revoke that names the other party's key, signed by the remaining party, is rejected.",
+      "python_contains": "author must be the revoked key",
+      "section": "revoke-after-seal"
+    },
+    {
+      "id": "v03-non-revoke-after-seal",
+      "file": "vectors/v03-non-revoke-after-seal.json",
+      "spec": "botvow/0.3",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "entry_after_seal",
+      "description": "A non-revoke entry after the seal is rejected.",
+      "python_contains": "only a revoke entry may follow a seal",
+      "section": "revoke-after-seal"
+    },
+    {
+      "id": "v03-backdated-entry-after-revoke",
+      "file": "vectors/v03-backdated-entry-after-revoke.json",
+      "spec": "botvow/0.3",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "revoked_key",
+      "description": "An entry after revoke with an earlier ts, signed by the revoked key, is rejected: chain position wins.",
+      "python_contains": "signed by revoked key",
+      "section": "backdated-entry"
+    },
+    {
+      "id": "v03-later-ts-before-revoke",
+      "file": "vectors/v03-later-ts-before-revoke.json",
+      "spec": "botvow/0.3",
+      "category": "verify",
+      "expect": "pass",
+      "reason": "revocation",
+      "description": "An entry before revoke still counts when its ts is later than the revoke ts (SPEC.md section 12.2).",
+      "expect_revocation": true,
+      "section": "backdated-entry"
+    },
+    {
+      "id": "v03-tampered-prev-hash",
+      "file": "vectors/v03-tampered-prev-hash.json",
+      "spec": "botvow/0.3",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "prev_hash",
+      "description": "Tampered prev_hash on a botvow/0.3 agreement is rejected.",
+      "python_contains": "prev_hash does not match",
+      "section": "backdated-entry"
+    },
+    {
+      "id": "v03-tampered-content",
+      "file": "vectors/v03-tampered-content.json",
+      "spec": "botvow/0.3",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "tampered_content",
+      "description": "Tampered botvow/0.3 agreement content is rejected.",
+      "python_contains": "entry_hash does not match",
+      "section": "backdated-entry"
+    },
+    {
+      "id": "v03-mixed-spec",
+      "file": "vectors/v03-mixed-spec.json",
+      "spec": "botvow/0.3",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "mixed_spec",
+      "description": "A botvow/0.3 chain with one entry labelled botvow/0.2 is rejected.",
+      "python_contains": "mixed or downgraded",
+      "section": "backdated-entry"
+    },
+    {
+      "id": "v03-spec-downgraded",
+      "file": "vectors/v03-spec-downgraded.json",
+      "spec": "botvow/0.3",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "downgrade",
+      "description": "A botvow/0.3 receipt relabelled botvow/0.2 is rejected.",
+      "python_contains": "INVALID",
+      "section": "backdated-entry"
+    },
+    {
+      "id": "v03-truncated-copy-head-mismatch",
+      "file": "vectors/v03-truncated-copy.json",
+      "spec": "botvow/0.3",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "head_mismatch",
+      "description": "A copy that stops at the seal verifies alone; verify --head with the revoke log head reports a mismatch.",
+      "head": "20db5f05871771763f161bc2dbdc4729bd6477a9b13cb76f2ceb76092dc6be0e",
+      "python_contains": "head hash differs from the published head",
+      "node": "skip",
+      "section": "backdated-entry"
+    },
+    {
+      "id": "v03-forbidden-policy-override",
+      "file": "vectors/v03-forbidden-policy-override.json",
+      "spec": "botvow/0.3",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "forbidden_content",
+      "description": "Forbidden content key policy_override is rejected even when both parties re-sign.",
+      "python_contains": "own rules or exceptions are not allowed"
+    },
+    {
+      "id": "v03-invalid-hybrid-signature",
+      "file": "vectors/v03-invalid-hybrid-signature.json",
+      "spec": "botvow/0.3",
+      "category": "verify",
+      "expect": "fail",
+      "reason": "invalid_signature",
+      "description": "Agreement missing the ML-DSA-87 half of the hybrid signature is rejected.",
+      "python_contains": "only half of the hybrid signature"
+    },
+    {
+      "id": "mandate-valid",
+      "file": "vectors/mandate-valid.json",
+      "spec": "botvow/0.3",
+      "category": "check-mandate",
+      "expect": "pass",
+      "reason": "ok",
+      "description": "Valid mandate and purchase result: check-mandate prints MANDATE OK.",
+      "files": [
+        "vectors/mandate-valid.json",
+        "vectors/mandate-result-valid.json"
+      ],
+      "node": "skip"
+    },
+    {
+      "id": "mandate-over-limit",
+      "file": "vectors/mandate-over-limit.json",
+      "spec": "botvow/0.3",
+      "category": "check-mandate",
+      "expect": "fail",
+      "reason": "over_limit",
+      "description": "Purchase amount 6000 is over max_amount_minor 5000.",
+      "files": [
+        "vectors/mandate-over-limit.json",
+        "vectors/mandate-result-over-limit.json"
+      ],
+      "python_contains": "amount_minor 6000 is greater than max_amount_minor 5000",
+      "node": "skip"
+    },
+    {
+      "id": "mandate-wrong-currency",
+      "file": "vectors/mandate-wrong-currency.json",
+      "spec": "botvow/0.3",
+      "category": "check-mandate",
+      "expect": "fail",
+      "reason": "wrong_currency",
+      "description": "Purchase currency USD does not match mandate currency EUR.",
+      "files": [
+        "vectors/mandate-wrong-currency.json",
+        "vectors/mandate-result-wrong-currency.json"
+      ],
+      "python_contains": "currency 'USD' does not match mandate currency 'EUR'",
+      "node": "skip"
+    },
+    {
+      "id": "mandate-disallowed-merchant",
+      "file": "vectors/mandate-disallowed-merchant.json",
+      "spec": "botvow/0.3",
+      "category": "check-mandate",
+      "expect": "fail",
+      "reason": "disallowed_merchant",
+      "description": "Merchant other.example is not in merchant_allowlist.",
+      "files": [
+        "vectors/mandate-disallowed-merchant.json",
+        "vectors/mandate-result-disallowed-merchant.json"
+      ],
+      "python_contains": "merchant 'other.example' is not in merchant_allowlist",
+      "node": "skip"
+    },
+    {
+      "id": "mandate-disallowed-mcc",
+      "file": "vectors/mandate-disallowed-mcc.json",
+      "spec": "botvow/0.3",
+      "category": "check-mandate",
+      "expect": "fail",
+      "reason": "disallowed_mcc",
+      "description": "MCC 5411 is not in mcc_allowlist.",
+      "files": [
+        "vectors/mandate-disallowed-mcc.json",
+        "vectors/mandate-result-disallowed-mcc.json"
+      ],
+      "python_contains": "mcc '5411' is not in mcc_allowlist",
+      "node": "skip"
+    },
+    {
+      "id": "mandate-wildcard-allowlist",
+      "file": "vectors/mandate-wildcard-allowlist.json",
+      "spec": "botvow/0.3",
+      "category": "check-mandate",
+      "expect": "fail",
+      "reason": "wildcard_allowlist",
+      "description": "A merchant_allowlist wildcard is rejected.",
+      "files": [
+        "vectors/mandate-wildcard-allowlist.json",
+        "vectors/mandate-result-wildcard-allowlist.json"
+      ],
+      "python_contains": "merchant_allowlist must not contain a wildcard",
+      "node": "skip"
+    },
+    {
+      "id": "mandate-outside-window",
+      "file": "vectors/mandate-outside-window.json",
+      "spec": "botvow/0.3",
+      "category": "check-mandate",
+      "expect": "fail",
+      "reason": "outside_window",
+      "description": "purchased_at after expires is outside the mandate time window.",
+      "files": [
+        "vectors/mandate-outside-window.json",
+        "vectors/mandate-result-outside-window.json"
+      ],
+      "python_contains": "is after expires 2026-12-31T23:59:59Z",
+      "node": "skip"
+    },
+    {
+      "id": "mandate-cancelled",
+      "file": "vectors/mandate-cancelled.json",
+      "spec": "botvow/0.3",
+      "category": "check-mandate",
+      "expect": "fail",
+      "reason": "cancelled",
+      "description": "Cancelled mandate (termination then seal) is rejected by check-mandate.",
+      "files": [
+        "vectors/mandate-cancelled.json"
+      ],
+      "python_contains": "is cancelled",
+      "node": "skip"
+    },
+    {
+      "id": "mandate-float-amount",
+      "file": "vectors/mandate-float-amount.json",
+      "spec": "botvow/0.3",
+      "category": "check-mandate",
+      "expect": "fail",
+      "reason": "float_amount",
+      "description": "A floating-point amount_minor is rejected.",
+      "files": [
+        "vectors/mandate-float-amount.json",
+        "vectors/mandate-result-float-amount.json"
+      ],
+      "python_contains": "floats are rejected",
+      "node": "skip"
+    }
+  ]
+}

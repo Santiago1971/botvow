@@ -46,7 +46,7 @@ When the two keys are on different machines, each party keeps only their own key
 ## Quick start (built-in samples)
 
 ```bash
-./run_demo.sh                     # build samples, verify, tamper tests, same-rules tests, unit tests, schema
+./run_demo.sh                     # build samples, verify, tamper tests, same-rules tests, unit tests, conformance kit, schema
 python3 tools/botvow.py verify examples/bot2bot-log.json                   # VERIFY OK, exit 0
 python3 tools/botvow.py verify examples/open-door-log.json                 # VERIFY OK (Bot + agent of another AI)
 python3 tools/botvow.py verify examples/bot2bot-log-tampered.json          # REJECTED, exit 1
@@ -66,10 +66,10 @@ python3 tools/botvow.py verify LOG.json --head <hex>                       # als
 | Same rules | `own_rules`, `exceptions`, `rules_override`… are rejected, unknown types and extra fields too |
 | Privacy | Raw messages are never stored, only their SHA-256; summaries only with both parties' consent |
 
-Full rules: [SPEC.md](SPEC.md). Policy: [POLICY.md](POLICY.md). Plans: [ROADMAP.md](ROADMAP.md). Overview: [docs/overview.md](docs/overview.md).
+Full rules: [SPEC.md](SPEC.md). Policy: [POLICY.md](POLICY.md). Plans: [ROADMAP.md](ROADMAP.md). Overview: [docs/overview.md](docs/overview.md). Offline vectors for another verifier: [conformance/](conformance/).
 
 ### Tests in `run_demo.sh`
-Bot 2 Bot log verifies · privacy (no raw messages) · selective disclosure · edit · edit + rehash · delete · reorder · outsider key · drop seal · single signature · edit genesis · **open door: Bot + agent of another AI verifies** · **agent adds its own rules/exceptions (even co-signed): rejected** · **agent invents its own entry type/field: rejected** — plus unit tests in `tests/`, the two-agent delivery example in [`examples/two-agents/`](examples/two-agents/), the agent-purchase example in [`examples/agent-purchase/`](examples/agent-purchase/), the purchase-mandate example in [`examples/agent-purchase-mandate/`](examples/agent-purchase-mandate/), and framework wiring for `create_vow` and `verify_vow` in [`examples/frameworks/`](examples/frameworks/).
+Bot 2 Bot log verifies · privacy (no raw messages) · selective disclosure · edit · edit + rehash · delete · reorder · outsider key · drop seal · single signature · edit genesis · **open door: Bot + agent of another AI verifies** · **agent adds its own rules/exceptions (even co-signed): rejected** · **agent invents its own entry type/field: rejected** — plus unit tests in `tests/`, the offline [Conformance Kit](conformance/) (`conformance/run.py`: botvow/0.1–0.3, revoke-after-seal, backdated-entry, check-mandate), the two-agent delivery example in [`examples/two-agents/`](examples/two-agents/), the agent-purchase example in [`examples/agent-purchase/`](examples/agent-purchase/), the purchase-mandate example in [`examples/agent-purchase-mandate/`](examples/agent-purchase-mandate/), and framework wiring for `create_vow` and `verify_vow` in [`examples/frameworks/`](examples/frameworks/).
 
 ## Samples
 All parties and keys are **fictional**. Demo keys come from fixed public seeds so the output is reproducible — **never use them for anything real**.
@@ -128,7 +128,7 @@ The limits in that table are the same ones in [SPEC.md](SPEC.md) sections 9–12
 ## Licence
 Copyright (c) 2026 Helder Manuel Viana and BotVow contributors.
 
-Code (tools/, tests/, modules/, run_demo.sh, Dockerfile): [Apache License 2.0](LICENSE). Specification, docs, schema and examples (README.md, SPEC.md, POLICY.md, AGENTS.md, llms.txt, NO-PATENT.md, docs/, schema/, examples/, assets/, agent-card.json, server.json, glama.json): [CC BY 4.0](LICENSE-docs). Attribution: "BotVow (https://github.com/Santiago1971/botvow)". See also [NOTICE](NOTICE) and [NO-PATENT.md](NO-PATENT.md).
+Code (tools/, tests/, modules/, conformance/run.py, conformance/generate.py, run_demo.sh, Dockerfile): [Apache License 2.0](LICENSE). Specification, docs, schema, examples and conformance vectors (README.md, SPEC.md, POLICY.md, AGENTS.md, llms.txt, NO-PATENT.md, docs/, schema/, examples/, conformance/README.md, conformance/manifest.json, conformance/vectors/, assets/, agent-card.json, server.json, glama.json): [CC BY 4.0](LICENSE-docs). Attribution: "BotVow (https://github.com/Santiago1971/botvow)". See also [NOTICE](NOTICE) and [NO-PATENT.md](NO-PATENT.md).
 
 ---
 

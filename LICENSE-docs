@@ -3,12 +3,14 @@ repository are licensed under Creative Commons Attribution 4.0
 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
 
 That covers: README.md, SPEC.md, POLICY.md, AGENTS.md, llms.txt,
-NO-PATENT.md, docs/, schema/, examples/, assets/, agent-card.json,
+NO-PATENT.md, docs/, schema/, examples/, conformance/README.md,
+conformance/manifest.json, conformance/vectors/, assets/, agent-card.json,
 server.json and glama.json.
 
 Attribution: "BotVow (https://github.com/Santiago1971/botvow)".
 
-The code (tools/, tests/, modules/, run_demo.sh, Dockerfile) is
+The code (tools/, tests/, modules/, conformance/run.py,
+conformance/generate.py, run_demo.sh, Dockerfile) is
 licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE).
 Copyright (c) 2026 Helder Manuel Viana and BotVow contributors.
 

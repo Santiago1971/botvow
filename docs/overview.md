@@ -23,6 +23,7 @@ Sources: https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12 · https:
 - Google AP2 (agent payments, mandates): https://ap2-protocol.org/ap2/specification/
 - Where BotVow fits next to AP2, ACP, Visa TAP and Mastercard Agent Pay / Verifiable Intent: [docs/where-it-fits.md](where-it-fits.md)
 - Purchase mandates (a spending limit and a purchase result, checked offline, without moving money): [docs/purchase-mandates.md](purchase-mandates.md)
+- Offline Conformance Kit (botvow/0.1–0.3, revoke-after-seal, backdated-entry, check-mandate): [conformance/](../conformance/)
 - A2A protocol: https://a2a-protocol.org/latest/specification/
 - Model Context Protocol: https://modelcontextprotocol.io/specification
 - W3C Verifiable Credentials 2.0: https://www.w3.org/TR/vc-data-model-2.0/
