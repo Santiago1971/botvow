@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.3] - 2026-12-23
+
+Package and MCP server release. The botvow/0.3 receipt format is unchanged. There are no format or breaking API changes.
+
+- **Conformance Kit:** offline 36-vector kit in `conformance/manifest.json` (27 `verify` + 9 `check-mandate`). Vectors are CC BY 4.0. Run `python3 conformance/run.py` (PR #18).
+- **A2A + MCP example:** executable end-to-end `examples/a2a-mcp-mandate/` co-signs a botvow/0.3 purchase mandate, puts the mandate reference on an A2A task, calls local MCP `create_vow` and `verify_vow`, and runs `check-mandate`. An in-bounds purchase prints `MANDATE OK`; an amount over the mandate prints `REJECTED` (PR #19).
+- **MCP `check_mandate`:** local stdio MCP server adds read-only `check_mandate`. `create_vow` accepts optional backwards-compatible `purchase_mandate` and `purchase_result` fields on botvow/0.3 agreements. Existing calls without those fields behave as before (PR #20).
+- **Node.js / TypeScript verifier:** independent offline verifier in `js/botvow.mjs` with types in `js/botvow.d.ts`. `conformance/run.mjs` passes all 36/36 Conformance Kit vectors with zero `npm install`. Wired into GitHub Actions CI (PR #21).
+- **MCP Registry:** server description shortened to fit the official 100-character limit (PR #16).
+
 ## 0.3.2 — 2026-12-17
 
 Package and MCP server release. The botvow/0.3 receipt format is unchanged. There are no format or breaking API changes. 0.3.1 skipped to avoid confusion with an earlier directory listing.
