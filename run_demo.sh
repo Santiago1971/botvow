@@ -35,6 +35,8 @@ if command -v node >/dev/null 2>&1; then
   node conformance/run-browser.mjs
   echo "--- /verify page static check ---"
   node tests/check_verify_page.mjs
+  echo "--- GitHub Action CLI tests ---"
+  node tests/test_github_action.mjs
   echo "--- browser verifier tests (Node) ---"
   # Node's WebCrypto ML-DSA is experimental: hide only that warning when this Node supports the flag.
   if node --disable-warning=ExperimentalWarning -e 0 2>/dev/null; then

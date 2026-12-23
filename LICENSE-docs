@@ -9,7 +9,7 @@ server.json and glama.json.
 
 Attribution: "BotVow (https://github.com/Santiago1971/botvow)".
 
-The code (tools/, tests/, modules/, js/, conformance/run.py,
+The code (tools/, tests/, modules/, js/, action/, action.yml, conformance/run.py,
 conformance/run.mjs, conformance/run-browser.mjs, conformance/generate.py, run_demo.sh, Dockerfile) is
 licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE).
 Copyright (c) 2026 Helder Manuel Viana and BotVow contributors.

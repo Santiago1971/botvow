@@ -41,3 +41,14 @@ jobs:
         run: node conformance/run-browser.mjs
       - name: Static check of the /verify page
         run: node tests/check_verify_page.mjs
+      - name: GitHub Action CLI tests
+        run: node tests/test_github_action.mjs
+      - name: GitHub Action self-test (valid receipt)
+        uses: ./
+        with:
+          files: docs/verify/examples/valid-chain.json
+      - name: GitHub Action self-test (valid mandate pair)
+        uses: ./
+        with:
+          mandate: docs/verify/examples/mandate-valid.json
+          result: docs/verify/examples/mandate-result-valid.json
