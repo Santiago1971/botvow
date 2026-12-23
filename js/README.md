@@ -38,12 +38,15 @@ const checked = checkMandate(mandateReceipt, resultReceipt);
 
 SHA-256 and Ed25519 use Node's built-in `node:crypto`. ML-DSA-87 uses the vendored copy of `@noble/post-quantum` 0.7.1 in `docs/js/vendor/` (no CDN). That library has not been independently audited.
 
+The browser verifier is [`js/botvow-browser.mjs`](botvow-browser.mjs). It shares canonical JSON, chain-rule helpers and `checkMandate` with the Node verifier through [`js/botvow-shared.mjs`](botvow-shared.mjs). SHA-256 and Ed25519 use the Web Crypto API (`globalThis.crypto.subtle`). `verifyReceipt` and `checkMandate` are async. GitHub Pages serves a copy at `/js/botvow-browser.mjs` for [https://botvow.org/verify](https://botvow.org/verify).
+
 ## Conformance Kit
 
 ```bash
 node conformance/run.mjs
+node conformance/run-browser.mjs
 ```
 
-The runner loads `conformance/manifest.json` and checks all 36 vectors (27 `verify` and 9 `check-mandate`) in Node only. Exit 0 only when every expected accept or reject matches. See [conformance/README.md](../conformance/README.md).
+`run.mjs` loads `conformance/manifest.json` and checks all 36 vectors (27 `verify` and 9 `check-mandate`) with the Node verifier. `run-browser.mjs` checks the same 36 vectors with the Web Crypto browser verifier. Exit 0 only when every expected accept or reject matches. See [conformance/README.md](../conformance/README.md).
 
 A receipt is technical evidence, with no guaranteed legal value. Demo keys in `examples/` and `conformance/` are fictional.
