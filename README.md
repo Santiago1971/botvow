@@ -68,17 +68,26 @@ python3 tools/botvow.py verify LOG.json --head <hex>                       # als
 
 Full rules: [SPEC.md](SPEC.md). Policy: [POLICY.md](POLICY.md). Plans: [ROADMAP.md](ROADMAP.md). Overview: [docs/overview.md](docs/overview.md). Offline vectors for another verifier: [conformance/](conformance/).
 
+### Offline Conformance Kit
+[`conformance/manifest.json`](conformance/manifest.json) lists 36 vectors: 27 `verify` and 9 `check-mandate`. They cover botvow/0.1, botvow/0.2, botvow/0.3, revoke-after-seal, backdated entries, and the purchase-mandate profile. The vector files are CC BY 4.0. From a clone, with `cryptography>=48`:
+
+```bash
+python3 conformance/run.py
+```
+
+A third-party verifier can load the same receipts and compare each outcome with `expect`. No vector needs a private key or a network call. See [conformance/README.md](conformance/README.md).
+
 ### Tests in `run_demo.sh`
-Bot 2 Bot log verifies · privacy (no raw messages) · selective disclosure · edit · edit + rehash · delete · reorder · outsider key · drop seal · single signature · edit genesis · **open door: Bot + agent of another AI verifies** · **agent adds its own rules/exceptions (even co-signed): rejected** · **agent invents its own entry type/field: rejected** — plus unit tests in `tests/`, the offline [Conformance Kit](conformance/) (`conformance/run.py`: botvow/0.1–0.3, revoke-after-seal, backdated-entry, check-mandate), the two-agent delivery example in [`examples/two-agents/`](examples/two-agents/), the agent-purchase example in [`examples/agent-purchase/`](examples/agent-purchase/), the purchase-mandate example in [`examples/agent-purchase-mandate/`](examples/agent-purchase-mandate/), and framework wiring for `create_vow` and `verify_vow` in [`examples/frameworks/`](examples/frameworks/).
+Bot 2 Bot log verifies · privacy (no raw messages) · selective disclosure · edit · edit + rehash · delete · reorder · outsider key · drop seal · single signature · edit genesis · **open door: Bot + agent of another AI verifies** · **agent adds its own rules/exceptions (even co-signed): rejected** · **agent invents its own entry type/field: rejected** — plus unit tests in `tests/`, the offline [Conformance Kit](conformance/) (36 vectors: 27 `verify` and 9 `check-mandate`; `python3 conformance/run.py`), the two-agent delivery example in [`examples/two-agents/`](examples/two-agents/), the agent-purchase example in [`examples/agent-purchase/`](examples/agent-purchase/), the purchase-mandate example in [`examples/agent-purchase-mandate/`](examples/agent-purchase-mandate/), the A2A + MCP + `check-mandate` example in [`examples/a2a-mcp-mandate/`](examples/a2a-mcp-mandate/), and framework wiring for `create_vow` and `verify_vow` in [`examples/frameworks/`](examples/frameworks/).
 
 ## Samples
 All parties and keys are **fictional**. Demo keys come from fixed public seeds so the output is reproducible — **never use them for anything real**.
 
 ### Purchase mandates
-A human owner and a buyer agent can co-sign a spending limit, and later a purchase result, as botvow/0.3 receipts. `botvow check-mandate` verifies the receipt and then checks the result against that limit. It does not move money. The limits and the offline commands are in [docs/purchase-mandates.md](docs/purchase-mandates.md). The fictional mug purchase is in [`examples/agent-purchase-mandate/`](examples/agent-purchase-mandate/).
+A human owner and a buyer agent can co-sign a spending limit, and later a purchase result, as botvow/0.3 receipts. `botvow check-mandate` verifies the receipt and then checks the result against that limit. It does not move money. The limits and the offline commands are in [docs/purchase-mandates.md](docs/purchase-mandates.md). The fictional mug purchase is in [`examples/agent-purchase-mandate/`](examples/agent-purchase-mandate/). [`examples/a2a-mcp-mandate/`](examples/a2a-mcp-mandate/) runs the same check after an A2A task and a local MCP `create_vow` / `verify_vow` delivery.
 
 ## Works with A2A, MCP and HTTPS
-A BotVow chain is just JSON, so it can travel as A2A task metadata, be produced and checked by an MCP tool, or be posted over plain HTTPS. Parties can link their key to an A2A Agent Card.
+A BotVow chain is just JSON, so it can travel as A2A task metadata, be produced and checked by an MCP tool, or be posted over plain HTTPS. Parties can link their key to an A2A Agent Card. The offline example in [`examples/a2a-mcp-mandate/`](examples/a2a-mcp-mandate/) puts a purchase-mandate reference on an A2A task, calls the local MCP server, and runs `check-mandate`.
 
 A local MCP server (`botvow-mcp`, or `python3 tools/mcp_server.py`) exposes `create_vow` and `verify_vow` over stdio. It does not keep receipts for you: you keep the JSON, and you can verify it later without the server. The Agent Card is at [agent-card.json](agent-card.json) and at https://botvow.org/.well-known/agent-card.json. Short examples that attach that server to the OpenAI Agents SDK, CrewAI, LangChain, AutoGen and the official MCP Python SDK are in [`examples/frameworks/`](examples/frameworks/). Client configs that start it with `uvx botvow mcp` are on the [developer page](https://botvow.org/dev/).
 

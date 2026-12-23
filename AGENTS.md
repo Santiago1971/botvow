@@ -77,6 +77,10 @@ python3 tools/botvow.py check-ref receipt.json mandate.json
 
 When the two keys are on different machines, use `--peer their.pub.json`, send the receipt to the other party, and have them run `sign` (or `create_vow` with their `key_paths` and `receipt_path`). See `examples/two-agents/run.sh`.
 
+## Conformance Kit and the A2A example
+
+`conformance/manifest.json` lists 36 offline vectors: 27 `verify` and 9 `check-mandate`. Run `python3 conformance/run.py`. The vector files are CC BY 4.0. `examples/a2a-mcp-mandate/` co-signs a botvow/0.3 purchase mandate, puts the mandate reference on an A2A task, calls the local MCP tools `create_vow` and `verify_vow`, and runs `botvow check-mandate`. An in-bounds purchase prints `MANDATE OK`. An amount over the mandate prints `REJECTED`.
+
 ## Limits
 
 - Spec `botvow/0.1`, hybrid `botvow/0.2`, and hybrid `botvow/0.3` (Ed25519 and ML-DSA-87, both required; 0.3 adds revoke and hash refs, SPEC.md section 12). Same rules for every party; own rules and exceptions are rejected even if everyone signed.
