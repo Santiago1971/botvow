@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **JSON Schemas:** official Draft 2020-12 schemas for a botvow/0.3 receipt chain and for standalone `purchase_mandate` / `purchase_result` objects, published in `schemas/` and at https://botvow.org/schemas/. The package version stays 0.3.3. The receipt format is unchanged.
+- **GitHub Action:** reusable composite action (`action.yml` + `action/verify.mjs`) verifies receipt chains and purchase-mandate pairs with the offline Node.js verifier. No `npm install`, no Python, no network. The package version stays 0.3.3.
 
 ## [0.3.3] - 2026-12-23
 

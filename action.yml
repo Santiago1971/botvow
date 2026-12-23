@@ -1,0 +1,64 @@
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Reusable GitHub Action: verify BotVow receipt chains and purchase-mandate
+# pairs with the offline Node.js verifier in js/botvow.mjs.
+# Needs Node 20+ on the runner. No npm install, no Python, no network.
+
+name: BotVow Verify
+description: Verify BotVow receipt chains and purchase_mandate + purchase_result pairs offline with the Node.js verifier. No npm install, no Python, no network.
+author: BotVow contributors
+
+branding:
+  icon: check-circle
+  color: orange
+
+inputs:
+  files:
+    description: >
+      Newline- or comma-separated paths (or simple glob patterns such as
+      receipts/*.json or receipts/**/*.json) of BotVow JSON receipt chains
+      to verify with verifyReceipt.
+    required: false
+    default: ""
+  mandate:
+    description: >
+      Optional path to a purchase_mandate receipt chain JSON file.
+      Used with result to run checkMandate.
+    required: false
+    default: ""
+  result:
+    description: >
+      Optional path to a purchase_result receipt chain JSON file.
+      Used with mandate to run checkMandate.
+    required: false
+    default: ""
+  strict:
+    description: >
+      When true (default), fail if files is set and no receipt files matched.
+      When false, an unmatched files pattern is allowed if a mandate pair is checked.
+    required: false
+    default: "true"
+
+outputs:
+  valid:
+    description: '"true" if every checked receipt and mandate pair passed, otherwise "false".'
+    value: ${{ steps.verify.outputs.valid }}
+  checked:
+    description: Integer count of verified receipt chains (files plus mandate/result chains).
+    value: ${{ steps.verify.outputs.checked }}
+  summary:
+    description: Short single-line summary of the verification run.
+    value: ${{ steps.verify.outputs.summary }}
+
+runs:
+  using: composite
+  steps:
+    - id: verify
+      shell: bash
+      env:
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_MANDATE: ${{ inputs.mandate }}
+        INPUT_RESULT: ${{ inputs.result }}
+        INPUT_STRICT: ${{ inputs.strict }}
+      run: node "${{ github.action_path }}/action/verify.mjs"
