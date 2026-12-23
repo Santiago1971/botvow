@@ -74,9 +74,10 @@ Full rules: [SPEC.md](SPEC.md). Policy: [POLICY.md](POLICY.md). Plans: [ROADMAP.
 ```bash
 python3 conformance/run.py
 node conformance/run.mjs
+cd go/botvow && go test ./...
 ```
 
-`python3 conformance/run.py` checks the Python reference verifier (and the browser verifier where it applies). `node conformance/run.mjs` checks the independent Node.js / TypeScript verifier in [`js/botvow.mjs`](js/botvow.mjs) against all 36 vectors, with no Python and no `npm install` (Node 20+). A third-party verifier can load the same receipts and compare each outcome with `expect`. No vector needs a private key or a network call. See [conformance/README.md](conformance/README.md) and [js/README.md](js/README.md).
+`python3 conformance/run.py` checks the Python reference verifier (and the browser verifier where it applies). `node conformance/run.mjs` checks the independent Node.js / TypeScript verifier in [`js/botvow.mjs`](js/botvow.mjs) against all 36 vectors, with no Python and no `npm install` (Node 20+). `go test ./...` in [`go/botvow`](go/botvow/) checks the independent Go verifier against the same 36 vectors, with no third-party modules. A third-party verifier can load the same receipts and compare each outcome with `expect`. No vector needs a private key or a network call. See [conformance/README.md](conformance/README.md), [js/README.md](js/README.md) and [go/botvow/README.md](go/botvow/README.md).
 
 Anyone can also check a receipt or a purchase mandate in the browser at [https://botvow.org/verify](https://botvow.org/verify). The page is offline and client-side: it uses the Web Crypto verifier in [`js/botvow-browser.mjs`](js/botvow-browser.mjs), with the same canonical JSON, chain rules and `checkMandate` as the Node verifier.
 
@@ -160,7 +161,7 @@ The limits in that table are the same ones in [SPEC.md](SPEC.md) sections 9–12
 ## Licence
 Copyright (c) 2026 Helder Manuel Viana and BotVow contributors.
 
-Code (tools/, tests/, modules/, js/, action/, action.yml, conformance/run.py, conformance/run.mjs, conformance/run-browser.mjs, conformance/generate.py, run_demo.sh, Dockerfile): [Apache License 2.0](LICENSE). Specification, docs, schema, examples and conformance vectors (README.md, SPEC.md, POLICY.md, AGENTS.md, llms.txt, NO-PATENT.md, docs/, schema/, schemas/, examples/, conformance/README.md, conformance/manifest.json, conformance/vectors/, assets/, agent-card.json, server.json, glama.json): [CC BY 4.0](LICENSE-docs). Attribution: "BotVow (https://github.com/Santiago1971/botvow)". See also [NOTICE](NOTICE) and [NO-PATENT.md](NO-PATENT.md).
+Code (tools/, tests/, modules/, js/, go/, action/, action.yml, conformance/run.py, conformance/run.mjs, conformance/run-browser.mjs, conformance/generate.py, run_demo.sh, Dockerfile): [Apache License 2.0](LICENSE). Specification, docs, schema, examples and conformance vectors (README.md, SPEC.md, POLICY.md, AGENTS.md, llms.txt, NO-PATENT.md, docs/, schema/, schemas/, examples/, conformance/README.md, conformance/manifest.json, conformance/vectors/, assets/, agent-card.json, server.json, glama.json): [CC BY 4.0](LICENSE-docs). Attribution: "BotVow (https://github.com/Santiago1971/botvow)". See also [NOTICE](NOTICE) and [NO-PATENT.md](NO-PATENT.md).
 
 ---
 

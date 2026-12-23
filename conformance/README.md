@@ -1,6 +1,6 @@
 # BotVow Conformance Kit
 
-Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. This document, `manifest.json` and the vector files are CC BY 4.0 (LICENSE-docs). The runners `run.py` and `run.mjs`, and `generate.py`, are Apache License 2.0.
+Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. This document, `manifest.json` and the vector files are CC BY 4.0 (LICENSE-docs). The runners `run.py` and `run.mjs`, and `generate.py`, are Apache License 2.0. The Go verifier in [`go/botvow`](../go/botvow/) is Apache License 2.0.
 
 This directory is an offline kit of BotVow receipts. A third-party verifier, in any language, can check itself against `manifest.json` without an account, a server, or this repository's Python package. The receipts use fictional parties and demo keys derived from published seed strings. Never use them for a real vow. No private key is stored here.
 
@@ -46,6 +46,17 @@ node conformance/run-browser.mjs
 ```
 
 `run.mjs` loads `manifest.json` and checks all 36 vectors (27 `verify` and 9 `check-mandate`) with `js/botvow.mjs` only. `run-browser.mjs` checks the same 36 vectors with the Web Crypto verifier in `js/botvow-browser.mjs` (`globalThis.crypto.subtle` for SHA-256 and Ed25519). Neither runner starts Python. They cover `--head` and `check-mandate`. Exit 0 only when every expected accept or reject matches. Types: `js/botvow.d.ts`. Usage: `js/README.md`. The same browser verifier runs at [https://botvow.org/verify](https://botvow.org/verify).
+
+## Run the independent Go verifier
+
+From `go/botvow`, with Go 1.22+ and no third-party modules:
+
+```bash
+go vet ./...
+go test -v -race ./...
+```
+
+The tests load `manifest.json` and check all 36 vectors with `VerifyChain` / `VerifyChainHead` and `CheckMandate`. Usage: [`go/botvow/README.md`](../go/botvow/README.md).
 
 ## Check another implementation
 
