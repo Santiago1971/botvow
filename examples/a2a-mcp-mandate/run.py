@@ -7,12 +7,12 @@
 Fictional parties. Hybrid keys (Ed25519 and ML-DSA-87) are generated in a
 temporary directory and deleted on exit. botvow/0.3 is hybrid-only.
 
-create_vow has no purchase_mandate or purchase_result argument, so the mandate
-and the purchase-result chains are written with the same library helpers as
-examples/agent-purchase-mandate/. The buyer and the seller then call the local
-stdio MCP server (create_vow, verify_vow) to co-sign a botvow/0.3 delivery
-receipt whose refs point at the mandate agreement. The A2A task carries those
-receipts in metadata. check-mandate is a separate offline CLI check.
+The owner and the buyer call the local stdio MCP server to co-sign a botvow/0.3
+purchase-mandate receipt (`create_vow` with `purchase_mandate`). The buyer and
+the seller then co-sign a delivery receipt and two purchase-result receipts
+(`create_vow` with `purchase_result`). The A2A task carries those receipts in
+metadata. The same MCP server checks the in-bounds result (`check_mandate`,
+`MANDATE OK`) and the over-limit result (`REJECTED`).
 
 No network. No private key is written into a receipt. BotVow does not move money.
 """
@@ -47,7 +47,6 @@ A2A_RECEIPT_KEY = "https://botvow.org/a2a/receipt"
 INSTRUMENT_PREIMAGE = b"botvow-demo-salt:spt_fictional_a2a_mcp_0001"
 
 MCP_SERVER = os.path.join(ROOT, "tools", "mcp_server.py")
-CLI = os.path.join(ROOT, "tools", "botvow.py")
 
 
 class McpStdio:
@@ -146,11 +145,6 @@ def agreement_hash(log):
     return next(e["entry_hash"] for e in log if e["type"] == "agreement")
 
 
-def party_tuple(key_path, kind):
-    rec = bv.load_party_file(key_path, need_private=True)
-    return (rec["_priv"], rec["name"], kind, rec.get("platform") or "bot")
-
-
 def mandate_object(instrument_sha):
     return {
         "profile": bv.PURCHASE_MANDATE_PROFILE,
@@ -195,61 +189,6 @@ def payment_receipt_text(amount):
         "status: captured\n"
         "item: Demo ceramic mug (fictional)\n"
         f"mandate_id: {MANDATE_ID}\n"
-    )
-
-
-def build_mandate_chain(owner_key, buyer_key, mandate, file_hash):
-    inst = mandate["payment_instrument"]["ref_sha256"]
-    content = bv.summary(
-        "Owner Demo (fictional) authorises Buyer Demo Bot (fictional) to make "
-        f"one purchase of up to {MAX_AMOUNT} EUR cents at {MERCHANT}, MCC {MCC}, "
-        f"between {NOT_BEFORE} and {EXPIRES}. The payment instrument is recorded only as a salted SHA-256.",
-        payload_sha256=file_hash,
-        refs=[
-            {
-                "type": "botvow.purchase_mandate",
-                "sha256": file_hash,
-                "id": mandate["mandate_id"],
-                "media_type": "application/json",
-            },
-            {"type": "stripe.shared_payment_token", "sha256": inst},
-        ],
-        purchase_mandate=mandate,
-    )
-    return bv.build_chain(
-        [party_tuple(owner_key, "bot"), party_tuple(buyer_key, "agent")],
-        [
-            ("2026-12-17T09:00:00Z", "genesis", 0, None, None),
-            ("2026-12-17T09:01:00Z", "proposal", 0, {"payload_sha256": file_hash}, [0]),
-            ("2026-12-17T09:02:00Z", "agreement", 0, content, [0, 1]),
-            ("2026-12-17T09:03:00Z", "seal", 1, {"entries": 3, "note": "chain closed by both parties"}, [0, 1]),
-        ],
-        "Fictional purchase mandate " + MANDATE_ID,
-        spec=bv.SPEC_V3,
-    )
-
-
-def build_result_chain(buyer_key, seller_key, mandate_entry_hash, amount, receipt_hash, summary, label, times):
-    body = result_object(mandate_entry_hash, amount)
-    content = bv.summary(
-        summary,
-        payload_sha256=receipt_hash,
-        refs=[
-            {"type": "botvow.purchase_mandate", "sha256": mandate_entry_hash, "id": MANDATE_ID},
-            {"type": "payment.receipt", "sha256": receipt_hash, "media_type": "text/plain"},
-        ],
-        purchase_result=body,
-    )
-    return bv.build_chain(
-        [party_tuple(buyer_key, "agent"), party_tuple(seller_key, "agent")],
-        [
-            (times[0], "genesis", 0, None, None),
-            (times[1], "proposal", 0, {"payload_sha256": receipt_hash}, [0]),
-            (times[2], "agreement", 0, content, [0, 1]),
-            (times[3], "seal", 1, {"entries": 3, "note": "chain closed by both parties"}, [0, 1]),
-        ],
-        label,
-        spec=bv.SPEC_V3,
     )
 
 
@@ -320,16 +259,6 @@ def a2a_task(mandate_entry_hash, mandate_head, delivery, result):
     }
 
 
-def run_check_mandate(*paths):
-    proc = subprocess.run(
-        [sys.executable, CLI, "check-mandate", *paths],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-    )
-    return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
-
-
 def main():
     if not bv.has_mldsa():
         print("SKIP: botvow/0.3 needs cryptography>=48 (pip install 'botvow[pq]')", file=sys.stderr)
@@ -365,9 +294,43 @@ def main():
         print("botvow/0.3 needs Ed25519 and ML-DSA-87. Keys are not Ed25519-only.")
 
         mandate = bv.load_json(mandate_file)
-        mandate_log = build_mandate_chain(owner, buyer, mandate, file_sha256(mandate_file))
-        bv.write_json(mandate_path, mandate_log)
+        mcp = McpStdio()
+        listed = mcp.request("tools/list")
+        names = [tool["name"] for tool in listed["result"]["tools"]]
+        if set(names) != {"create_vow", "verify_vow", "check_mandate"}:
+            raise SystemExit(f"MCP server advertised {names}")
+        print("MCP tools: " + ", ".join(names))
+
+        created_mandate, _ = mcp.call_tool(
+            "create_vow",
+            {
+                "key_paths": [owner, buyer],
+                "payload_path": mandate_file,
+                "summary": (
+                    "Owner Demo (fictional) authorises Buyer Demo Bot (fictional) to make "
+                    f"one purchase of up to {MAX_AMOUNT} EUR cents at {MERCHANT}, MCC {MCC}, "
+                    f"between {NOT_BEFORE} and {EXPIRES}. The payment instrument is recorded only as a salted SHA-256."
+                ),
+                "purpose": "purchase-mandate",
+                "spec": "botvow/0.3",
+                "purchase_mandate": mandate,
+                "refs": [
+                    {
+                        "type": "botvow.purchase_mandate",
+                        "file": mandate_file,
+                        "id": MANDATE_ID,
+                        "media_type": "application/json",
+                    },
+                    {"type": "stripe.shared_payment_token", "sha256": instrument_sha},
+                ],
+                "out_path": mandate_path,
+            },
+        )
+        print(created_mandate.strip())
+        if "VERIFY OK" not in created_mandate:
+            raise SystemExit("MCP create_vow did not seal the mandate receipt")
         refuse_private_fields(mandate_path)
+        mandate_log = bv.load_json(mandate_path)
         errs = bv.verify(mandate_log)
         if errs:
             print("REJECTED mandate")
@@ -384,13 +347,6 @@ def main():
         request = a2a_request(mandate_entry_hash, mandate_head)
         bv.write_json(request_path, request)
         print("A2A SendMessage metadata carries the BotVow mandate reference.")
-
-        mcp = McpStdio()
-        listed = mcp.request("tools/list")
-        names = [tool["name"] for tool in listed["result"]["tools"]]
-        if set(names) != {"create_vow", "verify_vow"}:
-            raise SystemExit(f"MCP server advertised {names}")
-        print("MCP tools: " + ", ".join(names))
 
         verified_mandate, _ = mcp.call_tool("verify_vow", {"receipt_path": mandate_path})
         print(verified_mandate.strip())
@@ -438,33 +394,55 @@ def main():
         if "VERIFY OK" not in verified_delivery:
             raise SystemExit("MCP verify_vow did not accept the delivery receipt")
 
-        result_log = build_result_chain(
-            buyer,
-            seller,
-            mandate_entry_hash,
-            PRICE,
-            file_sha256(receipt_file),
-            "Buyer Demo Bot (fictional) records a captured purchase of one Demo ceramic mug "
-            f"(fictional) at {MERCHANT} for {PRICE} EUR cents, under mandate {MANDATE_ID}.",
-            "Fictional purchase result " + MANDATE_ID,
-            ("2026-12-17T15:00:00Z", "2026-12-17T15:01:00Z", "2026-12-17T15:05:00Z", "2026-12-17T15:06:00Z"),
+        created_result, _ = mcp.call_tool(
+            "create_vow",
+            {
+                "key_paths": [buyer, seller],
+                "payload_path": receipt_file,
+                "summary": (
+                    "Buyer Demo Bot (fictional) records a captured purchase of one Demo ceramic mug "
+                    f"(fictional) at {MERCHANT} for {PRICE} EUR cents, under mandate {MANDATE_ID}."
+                ),
+                "purpose": "purchase-result",
+                "spec": "botvow/0.3",
+                "purchase_result": result_object(mandate_entry_hash, PRICE),
+                "refs": [
+                    {"type": "botvow.purchase_mandate", "sha256": mandate_entry_hash, "id": MANDATE_ID},
+                    {"type": "payment.receipt", "file": receipt_file, "media_type": "text/plain"},
+                ],
+                "out_path": result_path,
+            },
         )
-        over_log = build_result_chain(
-            buyer,
-            seller,
-            mandate_entry_hash,
-            OVER_AMOUNT,
-            file_sha256(over_receipt_file),
-            "Buyer Demo Bot (fictional) records a captured purchase at "
-            f"{MERCHANT} for {OVER_AMOUNT} EUR cents, under mandate {MANDATE_ID}. "
-            "That amount is above the mandate maximum.",
-            "Fictional purchase result " + MANDATE_ID + " over the mandate maximum",
-            ("2026-12-17T15:10:00Z", "2026-12-17T15:11:00Z", "2026-12-17T15:12:00Z", "2026-12-17T15:13:00Z"),
+        print(created_result.strip())
+        if "VERIFY OK" not in created_result:
+            raise SystemExit("MCP create_vow did not seal the purchase-result receipt")
+        created_over, _ = mcp.call_tool(
+            "create_vow",
+            {
+                "key_paths": [buyer, seller],
+                "payload_path": over_receipt_file,
+                "summary": (
+                    "Buyer Demo Bot (fictional) records a captured purchase at "
+                    f"{MERCHANT} for {OVER_AMOUNT} EUR cents, under mandate {MANDATE_ID}. "
+                    "That amount is above the mandate maximum."
+                ),
+                "purpose": "purchase-result",
+                "spec": "botvow/0.3",
+                "purchase_result": result_object(mandate_entry_hash, OVER_AMOUNT),
+                "refs": [
+                    {"type": "botvow.purchase_mandate", "sha256": mandate_entry_hash, "id": MANDATE_ID},
+                    {"type": "payment.receipt", "file": over_receipt_file, "media_type": "text/plain"},
+                ],
+                "out_path": over_path,
+            },
         )
-        bv.write_json(result_path, result_log)
-        bv.write_json(over_path, over_log)
+        print(created_over.strip())
+        if "VERIFY OK" not in created_over:
+            raise SystemExit("MCP create_vow did not seal the over-limit purchase-result receipt")
         refuse_private_fields(result_path)
         refuse_private_fields(over_path)
+        result_log = bv.load_json(result_path)
+        over_log = bv.load_json(over_path)
         for name, log in ("result", result_log), ("result-over-limit", over_log):
             errs = bv.verify(log)
             if errs:
@@ -482,23 +460,29 @@ def main():
         print("A2A task metadata carries the co-signed delivery receipt and the purchase-result receipt.")
         print(f"delivery head {created_struct.get('head') or delivery[-1]['entry_hash']}")
 
-        ok_code, ok_out = run_check_mandate(mandate_path, result_path)
+        ok_out, ok_struct = mcp.call_tool(
+            "check_mandate",
+            {"mandate_path": mandate_path, "result_path": result_path},
+        )
         print(ok_out.strip())
-        if ok_code != 0 or "MANDATE OK" not in ok_out:
+        if "MANDATE OK" not in ok_out or not ok_struct.get("ok"):
             print("in-bounds purchase was not accepted", file=sys.stderr)
             return 1
-        print("check-mandate mandate.json result.json: MANDATE OK")
+        print("MCP check_mandate mandate.json result.json: MANDATE OK")
 
-        bad_code, bad_out = run_check_mandate(mandate_path, over_path)
+        bad_out, bad_struct = mcp.call_tool(
+            "check_mandate",
+            {"mandate_path": mandate_path, "result_path": over_path},
+        )
         print(bad_out.strip())
-        if bad_code == 0 or "REJECTED" not in bad_out:
+        if "REJECTED" not in bad_out or bad_struct.get("ok"):
             print("out-of-bounds purchase was not rejected", file=sys.stderr)
             return 1
         if f"amount_minor {OVER_AMOUNT} is greater than max_amount_minor {MAX_AMOUNT}" not in bad_out:
             print("rejection did not name the amount limit", file=sys.stderr)
             return 1
         print(
-            "check-mandate mandate.json result-over-limit.json: REJECTED "
+            "MCP check_mandate mandate.json result-over-limit.json: REJECTED "
             f"(amount_minor {OVER_AMOUNT} is greater than max_amount_minor {MAX_AMOUNT})"
         )
         print("Fictional example. BotVow did not move money, and no card number is in these files.")

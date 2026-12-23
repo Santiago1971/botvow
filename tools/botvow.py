@@ -735,7 +735,7 @@ def receipt_status(log):
     errs = verify(log)
     return {"complete": not errs, "next": "done" if not errs else "fix", "errors": errs}
 
-def _choose_spec(parties, spec_name, refs, existing=None):
+def _choose_spec(parties, spec_name, refs, existing=None, purchase=False):
     """Pick botvow/0.1, 0.2 or 0.3. Hybrid keys still default to 0.2. 0.3 is opt-in and hybrid-only."""
     hybrid = ["pq_pubkey" in p for p in parties]
     if any(hybrid) and not all(hybrid):
@@ -746,7 +746,7 @@ def _choose_spec(parties, spec_name, refs, existing=None):
             raise ValueError(f"this receipt is {spec}; refusing to relabel it as {spec_name}")
     elif spec_name:
         spec = spec_name
-    elif refs:
+    elif refs or purchase:
         spec = SPEC_V3
     else:
         spec = SPEC_V2 if all(hybrid) else SPEC
@@ -760,6 +760,8 @@ def _choose_spec(parties, spec_name, refs, existing=None):
         raise ValueError("botvow/0.3 needs hybrid keys (Ed25519 and ML-DSA-87) for every party. Ed25519-only receipts stay botvow/0.1.")
     if refs and spec != SPEC_V3:
         raise ValueError("refs are a botvow/0.3 field; create the receipt with --spec botvow/0.3")
+    if purchase and spec != SPEC_V3:
+        raise ValueError("purchase_mandate and purchase_result are botvow/0.3 fields; create the receipt with spec botvow/0.3")
     return spec
 
 def _with_refs(content, refs):
@@ -769,13 +771,90 @@ def _with_refs(content, refs):
     out["refs"] = refs
     return out
 
-def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None, purpose=None, receipt=None, ts=None, refs=None, spec_name=None):
+def normalize_purchase_object(raw, name):
+    """Accept a purchase_mandate or purchase_result object. Refuse secrets and floats. Does not sign."""
+    if raw is None:
+        return None
+    if isinstance(raw, str):
+        raw = json.loads(raw)
+    if not isinstance(raw, dict):
+        raise ValueError(f"{name} must be an object")
+    errors = []
+    _purchase_walk(raw, name, errors)
+    if has_float(raw):
+        errors.append(f"{name}: floating-point numbers are not allowed")
+    if name == "purchase_mandate":
+        amount_error = _minor_error(raw.get("max_amount_minor"), "purchase_mandate: max_amount_minor")
+        if amount_error:
+            errors.append(amount_error)
+        purchases_error = _minor_error(raw.get("max_purchases"), "purchase_mandate: max_purchases")
+        if purchases_error:
+            errors.append(purchases_error)
+    if name == "purchase_result":
+        amount_error = _minor_error(raw.get("amount_minor"), "amount_minor")
+        if amount_error:
+            errors.append(amount_error)
+    if errors:
+        raise ValueError("; ".join(_unique(errors)))
+    return copy.deepcopy(raw)
+
+
+def require_purchase_refs(kind, obj, refs):
+    """Mandate and result receipts need the hash refs in docs/purchase-mandates.md."""
+    refs = refs or []
+    by_type = {}
+    for ref in refs:
+        if isinstance(ref, dict) and ref.get("type"):
+            by_type.setdefault(ref["type"], []).append(ref)
+    if kind == "purchase_mandate":
+        if "botvow.purchase_mandate" not in by_type:
+            raise ValueError("purchase_mandate needs a botvow.purchase_mandate ref")
+        instrument = obj.get("payment_instrument") if isinstance(obj.get("payment_instrument"), dict) else {}
+        sha = instrument.get("ref_sha256")
+        if instrument.get("provider") == "stripe" and instrument.get("kind") == "shared_payment_token":
+            hits = by_type.get("stripe.shared_payment_token") or []
+            if not any(ref.get("sha256") == sha for ref in hits):
+                raise ValueError("purchase_mandate needs a stripe.shared_payment_token ref matching payment_instrument.ref_sha256")
+        elif sha and not any(isinstance(ref, dict) and ref.get("sha256") == sha for ref in refs):
+            raise ValueError("payment_instrument.ref_sha256 is not in refs")
+        return
+    hits = by_type.get("botvow.purchase_mandate") or []
+    if not any(ref.get("sha256") == obj.get("mandate_entry_hash") for ref in hits):
+        raise ValueError("purchase_result needs a botvow.purchase_mandate ref matching mandate_entry_hash")
+    if "payment.receipt" not in by_type:
+        raise ValueError("purchase_result needs a payment.receipt ref")
+
+
+def _agreement_has_purchase(receipt):
+    for entry in receipt or []:
+        content = entry.get("content") if isinstance(entry, dict) else None
+        if isinstance(content, dict) and ("purchase_mandate" in content or "purchase_result" in content):
+            return True
+    return False
+
+
+def _agreement_content(summary_text, payload_sha256, refs, purchase_mandate=None, purchase_result=None):
+    extra = {"payload_sha256": payload_sha256}
+    if purchase_mandate is not None:
+        extra["purchase_mandate"] = purchase_mandate
+    if purchase_result is not None:
+        extra["purchase_result"] = purchase_result
+    return _with_refs(summary(summary_text, **extra), refs)
+
+
+def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None, purpose=None, receipt=None, ts=None, refs=None, spec_name=None, purchase_mandate=None, purchase_result=None):
     """Create or advance a receipt. key_recs may include private keys; peer_recs are public only.
 
     If every party's private key is present, a complete sealed receipt is written in one step.
     Otherwise the chain is advanced as far as the available signatures allow; the other
     party finishes it with sign_vow. The receipt never contains private keys or raw payloads.
+    Optional purchase_mandate or purchase_result is stored on a botvow/0.3 agreement.
     """
+    if purchase_mandate is not None and purchase_result is not None:
+        raise ValueError("pass purchase_mandate or purchase_result, not both; the result is a second chain")
+    purchase_mandate = normalize_purchase_object(purchase_mandate, "purchase_mandate")
+    purchase_result = normalize_purchase_object(purchase_result, "purchase_result")
+    purchase = purchase_mandate is not None or purchase_result is not None
     peer_recs = peer_recs or []
     receipt = copy.deepcopy(receipt) if receipt else []
     ts = ts or utc_now()
@@ -793,8 +872,24 @@ def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None,
     purpose = purpose or "delivery"
     privs = {rec["kid"]: rec["_priv"] for rec in key_recs if rec.get("_priv") is not None}
     existing_spec = receipt[0].get("spec", SPEC) if receipt else None
-    spec = _choose_spec(parties, spec_name, refs, existing_spec)
+    spec = _choose_spec(parties, spec_name, refs, existing_spec, purchase=purchase)
+    if purchase:
+        if purchase_mandate is not None:
+            require_purchase_refs("purchase_mandate", purchase_mandate, refs)
+        else:
+            require_purchase_refs("purchase_result", purchase_result, refs)
+        if receipt and _agreement_has_purchase(receipt) and any(e.get("type") == "agreement" for e in receipt):
+            # Advancing a chain that already holds the profile is allowed; rewriting it is not.
+            existing = next(e for e in receipt if e.get("type") == "agreement")
+            content = existing.get("content") or {}
+            if purchase_mandate is not None and content.get("purchase_mandate") != purchase_mandate:
+                raise ValueError("this receipt already has a purchase_mandate; it cannot be replaced")
+            if purchase_result is not None and content.get("purchase_result") != purchase_result:
+                raise ValueError("this receipt already has a purchase_result; it cannot be replaced")
+        elif receipt and any(e.get("type") == "agreement" for e in receipt):
+            raise ValueError("purchase_mandate and purchase_result are stored on the agreement; this receipt already has one")
     refs_attached = not refs
+    purchase_attached = not purchase
 
     def signers_for(kids):
         missing = [k for k in kids if k not in privs]
@@ -849,8 +944,9 @@ def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None,
                             break
                 if not payload_sha256:
                     raise ValueError("provide --payload FILE or --payload-sha256 HEX")
-                content = _with_refs(summary(summary_text, payload_sha256=payload_sha256), refs)
+                content = _agreement_content(summary_text, payload_sha256, refs, purchase_mandate, purchase_result)
                 refs_attached = True
+                purchase_attached = True
                 append("agreement", parties[0]["kid"], content, [p["kid"] for p in parties])
                 continue
             if status["next"] == "seal":
@@ -861,6 +957,8 @@ def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None,
             break
         if refs and not refs_attached:
             raise ValueError("refs are stored on the agreement; pass --summary so the agreement is written")
+        if purchase and not purchase_attached:
+            raise ValueError("purchase_mandate and purchase_result are stored on the agreement; pass summary so the agreement is written")
         return receipt, receipt_status(receipt)
 
     # Incremental: go as far as the keys we have allow, then stop for the other party.
@@ -876,6 +974,8 @@ def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None,
             if not progressed:
                 if refs and not refs_attached:
                     raise ValueError("refs are stored on the agreement; this call did not write one")
+                if purchase and not purchase_attached:
+                    raise ValueError("purchase_mandate and purchase_result are stored on the agreement; this call did not write one")
                 return receipt, status
             continue
         author = next((k for k in privs), None)
@@ -898,8 +998,9 @@ def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None,
                 raise ValueError("provide --payload FILE or --payload-sha256 HEX")
             if not author:
                 raise ValueError("no private key given to write the agreement")
-            content = _with_refs(summary(summary_text, payload_sha256=payload_sha256), refs)
+            content = _agreement_content(summary_text, payload_sha256, refs, purchase_mandate, purchase_result)
             refs_attached = True
+            purchase_attached = True
             append("agreement", author, content, [author])
             continue
         if status["next"] == "seal":
@@ -910,6 +1011,8 @@ def create_vow(key_recs, peer_recs=None, payload_sha256=None, summary_text=None,
         break
     if refs and not refs_attached:
         raise ValueError("refs are stored on the agreement; pass --summary so the agreement is written")
+    if purchase and not purchase_attached:
+        raise ValueError("purchase_mandate and purchase_result are stored on the agreement; pass summary so the agreement is written")
     return receipt, receipt_status(receipt)
 
 def parse_ref_arg(text):
@@ -1649,7 +1752,7 @@ def build_parser():
 
     d = sub.add_parser("demo", help="rebuild the sample logs and run the built-in checks")
     d.set_defaults(func=lambda args: 0 if demo() else 1)
-    m = sub.add_parser("mcp", help="run the local MCP server on stdio (create_vow, verify_vow)")
+    m = sub.add_parser("mcp", help="run the local MCP server on stdio (create_vow, verify_vow, check_mandate)")
     m.set_defaults(func=lambda args: _run_mcp())
     return p
 

@@ -10,12 +10,12 @@ The script needs `cryptography>=48` (`pip install "botvow[pq]"`). Without it, th
 
 ## What it does
 
-1. **Mandate.** Owner Demo (fictional) and Buyer Demo Bot (fictional) co-sign a botvow/0.3 receipt whose agreement holds `purchase_mandate`: `max_amount_minor` 5000, `currency` EUR, `merchant_allowlist` `corner-shop.example`, `mcc_allowlist` `5945`, `expires` `2026-12-31T23:59:59Z`. `create_vow` has no argument for that object, so this chain is written with the same library helpers as [`examples/agent-purchase-mandate/`](../agent-purchase-mandate/). The limits of the profile are in [docs/purchase-mandates.md](../../docs/purchase-mandates.md).
+1. **Mandate.** Owner Demo (fictional) and Buyer Demo Bot (fictional) call the local MCP tool `create_vow` with `purchase_mandate`: `max_amount_minor` 5000, `currency` EUR, `merchant_allowlist` `corner-shop.example`, `mcc_allowlist` `5945`, `expires` `2026-12-31T23:59:59Z`. The sealed botvow/0.3 receipt stores hash refs for the mandate bytes and the salted payment-instrument SHA-256. The limits of the profile are in [docs/purchase-mandates.md](../../docs/purchase-mandates.md).
 2. **A2A request.** The buyer builds a `SendMessage` envelope. Task metadata under `https://botvow.org/a2a/purchase-mandate` carries `mandate_id` and the mandate agreement `entry_hash`. No network call is made.
-3. **MCP delivery.** Buyer and seller call the local MCP tools `create_vow` and `verify_vow`. The sealed botvow/0.3 receipt stores hash refs for the mandate agreement and the payment-receipt bytes. The completed A2A task attaches that receipt, and the purchase-result receipt, under metadata key `https://botvow.org/a2a/receipt`.
-4. **check-mandate.** `python3 tools/botvow.py check-mandate` accepts the in-bounds result (`MANDATE OK`) and rejects a second result whose `amount_minor` is 6000 (`REJECTED`, amount over `max_amount_minor`). The over-limit receipt still verifies as a BotVow chain. The mandate check is what fails.
+3. **MCP delivery and result.** Buyer and seller call `create_vow` and `verify_vow` for a delivery receipt, then `create_vow` with `purchase_result` for an in-bounds purchase and for a second purchase whose `amount_minor` is 6000. The completed A2A task attaches the delivery receipt and the purchase-result receipt under metadata key `https://botvow.org/a2a/receipt`.
+4. **MCP check_mandate.** The same stdio server accepts the in-bounds result (`MANDATE OK`) and rejects the over-limit result (`REJECTED`, amount over `max_amount_minor`). The over-limit receipt still verifies as a BotVow chain. The mandate check is what fails.
 
-`create_vow` writes a delivery receipt. It does not write `purchase_result`. The result chains used by `check-mandate` are therefore built with the library, the same way as the committed purchase-mandate example. `check-mandate` does not sign, does not write a file, and does not use the network.
+`create_vow` seals a chain as soon as the agreement is co-signed, so the purchase result is a second chain. `check_mandate` does not sign, does not write a file, and does not use the network.
 
 BotVow does not move money, issue a card, store a card number, or call Stripe. The payment instrument in the mandate is a salted SHA-256. The preimage is a fictional string in `run.py`.
 

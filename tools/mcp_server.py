@@ -4,9 +4,9 @@
 
 """BotVow MCP server (stdio). Local helper only: it is not the source of truth.
 
-Two tools: create_vow and verify_vow. Private keys stay in local key files the
-user generates with `botvow keygen`. The receipt JSON is the proof; anyone can
-verify it offline with tools/botvow.py, even if this process is not running.
+Three tools: create_vow, verify_vow and check_mandate. Private keys stay in local
+key files the user generates with `botvow keygen`. The receipt JSON is the proof;
+anyone can verify it offline with tools/botvow.py, even if this process is not running.
 
 Transport: JSON-RPC 2.0 on stdin/stdout. The official MCP stdio transport (specification 2025-06-18) delimits messages with newlines. This server also accepts the LSP-style Content-Length framing used in this repository's tests, and replies in the same style as the first request.
 
@@ -99,7 +99,15 @@ CREATE_SCHEMA = input_schema({
     "spec": {
         "type": "string",
         "enum": ["botvow/0.1", "botvow/0.2", "botvow/0.3"],
-        "description": "Receipt version. Default: botvow/0.2 when every key is hybrid, otherwise botvow/0.1. botvow/0.3 is hybrid-only. refs require botvow/0.3.",
+        "description": "Receipt version. Default: botvow/0.2 when every key is hybrid, otherwise botvow/0.1. botvow/0.3 is hybrid-only. refs, purchase_mandate and purchase_result require botvow/0.3.",
+    },
+    "purchase_mandate": {
+        "type": "object",
+        "description": "Optional botvow/0.3 purchase mandate stored on the agreement. Amounts are integers in minor units. payment_instrument holds provider, kind and a salted SHA-256 only. Pass the matching refs. Do not pass a card number, PAN, CVV or payment token.",
+    },
+    "purchase_result": {
+        "type": "object",
+        "description": "Optional botvow/0.3 purchase result stored on a second chain's agreement. Needs mandate_id, mandate_entry_hash, integer amount_minor, and refs botvow.purchase_mandate and payment.receipt. Do not pass a card number, PAN, CVV or payment token.",
     },
 })
 
@@ -111,6 +119,17 @@ VERIFY_SCHEMA = input_schema({
     "head": {
         "type": "string",
         "description": "Optional expected head hash (64 lowercase hex characters).",
+    },
+})
+
+CHECK_MANDATE_SCHEMA = input_schema({
+    "mandate_path": {"type": "string", "description": "Path of the mandate receipt JSON."},
+    "mandate": {
+        "description": "The mandate receipt JSON itself (an array of entries), if you are not reading a file.",
+    },
+    "result_path": {"type": "string", "description": "Path of the purchase-result receipt JSON. Omit when checking a cancelled mandate receipt alone."},
+    "result": {
+        "description": "The purchase-result receipt JSON itself (an array of entries), if you are not reading a file.",
     },
 })
 
@@ -135,6 +154,17 @@ TOOLS = [
             "Returns VERIFY OK or REJECTED with reasons. Does not need private keys or this server to remain running afterwards."
         ),
         "inputSchema": VERIFY_SCHEMA,
+    },
+    {
+        "name": "check_mandate",
+        "description": (
+            "Read-only purchase-mandate check. Verifies the mandate receipt and, when given, the purchase-result "
+            "receipt, then applies the same offline rules as `botvow check-mandate`: integer max_amount_minor, "
+            "currency, merchant_allowlist, mcc_allowlist, expires, cancelled or revoked mandates, and co-signature "
+            "and chain verification. Returns MANDATE OK or REJECTED with the exact reason. Does not sign, write a "
+            "file, or use the network. Needs no private keys."
+        ),
+        "inputSchema": CHECK_MANDATE_SCHEMA,
     },
 ]
 
@@ -205,15 +235,40 @@ def _tool_result(text, structured=None, is_error=False):
     return out
 
 
+PAYMENT_SECRET_FIELDS = {"pan", "cvv", "cvc", "card_number", "primary_account_number", "account_number"}
+
+
 def _refuse_secrets(obj, path="$"):
     if isinstance(obj, dict):
         for k, v in obj.items():
-            if k.lower() in {"privkey", "private_key", "secret", "password"}:
+            key = k.lower()
+            if key in {"privkey", "private_key", "secret", "password"}:
                 raise ValueError("private keys and secrets must not be passed as tool arguments; use a local key file path")
+            if key in PAYMENT_SECRET_FIELDS:
+                raise ValueError("payment secrets, card numbers and PANs must not be passed as tool arguments; store only a salted SHA-256 ref")
             _refuse_secrets(v, path + "." + k)
     elif isinstance(obj, list):
         for i, v in enumerate(obj):
             _refuse_secrets(v, f"{path}[{i}]")
+
+
+def _load_receipt_arg(args, path_key, json_key):
+    """Load a receipt from a path or from JSON (object, array, or a JSON string). Does not write a file."""
+    if args.get(path_key):
+        return bv.load_json(args[path_key])
+    if json_key in args and args[json_key] is not None:
+        receipt = args[json_key]
+        if isinstance(receipt, str):
+            receipt = json.loads(receipt)
+        return receipt
+    return None
+
+
+def _refuse_receipt_secrets(receipt):
+    dumped = json.dumps(receipt)
+    if "privkey" in dumped or "pq_privkey" in dumped:
+        return True
+    return False
 
 
 def _enforce_tool_arguments(args, schema):
@@ -266,6 +321,8 @@ def call_create_vow(args):
         receipt=receipt,
         refs=bv.normalize_refs(args.get("refs")),
         spec_name=args.get("spec"),
+        purchase_mandate=args.get("purchase_mandate"),
+        purchase_result=args.get("purchase_result"),
     )
     dumped = json.dumps(receipt)
     if "privkey" in dumped:
@@ -334,6 +391,41 @@ def call_verify_vow(args):
     return _tool_result(text, {"complete": True, "errors": [], "head": head, **report}, is_error=False)
 
 
+def call_check_mandate(args):
+    _refuse_secrets(args)
+    _enforce_tool_arguments(args, CHECK_MANDATE_SCHEMA)
+    mandate = _load_receipt_arg(args, "mandate_path", "mandate")
+    if mandate is None:
+        raise ValueError("provide mandate_path or mandate")
+    result = _load_receipt_arg(args, "result_path", "result")
+    logs = [mandate] if result is None else [mandate, result]
+    for receipt in logs:
+        if _refuse_receipt_secrets(receipt):
+            return _tool_result(
+                "REJECTED\n - receipt contains a private key field; refuse to treat this as a BotVow receipt",
+                {"ok": False, "status": "REJECTED", "errors": ["private key in receipt"]},
+                is_error=True,
+            )
+    errors = bv.check_mandate(logs if result is not None else mandate)
+    heads = []
+    for receipt in logs:
+        if isinstance(receipt, list) and receipt and isinstance(receipt[-1], dict) and receipt[-1].get("entry_hash"):
+            heads.append(receipt[-1]["entry_hash"])
+    structured = {
+        "ok": not errors,
+        "status": "MANDATE OK" if not errors else "REJECTED",
+        "errors": errors,
+        "heads": heads,
+    }
+    if errors:
+        text = "REJECTED\n" + "\n".join(" - " + e for e in errors)
+        return _tool_result(text, structured, is_error=False)
+    text = "MANDATE OK"
+    for head in heads:
+        text += "\nhead " + head
+    return _tool_result(text, structured, is_error=False)
+
+
 def handle(msg):
     if not isinstance(msg, dict):
         return None
@@ -351,8 +443,9 @@ def handle(msg):
                 "instructions": (
                     "BotVow records a co-signed receipt of a commitment or delivery. "
                     "Generate keys with `python3 tools/botvow.py keygen`. "
-                    "Use create_vow and verify_vow. Never send private keys, file contents or personal data "
-                    "as tool arguments. Keep the receipt JSON; this process is not the source of truth."
+                    "Use create_vow, verify_vow and check_mandate. Never send private keys, file contents, "
+                    "payment tokens or personal data as tool arguments. Keep the receipt JSON; this process "
+                    "is not the source of truth."
                 ),
             },
         }
@@ -371,6 +464,8 @@ def handle(msg):
                 result = call_create_vow(arguments)
             elif name == "verify_vow":
                 result = call_verify_vow(arguments)
+            elif name == "check_mandate":
+                result = call_check_mandate(arguments)
             else:
                 result = _tool_result(f"unknown tool: {name}", is_error=True)
         except Exception as e:
