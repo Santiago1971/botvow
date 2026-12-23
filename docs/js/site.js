@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { initLang } from './i18n.js?v=20261201a';
-import { STRINGS } from './strings.js?v=20261223a';
+import { STRINGS } from './strings.js?v=20261223b';
 
 const ORIGIN = 'https://botvow.org';
 

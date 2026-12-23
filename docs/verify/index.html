@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-PT" data-title-key="verify.meta.title">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verificar um recibo — BotVow</title>
+<meta name="description" content="Verifica um recibo BotVow ou um mandato de compra no teu browser. Nada é enviado.">
+<link rel="icon" type="image/png" href="/assets/botvow-icon.png">
+<meta name="theme-color" content="#E87018">
+<link rel="canonical" href="https://botvow.org/verify/">
+<meta property="og:locale" content="pt_PT">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:url" content="https://botvow.org/verify/">
+<meta property="og:image" content="https://botvow.org/assets/botvow-social-preview.png">
+<link rel="stylesheet" href="/css/base.css?v=20261208a">
+<link rel="stylesheet" href="/css/tema-botvow.css?v=20261201a">
+<link rel="stylesheet" href="/css/verify.css?v=20261223a">
+</head>
+<body>
+<a class="skip" href="#conteudo" data-i18n="skip">Saltar para o conteúdo</a>
+<div class="wrap">
+<nav class="site">
+  <a class="brand" href="/" aria-label="BotVow — início" data-i18n-attr="aria-label:nav.home">
+    <img src="/assets/botvow-icon.png" alt="Logótipo BotVow" width="44" height="44" data-i18n-attr="alt:nav.logoAlt">
+    BotVow
+  </a>
+  <div class="navr">
+    <span class="mute caps nav-tag" data-i18n="nav.free">Grátis</span>
+    <div class="langs" role="group" aria-label="Língua" data-i18n-attr="aria-label:nav.langs">
+      <a href="/verify/?lang=pt" hreflang="pt-PT" lang="pt-PT" data-lang="pt" title="Português" aria-label="Português" aria-current="true">PT</a>
+      <span aria-hidden="true">|</span>
+      <a href="/verify/?lang=en" hreflang="en" lang="en" data-lang="en" title="English" aria-label="English">EN</a>
+      <span aria-hidden="true">|</span>
+      <a href="/verify/?lang=fr" hreflang="fr" lang="fr" data-lang="fr" title="Français" aria-label="Français">FR</a>
+    </div>
+  </div>
+</nav>
+
+<header id="conteudo" class="hero">
+  <div>
+    <p class="eyebrow" data-i18n="verify.eyebrow">Verificador no teu browser</p>
+    <h1 data-i18n="verify.h1">Verifica um recibo ou um mandato de compra</h1>
+    <p class="lead" data-i18n="verify.lead">Cola o JSON ou escolhe um ficheiro neste computador. A página confere as assinaturas, a cadeia de hashes e, se pedires, o mandato de compra. As chaves públicas já vêm no recibo.</p>
+    <p class="privacy" data-i18n="verify.privacy">100% offline in your browser — zero server calls, zero uploads, zero tracking, no blockchain.</p>
+  </div>
+</header>
+
+<section class="form" aria-labelledby="modos">
+  <h2 id="modos" data-i18n="verify.modes">O que queres verificar</h2>
+  <div class="modes" role="group" aria-labelledby="modos">
+    <button type="button" id="modeReceipt" aria-pressed="true" data-i18n="verify.modeReceipt">Recibo BotVow</button>
+    <button type="button" id="modeMandate" aria-pressed="false" data-i18n="verify.modeMandate">Mandato de compra</button>
+  </div>
+
+  <div id="receiptFields">
+    <label for="receiptJson" data-i18n="verify.receiptLabel">JSON do recibo</label>
+    <textarea id="receiptJson" class="mono" spellcheck="false"></textarea>
+    <label for="receiptFile" data-i18n="verify.receiptFile">Ou escolhe um ficheiro JSON neste computador</label>
+    <input type="file" id="receiptFile" accept="application/json,.json">
+  </div>
+
+  <div id="mandateFields" hidden>
+    <div class="file-row two">
+      <div>
+        <label for="mandateJson" data-i18n="verify.mandateLabel">JSON do mandato</label>
+        <textarea id="mandateJson" class="mono" spellcheck="false"></textarea>
+        <label for="mandateFile" data-i18n="verify.mandateFile">Ficheiro do mandato</label>
+        <input type="file" id="mandateFile" accept="application/json,.json">
+      </div>
+      <div>
+        <label for="resultJson" data-i18n="verify.resultLabel">JSON do resultado da compra</label>
+        <textarea id="resultJson" class="mono" spellcheck="false"></textarea>
+        <label for="resultFile" data-i18n="verify.resultFile">Ficheiro do resultado</label>
+        <input type="file" id="resultFile" accept="application/json,.json">
+      </div>
+    </div>
+    <p class="small mute" data-i18n="verify.mandateHint">Um mandato cancelado pode ser verificado só com o recibo do mandato.</p>
+  </div>
+
+  <p class="actions">
+    <button type="button" class="btn" id="verificar" data-i18n="verify.btn">Verificar</button>
+  </p>
+  <p id="semEd" class="notice" hidden data-i18n="verify.semEd">O teu browser ainda não tem assinaturas Ed25519 na Web Crypto. Atualiza o Chrome, o Edge, o Firefox ou o Safari e volta a tentar.</p>
+  <p id="estado" class="estado" role="status" aria-live="polite"></p>
+</section>
+
+<section aria-labelledby="exemplos">
+  <h2 id="exemplos" data-i18n="verify.examplesH">Exemplos reais, com um clique</h2>
+  <p class="small mute" data-i18n="verify.examplesP">Cadeias fictícias do kit de conformidade. As chaves são de demonstração: nunca as uses para um voto real.</p>
+  <div class="examples">
+    <button type="button" data-example="valid">
+      <span class="ex-k" data-i18n="verify.ex1k">PASS</span>
+      <span data-i18n="verify.ex1">Cadeia válida, co-assinada (compromisso e selo)</span>
+    </button>
+    <button type="button" data-example="tampered">
+      <span class="ex-k" data-i18n="verify.ex2k">FAIL</span>
+      <span data-i18n="verify.ex2">Cadeia alterada depois de assinada</span>
+    </button>
+    <button type="button" data-example="mandate-ok">
+      <span class="ex-k" data-i18n="verify.ex3k">PASS</span>
+      <span data-i18n="verify.ex3">Mandato de compra e resultado válidos</span>
+    </button>
+    <button type="button" data-example="mandate-over">
+      <span class="ex-k" data-i18n="verify.ex4k">FAIL</span>
+      <span data-i18n="verify.ex4">Mandato violado: o valor passa o limite</span>
+    </button>
+  </div>
+</section>
+
+<section id="resultado" hidden>
+  <h2 data-i18n="verify.res">Resultado</h2>
+  <div id="report" class="report"></div>
+</section>
+
+<section>
+  <p class="notice" data-i18n="verify.aviso">Isto é prova técnica, não um notário nem um contrato. Os exemplos usam bots e chaves fictícios.</p>
+  <p><a href="/" data-i18n="verify.voltar">Voltar ao início</a> · <a href="/criar/" data-i18n="cta">Criar um recibo</a> · <a href="/dev/" data-i18n="cta.dev">Para bots e programadores</a></p>
+</section>
+
+<footer class="site">
+  <p class="caps brass" data-i18n="footer.projects">Projetos</p>
+  <ul class="projects" aria-label="Projetos">
+    <li><a href="https://botvow.org/" aria-current="page" data-i18n="proj.botvow">BotVow</a></li>
+    <li><a href="https://estanoir.org/" data-i18n="proj.estanoir">Está no Ir</a></li>
+    <li><a href="https://zib.botvow.org/" data-i18n="proj.zib">Zib</a></li>
+  </ul>
+  <p class="small foot-what" data-i18n="footer.what">BotVow: recibos do que os bots combinaram. Zib: cofre grátis para herança digital e informação de emergência. Está no Ir: o caderno das idas de 1 a 3 dias, com o programa feito em casa.</p>
+  <p class="mute small foot-note" data-i18n="footer.note">Grátis. Código aberto. Versão de teste (v0.3.3).</p>
+  <p class="mute small">Copyright (c) 2026 Helder Manuel Viana and BotVow contributors</p>
+  <p class="mute small foot-contact"><span data-i18n="footer.contact">Contacto:</span> <a href="mailto:hmv@mail.grokbot.com">hmv@mail.grokbot.com</a></p>
+</footer>
+</div>
+<script type="module" src="/verify/verify.js?v=20261223a"></script>
+</body>
+</html>

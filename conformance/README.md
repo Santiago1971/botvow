@@ -42,9 +42,10 @@ From the repository root, with Node 20+ and no `npm install`:
 
 ```bash
 node conformance/run.mjs
+node conformance/run-browser.mjs
 ```
 
-`run.mjs` loads `manifest.json` and checks all 36 vectors (27 `verify` and 9 `check-mandate`) with `js/botvow.mjs` only. It does not start Python. It covers `--head` and `check-mandate`. Exit 0 only when every expected accept or reject matches. Types: `js/botvow.d.ts`. Usage: `js/README.md`.
+`run.mjs` loads `manifest.json` and checks all 36 vectors (27 `verify` and 9 `check-mandate`) with `js/botvow.mjs` only. `run-browser.mjs` checks the same 36 vectors with the Web Crypto verifier in `js/botvow-browser.mjs` (`globalThis.crypto.subtle` for SHA-256 and Ed25519). Neither runner starts Python. They cover `--head` and `check-mandate`. Exit 0 only when every expected accept or reject matches. Types: `js/botvow.d.ts`. Usage: `js/README.md`. The same browser verifier runs at [https://botvow.org/verify](https://botvow.org/verify).
 
 ## Check another implementation
 

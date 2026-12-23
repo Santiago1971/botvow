@@ -35,3 +35,7 @@ jobs:
         run: node conformance/run.mjs
       - name: Node verifier unit tests
         run: node --test tests/test_node_verifier.mjs
+      - name: Web Crypto browser verifier conformance kit (36 vectors)
+        run: node conformance/run-browser.mjs
+      - name: Static check of the /verify page
+        run: node tests/check_verify_page.mjs

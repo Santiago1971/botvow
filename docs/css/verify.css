@@ -1,0 +1,47 @@
+/* /verify — offline receipt and mandate checker. Same tokens as base.css. */
+
+.privacy{
+  border:1px solid var(--accent-deep);
+  border-left:4px solid var(--accent);
+  background:color-mix(in srgb,var(--accent) 12%,var(--sheet));
+  padding:.9rem 1rem;
+  margin:1.4rem 0 0;
+  font:500 .92rem/1.45 var(--font-ui);
+}
+.modes{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.2rem 0 0}
+.modes button{
+  background:transparent;border:1px solid var(--ink);padding:.55rem 1rem;
+  font:500 .78rem var(--font-ui);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:var(--ink)
+}
+.modes button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.modes button:hover,.modes button:focus-visible{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.examples{display:grid;gap:.7rem;margin:1rem 0 0}
+@media(min-width:760px){.examples{grid-template-columns:1fr 1fr}}
+.examples button{
+  text-align:left;background:var(--sheet);border:1px solid var(--line);padding:.9rem 1rem;
+  font:.9rem/1.4 var(--font-ui);cursor:pointer;color:var(--ink)
+}
+.examples button:hover,.examples button:focus-visible{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--sheet))}
+.examples .ex-k{display:block;font:500 .68rem var(--font-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--accent-deep);margin-bottom:.25rem}
+.file-row{display:grid;gap:1rem;margin-top:1rem}
+@media(min-width:760px){.file-row.two{grid-template-columns:1fr 1fr}}
+.file-row input[type=file]{width:100%;font:.85rem var(--font-ui)}
+.badge{
+  display:inline-block;font:500 .78rem var(--font-ui);letter-spacing:.16em;text-transform:uppercase;
+  padding:.35rem .7rem;border:1px solid var(--ink)
+}
+.badge.pass{background:#1d6b32;border-color:#1d6b32;color:#fff}
+.badge.fail{background:#8a1c1c;border-color:#8a1c1c;color:#fff}
+.report{margin-top:1.2rem}
+.report h3{margin-top:1.4rem}
+.kv{display:grid;gap:.35rem 1.2rem;font:.9rem/1.45 var(--font-ui);margin:.6rem 0 0}
+@media(min-width:640px){.kv{grid-template-columns:10rem 1fr}}
+.kv dt{color:var(--mute);margin:0}
+.kv dd{margin:0;word-break:break-all}
+.table-scroll{overflow-x:auto;margin:1rem 0 0;-webkit-overflow-scrolling:touch}
+table.report-table{width:100%;border-collapse:collapse;font:.82rem/1.4 var(--font-ui);min-width:36rem}
+table.report-table th,table.report-table td{border:1px solid var(--line);padding:.55rem .6rem;vertical-align:top;text-align:left}
+table.report-table thead th{font-weight:500;background:var(--sheet);color:var(--accent-deep)}
+.ok{color:#1d6b32}.bad{color:#8a1c1c}
+.errors{margin:.8rem 0 0;padding-left:1.2rem;font:.9rem/1.45 var(--font-ui)}
+.errors li{margin:.25rem 0}
