@@ -23,6 +23,8 @@ IDENTICAL_COPIES = (
     ("conformance/vectors/mandate-result-valid.json", "docs/verify/examples/mandate-result-valid.json"),
     ("conformance/vectors/mandate-over-limit.json", "docs/verify/examples/mandate-over-limit.json"),
     ("conformance/vectors/mandate-result-over-limit.json", "docs/verify/examples/mandate-result-over-limit.json"),
+    ("schemas/botvow-0.3.schema.json", "docs/schemas/botvow-0.3.schema.json"),
+    ("schemas/purchase-mandate.schema.json", "docs/schemas/purchase-mandate.schema.json"),
 )
 
 def read(path):

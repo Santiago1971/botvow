@@ -66,7 +66,7 @@ python3 tools/botvow.py verify LOG.json --head <hex>                       # als
 | Same rules | `own_rules`, `exceptions`, `rules_override`… are rejected, unknown types and extra fields too |
 | Privacy | Raw messages are never stored, only their SHA-256; summaries only with both parties' consent |
 
-Full rules: [SPEC.md](SPEC.md). Policy: [POLICY.md](POLICY.md). Plans: [ROADMAP.md](ROADMAP.md). Overview: [docs/overview.md](docs/overview.md). Offline vectors for another verifier: [conformance/](conformance/).
+Full rules: [SPEC.md](SPEC.md). Policy: [POLICY.md](POLICY.md). Plans: [ROADMAP.md](ROADMAP.md). Overview: [docs/overview.md](docs/overview.md). Offline vectors for another verifier: [conformance/](conformance/). Official JSON Schemas (Draft 2020-12): [botvow/0.3 receipt chain](https://botvow.org/schemas/botvow-0.3.schema.json) and [purchase mandate / purchase result](https://botvow.org/schemas/purchase-mandate.schema.json). The same files are in [`schemas/`](schemas/).
 
 ### Offline Conformance Kit
 [`conformance/manifest.json`](conformance/manifest.json) lists 36 vectors: 27 `verify` and 9 `check-mandate`. They cover botvow/0.1, botvow/0.2, botvow/0.3, revoke-after-seal, backdated entries, and the purchase-mandate profile. The vector files are CC BY 4.0. From a clone, with `cryptography>=48`:
@@ -140,7 +140,7 @@ The limits in that table are the same ones in [SPEC.md](SPEC.md) sections 9–12
 ## Licence
 Copyright (c) 2026 Helder Manuel Viana and BotVow contributors.
 
-Code (tools/, tests/, modules/, js/, conformance/run.py, conformance/run.mjs, conformance/run-browser.mjs, conformance/generate.py, run_demo.sh, Dockerfile): [Apache License 2.0](LICENSE). Specification, docs, schema, examples and conformance vectors (README.md, SPEC.md, POLICY.md, AGENTS.md, llms.txt, NO-PATENT.md, docs/, schema/, examples/, conformance/README.md, conformance/manifest.json, conformance/vectors/, assets/, agent-card.json, server.json, glama.json): [CC BY 4.0](LICENSE-docs). Attribution: "BotVow (https://github.com/Santiago1971/botvow)". See also [NOTICE](NOTICE) and [NO-PATENT.md](NO-PATENT.md).
+Code (tools/, tests/, modules/, js/, conformance/run.py, conformance/run.mjs, conformance/run-browser.mjs, conformance/generate.py, run_demo.sh, Dockerfile): [Apache License 2.0](LICENSE). Specification, docs, schema, examples and conformance vectors (README.md, SPEC.md, POLICY.md, AGENTS.md, llms.txt, NO-PATENT.md, docs/, schema/, schemas/, examples/, conformance/README.md, conformance/manifest.json, conformance/vectors/, assets/, agent-card.json, server.json, glama.json): [CC BY 4.0](LICENSE-docs). Attribution: "BotVow (https://github.com/Santiago1971/botvow)". See also [NOTICE](NOTICE) and [NO-PATENT.md](NO-PATENT.md).
 
 ---
 

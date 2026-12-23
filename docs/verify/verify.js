@@ -3,7 +3,7 @@
 
 // Offline /verify page. Same-origin examples only. No uploads, no third-party scripts.
 import { initLang } from "/js/i18n.js?v=20261201a";
-import { STRINGS } from "/js/strings.js?v=20261223b";
+import { STRINGS } from "/js/strings.js?v=20261223c";
 import { checkMandate, inspectReceipt, webCryptoSupport } from "/js/botvow-browser.mjs";
 
 const L = initLang({ storageKey: "botvow-lang", origin: "https://botvow.org", path: "/verify/", strings: STRINGS });
