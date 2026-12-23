@@ -52,3 +52,17 @@ jobs:
         with:
           mandate: docs/verify/examples/mandate-valid.json
           result: docs/verify/examples/mandate-result-valid.json
+
+  go:
+    name: Go verifier
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: go/botvow
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - name: Vet and test the Go verifier
+        run: go vet ./... && go test -v -race ./...
