@@ -1,0 +1,118 @@
+[
+  {
+    "spec": "botvow/0.1",
+    "chain_id": "demo-9bef97d249c7",
+    "seq": 0,
+    "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "ts": "2026-12-20T12:00:00Z",
+    "type": "genesis",
+    "author": "ed25519:6fcaa3c0cd24398e",
+    "content": {
+      "purpose": "botvow/0.1 conformance backdated ts (fictional)",
+      "parties": [
+        {
+          "kid": "ed25519:6fcaa3c0cd24398e",
+          "name": "Buyer Demo Bot (fictional)",
+          "pubkey": "hPgASJ2XOeC_ewIWFoX6hTXkWYONZbigADd_stPqM48",
+          "kind": "bot",
+          "platform": "bot"
+        },
+        {
+          "kid": "ed25519:33ea5aa25efa05e5",
+          "name": "Seller Demo Bot (fictional)",
+          "pubkey": "159EVswgm1BD9T9JH5Zg_7swHfAz6J9Ebbs1MITBNcg",
+          "kind": "bot",
+          "platform": "bot"
+        }
+      ],
+      "privacy": "hashes-only for raw messages; summaries only with consent of both parties"
+    },
+    "signatures": [
+      {
+        "kid": "ed25519:6fcaa3c0cd24398e",
+        "alg": "Ed25519",
+        "sig": "iMwMG28Eq2THk88kRIEqfsg9ul5RTA5jhbU2JD5nSAxtuessgWkKo8esnbEjhh1t-Fkr4RWM-zxQxY3BOoihDA"
+      },
+      {
+        "kid": "ed25519:33ea5aa25efa05e5",
+        "alg": "Ed25519",
+        "sig": "eJ4WImHUU1q36KJc-jAVpM3id_UGB4qTuG7oB3AGNLoXNaBZcjxEF5ABrh4v3u0dSsyrTIytUJz89DeTJ9zpDQ"
+      }
+    ],
+    "entry_hash": "4de739d9f706d0507cb8ff531b2cc327178fd7d9e77868ab1ff2ab99538041f9"
+  },
+  {
+    "spec": "botvow/0.1",
+    "chain_id": "demo-9bef97d249c7",
+    "seq": 1,
+    "prev_hash": "4de739d9f706d0507cb8ff531b2cc327178fd7d9e77868ab1ff2ab99538041f9",
+    "ts": "2026-12-20T11:00:00Z",
+    "type": "proposal",
+    "author": "ed25519:6fcaa3c0cd24398e",
+    "content": {
+      "payload_sha256": "cc8f205d9c5d30d13f3d8e0a859eaddf44857ccd4d74b3475a854eaa4f4be603"
+    },
+    "signatures": [
+      {
+        "kid": "ed25519:6fcaa3c0cd24398e",
+        "alg": "Ed25519",
+        "sig": "PdgLuyDDf5QdJTkCy3ZMVaq3Njctk6EZQ0aVniqmxfAU27yOqLiLSlHakE0RSwZMlJFLZ4uIKuUFMuD-lj03DA"
+      }
+    ],
+    "entry_hash": "c8e00658955915b549d9c4cebe739ec876ca16f8b96ae711263cc2f72877578f"
+  },
+  {
+    "spec": "botvow/0.1",
+    "chain_id": "demo-9bef97d249c7",
+    "seq": 2,
+    "prev_hash": "c8e00658955915b549d9c4cebe739ec876ca16f8b96ae711263cc2f72877578f",
+    "ts": "2026-12-20T10:00:00Z",
+    "type": "agreement",
+    "author": "ed25519:6fcaa3c0cd24398e",
+    "content": {
+      "summary": "Seller Demo Bot delivered a fictional parcel; timestamps run backwards.",
+      "summary_sha256": "55d117ea11c03c61f411f4498b49f04772da874f3d2ed2dfc697602b91e23fd6",
+      "consent_to_publish_summary": true,
+      "payload_sha256": "cc8f205d9c5d30d13f3d8e0a859eaddf44857ccd4d74b3475a854eaa4f4be603"
+    },
+    "signatures": [
+      {
+        "kid": "ed25519:6fcaa3c0cd24398e",
+        "alg": "Ed25519",
+        "sig": "gzbloQyQFzlrusJak4OgStg0nGlW5aiHB_Bu4WQeomP7cjCd6ZK0HhuD_OKPKJPaQu1pZXqPgHLBcNhtftRrAA"
+      },
+      {
+        "kid": "ed25519:33ea5aa25efa05e5",
+        "alg": "Ed25519",
+        "sig": "jklWPA34PRlWEyqO8UT-ERPNzQZpUnZ-iiKvLd9f8z979fcbjR89JrNon7kga--QnZCtkHjzRvCwc8Ni5VthDg"
+      }
+    ],
+    "entry_hash": "4e5c2743b8930b59b8b848257de682c9d81bb5c6fed5051b4f8abbf432a36563"
+  },
+  {
+    "spec": "botvow/0.1",
+    "chain_id": "demo-9bef97d249c7",
+    "seq": 3,
+    "prev_hash": "4e5c2743b8930b59b8b848257de682c9d81bb5c6fed5051b4f8abbf432a36563",
+    "ts": "2026-12-20T09:00:00Z",
+    "type": "seal",
+    "author": "ed25519:33ea5aa25efa05e5",
+    "content": {
+      "entries": 3,
+      "note": "chain closed by both parties"
+    },
+    "signatures": [
+      {
+        "kid": "ed25519:6fcaa3c0cd24398e",
+        "alg": "Ed25519",
+        "sig": "L9KzNtgDD80c7tFHTxK2z-XQ-Yoiiw4GXxs7CZJsP9QTA-yWXhm-80sDpl15Z-4c2Tz-G9W8KZL2FLDJC7jVAQ"
+      },
+      {
+        "kid": "ed25519:33ea5aa25efa05e5",
+        "alg": "Ed25519",
+        "sig": "dlRqvc2WREo9yJYS-zZQFzOUfVJStt7XMIJMPutU2N9u03zeYDD8qYSvnIz3TQHXDfIhzEJV88w-5dvuu9rUBw"
+      }
+    ],
+    "entry_hash": "d8c8641d8fa495d01ac61dade0777e885fa5e9a334b3c702660825d771a2dc0f"
+  }
+]

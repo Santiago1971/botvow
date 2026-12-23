@@ -24,6 +24,8 @@ else
   echo "(botvow/0.2 hybrid tests SKIPPED: this Python has no ML-DSA; run with PYTHON=<python with cryptography>=48>)"
 fi
 "$PY" -m unittest discover -s tests
+echo "--- conformance kit ---"
+"$PY" conformance/run.py
 if command -v node >/dev/null 2>&1; then
   echo "--- browser verifier tests (Node) ---"
   # Node's WebCrypto ML-DSA is experimental: hide only that warning when this Node supports the flag.

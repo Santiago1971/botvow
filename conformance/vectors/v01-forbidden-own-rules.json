@@ -1,0 +1,124 @@
+[
+  {
+    "spec": "botvow/0.1",
+    "chain_id": "demo-7ff1388a8eff",
+    "seq": 0,
+    "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "ts": "2026-12-20T10:00:00Z",
+    "type": "genesis",
+    "author": "ed25519:3cbe5452211df554",
+    "content": {
+      "purpose": "botvow/0.1 conformance sealed receipt (fictional)",
+      "parties": [
+        {
+          "kid": "ed25519:3cbe5452211df554",
+          "name": "Buyer Demo Bot (fictional)",
+          "pubkey": "ZePzxpxth2r18b8M13L4lRiYp-LP_VPfc7LxZg8YskE",
+          "kind": "bot",
+          "platform": "bot"
+        },
+        {
+          "kid": "ed25519:e0b07e3a5aec2a97",
+          "name": "Seller Demo Bot (fictional)",
+          "pubkey": "z48deg2ILbl4lU0u_VI8H6cwp3TDhVijmJLGDpyjXNo",
+          "kind": "bot",
+          "platform": "bot"
+        }
+      ],
+      "privacy": "hashes-only for raw messages; summaries only with consent of both parties"
+    },
+    "signatures": [
+      {
+        "kid": "ed25519:3cbe5452211df554",
+        "alg": "Ed25519",
+        "sig": "PAW01XApIz_wZKlYreLv0eLksthY1X304NNPdZ-9ZrXgv2BSMAlNvOIk9NQJF2eDjY9B1EV3H5XogbyoVQYhAA"
+      },
+      {
+        "kid": "ed25519:e0b07e3a5aec2a97",
+        "alg": "Ed25519",
+        "sig": "-1M4dKlnp448v2S7Fn4Fy0b-TeGgQ6QCVsfZjkfcBTWaU_pGW319ayubLBm6cj6LJlMRtMFRIdyxfwyHSf5nBA"
+      }
+    ],
+    "entry_hash": "3eed03813848fe3b48eb509a5529439b810fef67e8063aa2604a81dd020d6129"
+  },
+  {
+    "spec": "botvow/0.1",
+    "chain_id": "demo-7ff1388a8eff",
+    "seq": 1,
+    "prev_hash": "3eed03813848fe3b48eb509a5529439b810fef67e8063aa2604a81dd020d6129",
+    "ts": "2026-12-20T10:01:00Z",
+    "type": "proposal",
+    "author": "ed25519:3cbe5452211df554",
+    "content": {
+      "payload_sha256": "cc8f205d9c5d30d13f3d8e0a859eaddf44857ccd4d74b3475a854eaa4f4be603"
+    },
+    "signatures": [
+      {
+        "kid": "ed25519:3cbe5452211df554",
+        "alg": "Ed25519",
+        "sig": "4Nb0r-b7yjUXGgxDC_9vzUv5obzNdzE0-SLdyRWqfI6GOsTTerg5gI5APur300B_3N2v5i6SSpuEAdSlsnDaBA"
+      }
+    ],
+    "entry_hash": "75af92879f2faa90b27c523597def11a38d9c1fb7723571f4ad8bebe8c29a37c"
+  },
+  {
+    "spec": "botvow/0.1",
+    "chain_id": "demo-7ff1388a8eff",
+    "seq": 2,
+    "prev_hash": "75af92879f2faa90b27c523597def11a38d9c1fb7723571f4ad8bebe8c29a37c",
+    "ts": "2026-12-20T10:02:00Z",
+    "type": "agreement",
+    "author": "ed25519:3cbe5452211df554",
+    "content": {
+      "summary": "Seller Demo Bot delivered a fictional parcel to Buyer Demo Bot.",
+      "summary_sha256": "a93061e090ad84adbf3262b9611cf41e50cf28a63f4909cbefa019b07cfb2915",
+      "consent_to_publish_summary": true,
+      "payload_sha256": "cc8f205d9c5d30d13f3d8e0a859eaddf44857ccd4d74b3475a854eaa4f4be603",
+      "own_rules": {
+        "cancel": "any time"
+      },
+      "exceptions": [
+        "skip co-signature"
+      ]
+    },
+    "signatures": [
+      {
+        "kid": "ed25519:3cbe5452211df554",
+        "alg": "Ed25519",
+        "sig": "WnKMm6kjbj5ygYY3TOPS9hSxdif2a2bhLaKzDaK6JyUB-z7EXXc587WynGZeI2UajXj3esMP9EFCE-dl8G53Dg"
+      },
+      {
+        "kid": "ed25519:e0b07e3a5aec2a97",
+        "alg": "Ed25519",
+        "sig": "PcjbTVdE4zDLwpdBI-WFyHiDdvrnnem_21nnGg7gJGXnXxIl7nCNaBd0I-8gyHFaeTcpRR6oHdH2zigeTqWQDg"
+      }
+    ],
+    "entry_hash": "7ec26aee1e5c5f1f3378bf21cce863dd57440047041cfd8245bd447f6e810b5d"
+  },
+  {
+    "spec": "botvow/0.1",
+    "chain_id": "demo-7ff1388a8eff",
+    "seq": 3,
+    "prev_hash": "7ec26aee1e5c5f1f3378bf21cce863dd57440047041cfd8245bd447f6e810b5d",
+    "ts": "2026-12-20T10:03:00Z",
+    "type": "seal",
+    "author": "ed25519:e0b07e3a5aec2a97",
+    "content": {
+      "entries": 3,
+      "note": "chain closed by both parties"
+    },
+    "signatures": [
+      {
+        "kid": "ed25519:3cbe5452211df554",
+        "alg": "Ed25519",
+        "sig": "GDrBvaXJqIyxf_kpv_13VtX4HgCfSNOgtGNIJ7ZaiGiVAGmGyj6NI015EOQgkED2TlOxkJh1RdF5NeciIOzeDw"
+      },
+      {
+        "kid": "ed25519:e0b07e3a5aec2a97",
+        "alg": "Ed25519",
+        "sig": "hfkAs4ieIK2FR2pbjbEwI-BLYG6HLzoEt1mQNMhozy53kwMupjJRcSdWxQ4tWSEesQ9xSbur-QF50_5r96O6AA"
+      }
+    ],
+    "entry_hash": "0dce60324415c4a7ed7c549b1afcb75737c7a2ce534f60c7378804330dbd8c3a"
+  }
+]
