@@ -1,6 +1,6 @@
 # BotVow Conformance Kit
 
-Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. This document, `manifest.json` and the vector files are CC BY 4.0 (LICENSE-docs). The runner `run.py` and `generate.py` are Apache License 2.0.
+Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. This document, `manifest.json` and the vector files are CC BY 4.0 (LICENSE-docs). The runners `run.py` and `run.mjs`, and `generate.py`, are Apache License 2.0.
 
 This directory is an offline kit of BotVow receipts. A third-party verifier, in any language, can check itself against `manifest.json` without an account, a server, or this repository's Python package. The receipts use fictional parties and demo keys derived from published seed strings. Never use them for a real vow. No private key is stored here.
 
@@ -22,7 +22,7 @@ Each object in `manifest.json` `vectors` lists:
 | `head` | Optional expected head hash for `verify --head` |
 | `python_contains` | Substring the reference Python verifier prints on a `fail` |
 | `expect_revocation` | On a `pass`, the verifier must report the revoke entry |
-| `node` | `skip` when the browser verifier does not apply (`--head`, `check-mandate`) |
+| `node` | `skip` when the browser verifier (`docs/js/verify.js`) does not apply (`--head`, `check-mandate`). The independent Node verifier in `js/botvow.mjs` still runs those vectors. |
 
 `pass` means `VERIFY OK` (or `MANDATE OK`). `fail` means `REJECTED`.
 
@@ -34,7 +34,17 @@ From the repository root, with `cryptography>=48` for hybrid receipts:
 python3 conformance/run.py
 ```
 
-The runner calls `python3 tools/botvow.py verify` or `check-mandate` for every vector, and `docs/js/verify.js` for `verify` vectors that do not need `--head`. It prints a pass/fail table and exits 0 only when every expected outcome matches.
+The Python runner calls `python3 tools/botvow.py verify` or `check-mandate` for every vector, and `docs/js/verify.js` for `verify` vectors that do not need `--head`. It prints a pass/fail table and exits 0 only when every expected outcome matches.
+
+## Run the independent Node verifier
+
+From the repository root, with Node 20+ and no `npm install`:
+
+```bash
+node conformance/run.mjs
+```
+
+`run.mjs` loads `manifest.json` and checks all 36 vectors (27 `verify` and 9 `check-mandate`) with `js/botvow.mjs` only. It does not start Python. It covers `--head` and `check-mandate`. Exit 0 only when every expected accept or reject matches. Types: `js/botvow.d.ts`. Usage: `js/README.md`.
 
 ## Check another implementation
 
