@@ -230,8 +230,17 @@ current AP2 object, and it does not move money.
   can tell the files apart. This section does not add trusted timestamps.
 
 ### 12.6 Schema (informative)
-- `schema/record-0.3.schema.json` describes the shape. The verifier checks signatures, kids,
+- `schema/record-0.3.schema.json` describes the shape of one entry. The verifier checks signatures, kids,
   revocation, refs and the chain.
+- Official JSON Schema Draft 2020-12 for a whole botvow/0.3 receipt chain:
+  [`schemas/botvow-0.3.schema.json`](schemas/botvow-0.3.schema.json), published at
+  https://botvow.org/schemas/botvow-0.3.schema.json.
+- Official JSON Schema for standalone `purchase_mandate` and `purchase_result` objects
+  (`$defs` `PurchaseMandate` and `PurchaseResult`):
+  [`schemas/purchase-mandate.schema.json`](schemas/purchase-mandate.schema.json), published at
+  https://botvow.org/schemas/purchase-mandate.schema.json.
+  The purchase-mandate profile is an application profile inside botvow/0.3; see
+  [docs/purchase-mandates.md](docs/purchase-mandates.md).
 - Reference implementation: `tools/botvow.py`. `create --spec botvow/0.3` writes a 0.3 receipt.
   `revoke` appends a revoke entry. `check-ref RECEIPT FILE` reports which ref the file's SHA-256
   matches. Without ML-DSA (`cryptography>=48`), a 0.3 receipt MUST NOT verify as OK.

@@ -3,7 +3,7 @@ repository are licensed under Creative Commons Attribution 4.0
 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
 
 That covers: README.md, SPEC.md, POLICY.md, AGENTS.md, llms.txt,
-NO-PATENT.md, docs/, schema/, examples/, conformance/README.md,
+NO-PATENT.md, docs/, schema/, schemas/, examples/, conformance/README.md,
 conformance/manifest.json, conformance/vectors/, assets/, agent-card.json,
 server.json and glama.json.
 

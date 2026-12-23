@@ -2,7 +2,7 @@
 
 Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. Licence: CC BY 4.0.
 
-A purchase mandate is an application profile inside a botvow/0.3 receipt. It records the spending limit a human owner set for a buyer agent, and, in a second receipt, the purchase result the two parties say happened. Anyone with the files can check both offline. The profile does not change botvow/0.3: no new spec version, no new entry type, and no `rules` key in `content`.
+A purchase mandate is an application profile inside a botvow/0.3 receipt. The official JSON Schema for the standalone objects is [purchase-mandate.schema.json](https://botvow.org/schemas/purchase-mandate.schema.json) (`$defs` `PurchaseMandate` and `PurchaseResult`). It records the spending limit a human owner set for a buyer agent, and, in a second receipt, the purchase result the two parties say happened. Anyone with the files can check both offline. The profile does not change botvow/0.3: no new spec version, no new entry type, and no `rules` key in `content`.
 
 BotVow does not call a payment network. Stripe Shared Payment Tokens, Visa Trusted Agent Protocol, Mastercard Agent Pay / Verifiable Intent, and Google AP2 (now at the FIDO Alliance) are the rails and the agent-recognition or checkout credentials. BotVow sits beside them as an open, neutral, offline-verifiable audit trail. A factual comparison of those systems, with their own sources, is in [where-it-fits.md](where-it-fits.md). This repository does not implement them.
 
