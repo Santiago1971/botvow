@@ -5,7 +5,8 @@
 /**
  * Static check of the GitHub Pages /verify page.
  * Fails if the page loads an external script or CDN, or if a same-origin
- * asset named by the page is missing.
+ * asset named by the page is missing. Also checks the four one-click
+ * scenarios and the "Flip 1 byte & re-verify" tamper path.
  *
  *   node tests/check_verify_page.mjs
  */
@@ -13,10 +14,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkMandate, inspectReceipt } from "../docs/js/botvow-browser.mjs";
+import { flipJsonText } from "../docs/verify/tamper.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PAGE = path.join(ROOT, "docs", "verify", "index.html");
 const html = fs.readFileSync(PAGE, "utf8");
+const EXAMPLES = path.join(ROOT, "docs", "verify", "examples");
 
 const SCRIPT_SRC = /<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi;
 
@@ -28,10 +32,21 @@ function localPath(url) {
   return path.join(ROOT, "docs", "verify", clean);
 }
 
+function loadExample(name) {
+  const file = path.join(EXAMPLES, name);
+  assert.ok(fs.existsSync(file), `missing example ${name}`);
+  return JSON.parse(fs.readFileSync(file, "utf8"));
+}
+
 assert.equal(fs.existsSync(PAGE), true, "docs/verify/index.html is missing");
 assert.match(html, /100% offline in your browser — zero server calls, zero uploads, zero tracking, no blockchain\./);
 assert.doesNotMatch(html, /<script\b[^>]*\bsrc\s*=\s*["']https?:\/\//i);
 assert.doesNotMatch(html, /cdn\.|unpkg\.com|jsdelivr|cdnjs|googleapis\.com\/ajax/i);
+assert.match(html, /id="flipByte"/);
+assert.match(html, /data-example="a2a"/);
+assert.match(html, /data-example="mcp"/);
+assert.match(html, /data-example="ap2-ok"/);
+assert.match(html, /data-example="ap2-declined"/);
 
 const scripts = [...html.matchAll(SCRIPT_SRC)].map((m) => m[1]);
 assert.ok(scripts.length >= 1, "verify page must load a local module");
@@ -55,10 +70,19 @@ for (const tag of html.matchAll(/<link\b[^>]*>/gi)) {
 const pageJs = fs.readFileSync(path.join(ROOT, "docs", "verify", "verify.js"), "utf8");
 assert.doesNotMatch(pageJs, /(?:fetch|import)\s*\(\s*["']https?:\/\//);
 assert.doesNotMatch(pageJs, /from\s+["']https?:\/\//);
-assert.match(pageJs, /\/verify\/examples\/valid-chain\.json/);
+assert.match(pageJs, /\/verify\/examples\/a2a-receipt\.json/);
+assert.match(pageJs, /\/verify\/examples\/mcp-tool-receipt\.json/);
+assert.match(pageJs, /\/verify\/examples\/ap2-mandate-approved\.json/);
+assert.match(pageJs, /\/verify\/examples\/mandate-declined-out-of-bounds\.json/);
 assert.match(pageJs, /botvow-browser\.mjs/);
+assert.match(pageJs, /tamper\.mjs/);
+assert.match(pageJs, /flipByte/);
 
-const examples = [
+const strings = fs.readFileSync(path.join(ROOT, "docs", "js", "strings.js"), "utf8");
+assert.match(strings, /'verify\.flip': 'Flip 1 byte & re-verify'/);
+assert.match(strings, /'verify\.flip': 'Alterar 1 byte e re-verificar'/);
+
+const kept = [
   "valid-chain.json",
   "tampered-chain.json",
   "mandate-valid.json",
@@ -66,11 +90,44 @@ const examples = [
   "mandate-over-limit.json",
   "mandate-result-over-limit.json",
 ];
-for (const name of examples) {
-  const file = path.join(ROOT, "docs", "verify", "examples", name);
-  assert.ok(fs.existsSync(file), `missing example ${name}`);
-  JSON.parse(fs.readFileSync(file, "utf8"));
-}
+for (const name of kept) loadExample(name);
+
+const a2a = loadExample("a2a-receipt.json");
+const mcp = loadExample("mcp-tool-receipt.json");
+const ap2Mandate = loadExample("ap2-mandate-approved.json");
+const ap2Result = loadExample("ap2-result-approved.json");
+const declinedMandate = loadExample("mandate-declined-out-of-bounds.json");
+const declinedResult = loadExample("mandate-result-declined-out-of-bounds.json");
+
+assert.equal(a2a[0].spec, "botvow/0.3");
+assert.equal(mcp[0].spec, "botvow/0.3");
+assert.equal((await inspectReceipt(a2a)).ok, true, "A2A receipt must verify");
+assert.equal((await inspectReceipt(mcp)).ok, true, "MCP receipt must verify");
+assert.equal((await inspectReceipt(ap2Mandate)).ok, true, "AP2 mandate chain must verify");
+assert.equal((await inspectReceipt(ap2Result)).ok, true, "AP2 approved result chain must verify");
+assert.equal((await checkMandate(ap2Mandate, ap2Result)).ok, true, "AP2 approved pair must pass check-mandate");
+assert.equal((await inspectReceipt(declinedMandate)).ok, true, "declined mandate chain must still verify");
+assert.equal((await inspectReceipt(declinedResult)).ok, true, "declined result chain must still verify");
+const declined = await checkMandate(declinedMandate, declinedResult);
+assert.equal(declined.ok, false, "AP2 declined out-of-bounds pair must fail check-mandate");
+assert.match(declined.errors.join("\n"), /amount_minor 6000 is greater than max_amount_minor 5000/);
+assert.equal(declinedResult.find((e) => e.content && e.content.purchase_result).content.purchase_result.status, "declined");
+
+const a2aText = fs.readFileSync(path.join(EXAMPLES, "a2a-receipt.json"), "utf8");
+assert.equal((await inspectReceipt(JSON.parse(a2aText))).ok, true);
+const flippedA2a = flipJsonText(a2aText);
+JSON.parse(flippedA2a.text);
+const flippedA2aReport = await inspectReceipt(JSON.parse(flippedA2a.text));
+assert.equal(flippedA2aReport.ok, false, "flipping 1 byte of a valid A2A receipt must fail verification");
+assert.ok(flippedA2a.field, "tamper note must name the flipped field");
+
+const approvedResultText = fs.readFileSync(path.join(EXAMPLES, "ap2-result-approved.json"), "utf8");
+const flippedResult = flipJsonText(approvedResultText);
+JSON.parse(flippedResult.text);
+assert.equal(flippedResult.field, "purchase_result.amount_minor");
+const flippedMandate = await checkMandate(ap2Mandate, JSON.parse(flippedResult.text));
+assert.equal(flippedMandate.ok, false, "flipping 1 byte of a valid mandate result must fail check-mandate");
+assert.equal((await inspectReceipt(JSON.parse(flippedResult.text))).ok, false, "flipped mandate result must fail cryptographic verification");
 
 for (const name of ["botvow-browser.mjs", "botvow-shared.mjs"]) {
   const a = fs.readFileSync(path.join(ROOT, "js", name));
