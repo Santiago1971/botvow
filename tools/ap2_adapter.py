@@ -22,13 +22,16 @@ import argparse
 import hashlib
 import json
 import os
+import subprocess
 import sys
 from datetime import datetime, timezone
 
 SCHEMA = "crosswalk-rows/1.2"
 CORPUS_ID = "january-2027-lifecycle"
+EXPECTED_READ_POLICY = "inputs_only"
 HEAD_SOURCES = {"independent_out_of_band", "supplied_with_copy", "none"}
 COVERAGE_ENTRY_KEYS = ("seq", "type", "ts", "prev_hash")
+PROVENANCE_KEYS = ("schema", "corpus_hash", "adapter_commit", "expected_read_policy")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
@@ -87,14 +90,69 @@ def _row_view(row):
     }
 
 
+def adapter_commit(root=ROOT):
+    """Short git SHA of this checkout, or 'unknown' when git is unavailable."""
+    try:
+        completed = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=root,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return "unknown"
+    sha = (completed.stdout or "").strip()
+    if completed.returncode == 0 and sha:
+        return sha
+    return "unknown"
+
+
+def build_provenance(verified, root=ROOT):
+    return {
+        "schema": SCHEMA,
+        "corpus_hash": verified.get("corpus_hash"),
+        "adapter_commit": adapter_commit(root),
+        "expected_read_policy": EXPECTED_READ_POLICY,
+    }
+
+
+def _coverage_pass_fields(source, last_seq):
+    if source == "independent_out_of_band":
+        return (
+            "bounded_independent_head",
+            f"VERIFY OK (independent_out_of_band, valid_through_seq={last_seq})",
+        )
+    if source == "supplied_with_copy":
+        return (
+            "copy_only_supplied_head",
+            f"VERIFY OK (supplied_with_copy, copy_only, valid_through_seq={last_seq})",
+        )
+    return (
+        "copy_only_unbounded",
+        f"VERIFY OK (no_head, copy_only, valid_through_seq={last_seq})",
+    )
+
+
+def _finalize_row(result):
+    """Stamp schema on every evaluated row; non-coverage rows keep coverage_scope empty."""
+    out = dict(result)
+    out["schema"] = SCHEMA
+    out.setdefault("coverage_scope", None)
+    return out
+
+
 def _base_row(row_id, bundle_sha256):
     return {
+        "schema": SCHEMA,
         "fixture": fixture_label(row_id or "unknown", bundle_sha256),
         "finding": "check_not_run",
         "attribution": None,
         "disposition": "not_evaluated",
         "native_verdict": "not_evaluated",
         "evidence": f"row.id={row_id}",
+        "coverage_scope": None,
         "valid_through_seq": None,
         "as_of_ts": None,
         "head_hash": None,
@@ -213,26 +271,36 @@ def evaluate_coverage(inputs, row_id, bundle_sha256=FIXTURES_SHA256):
         attribution = "presenter" if head_mismatch and len(errors) == 1 else (
             "presenter" if head_mismatch else "post_signing"
         )
+        native = "REJECTED"
+        coverage_scope = None
+        if head_mismatch and source == "independent_out_of_band":
+            native = "REJECTED (independent_head_mismatch)"
+            coverage_scope = "independent_head_mismatch"
         return {
+            "schema": SCHEMA,
             "fixture": fixture_label(row_id, bundle_sha256),
             "finding": "chain_verification_failed",
             "attribution": _assert_attribution_exclusive(attribution),
             "disposition": "fail",
-            "native_verdict": "REJECTED",
+            "native_verdict": native,
             "evidence": evidence if head_mismatch else errors[0],
+            "coverage_scope": coverage_scope,
             "valid_through_seq": last_seq if isinstance(last_seq, int) else None,
             "as_of_ts": last_ts if isinstance(last_ts, str) else None,
             "head_hash": last_hash if isinstance(last_hash, str) else None,
             "head_source": source,
         }
 
+    coverage_scope, native = _coverage_pass_fields(source, last_seq)
     return {
+        "schema": SCHEMA,
         "fixture": fixture_label(row_id, bundle_sha256),
         "finding": "valid",
         "attribution": None,
         "disposition": "pass",
-        "native_verdict": "VERIFY OK",
+        "native_verdict": native,
         "evidence": evidence,
+        "coverage_scope": coverage_scope,
         "valid_through_seq": last_seq,
         "as_of_ts": last_ts,
         "head_hash": last_hash,
@@ -243,12 +311,14 @@ def evaluate_coverage(inputs, row_id, bundle_sha256=FIXTURES_SHA256):
 def _fail_coverage(row_id, bundle_sha256, chain, source, presented_head, evidence, native, attribution):
     last = chain[-1] if chain and isinstance(chain[-1], dict) else {}
     return {
+        "schema": SCHEMA,
         "fixture": fixture_label(row_id, bundle_sha256),
         "finding": "chain_verification_failed",
         "attribution": _assert_attribution_exclusive(attribution),
         "disposition": "fail",
         "native_verdict": native,
         "evidence": evidence,
+        "coverage_scope": None,
         "valid_through_seq": last.get("seq"),
         "as_of_ts": last.get("ts"),
         "head_hash": last.get("entry_hash"),
@@ -507,7 +577,7 @@ def evaluate_row(row, bundle_sha256=FIXTURES_SHA256):
         result = _check_not_run(row_id, f"family={family}", bundle_sha256)
     if result.get("attribution") == "post_signing" and result.get("finding") == "signer":
         raise RuntimeError("attribution post_signing and signer are mutually exclusive")
-    return result
+    return _finalize_row(result)
 
 
 def load_json(path):
@@ -577,20 +647,26 @@ def evaluate_corpus_dir(corpus_dir=DEFAULT_CORPUS_DIR):
     return verified, rows
 
 
-def format_table(rows):
+def format_table(rows, provenance=None):
     headers = [
-        "row_id", "finding", "attribution", "disposition", "native_verdict",
-        "valid_through_seq", "as_of_ts", "head_hash", "head_source", "evidence",
+        "row_id", "schema", "finding", "attribution", "disposition", "native_verdict",
+        "coverage_scope", "valid_through_seq", "as_of_ts", "head_hash", "head_source", "evidence",
     ]
-    lines = ["\t".join(headers)]
+    lines = []
+    if provenance:
+        for key in PROVENANCE_KEYS:
+            lines.append(f"# {key}: {provenance.get(key)}")
+    lines.append("\t".join(headers))
     for row in rows:
         row_id = row["fixture"].split("+", 1)[0]
         values = [
             row_id,
+            row.get("schema"),
             row.get("finding"),
             row.get("attribution"),
             row.get("disposition"),
             row.get("native_verdict"),
+            row.get("coverage_scope"),
             row.get("valid_through_seq"),
             row.get("as_of_ts"),
             row.get("head_hash"),
@@ -615,18 +691,20 @@ def main(argv=None):
             print(" - " + item, file=sys.stderr)
         return 1
 
+    provenance = build_provenance(verified)
     payload = {
         "schema": SCHEMA,
         "corpus": CORPUS_ID,
         "corpus_hash": verified["corpus_hash"],
         "fixtures_sha256": verified["fixtures_sha256"],
+        "provenance": provenance,
         "rows": rows,
         "check_not_run": sum(1 for r in rows if r["finding"] == "check_not_run"),
     }
     if args.json or not args.table:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     if args.table:
-        print(format_table(rows))
+        print(format_table(rows, provenance))
     return 0
 
 
