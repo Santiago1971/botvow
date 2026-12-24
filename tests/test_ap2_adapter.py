@@ -115,6 +115,7 @@ class CorpusRowTests(unittest.TestCase):
         for row_id, row in self.rows.items():
             got = self.results[row_id]
             exp = row["expected"]
+            self.assertEqual(got["schema"], "crosswalk-rows/1.2", row_id)
             self.assertEqual(got["finding"], exp["finding"], row_id)
             self.assertEqual(got["attribution"], exp["attribution"], row_id)
             self.assertEqual(got["disposition"], exp["disposition"], row_id)
@@ -129,7 +130,13 @@ class CorpusRowTests(unittest.TestCase):
                 self.assertEqual(got["as_of_ts"], cov["as_of_ts"], row_id)
                 self.assertEqual(got["head_source"], cov["head_source"], row_id)
                 self.assertEqual(got["head_hash"], last["entry_hash"], row_id)
-                self.assertEqual(got["native_verdict"], "VERIFY OK" if exp["disposition"] == "pass" else "REJECTED")
+                self.assertIsNotNone(got["coverage_scope"], row_id)
+                if exp["disposition"] == "pass":
+                    self.assertTrue(got["native_verdict"].startswith("VERIFY OK"), row_id)
+                else:
+                    self.assertTrue(got["native_verdict"].startswith("REJECTED"), row_id)
+            else:
+                self.assertIsNone(got["coverage_scope"], row_id)
             if got["attribution"] is not None:
                 self.assertNotEqual(
                     {got["attribution"]},
@@ -167,6 +174,79 @@ class CorpusRowTests(unittest.TestCase):
             elif row_id in {"jan27-stale-epoch", "jan27-unseen-suspension"}:
                 self.assertIn("inputs.approval.epoch=1", evidence)
                 self.assertIn("inputs.published_log[", evidence)
+
+    def test_coverage_pass_forms_are_distinct(self):
+        independent = self.results["jan27-truncated-head-independent-match"]
+        supplied = self.results["jan27-truncated-head-supplied"]
+        none = self.results["jan27-truncated-head-none"]
+        mismatch = self.results["jan27-truncated-head-independent-mismatch"]
+
+        self.assertEqual(independent["disposition"], "pass")
+        self.assertEqual(independent["finding"], "valid")
+        self.assertEqual(independent["coverage_scope"], "bounded_independent_head")
+        self.assertEqual(
+            independent["native_verdict"],
+            "VERIFY OK (independent_out_of_band, valid_through_seq=3)",
+        )
+        self.assertEqual(independent["valid_through_seq"], 3)
+        self.assertEqual(independent["head_source"], "independent_out_of_band")
+
+        self.assertEqual(supplied["disposition"], "pass")
+        self.assertEqual(supplied["finding"], "valid")
+        self.assertEqual(supplied["coverage_scope"], "copy_only_supplied_head")
+        self.assertEqual(
+            supplied["native_verdict"],
+            "VERIFY OK (supplied_with_copy, copy_only, valid_through_seq=3)",
+        )
+        self.assertEqual(supplied["valid_through_seq"], 3)
+        self.assertEqual(supplied["head_source"], "supplied_with_copy")
+
+        self.assertEqual(none["disposition"], "pass")
+        self.assertEqual(none["finding"], "valid")
+        self.assertEqual(none["coverage_scope"], "copy_only_unbounded")
+        self.assertEqual(
+            none["native_verdict"],
+            "VERIFY OK (no_head, copy_only, valid_through_seq=3)",
+        )
+        self.assertEqual(none["valid_through_seq"], 3)
+        self.assertEqual(none["head_source"], "none")
+
+        self.assertNotEqual(independent["coverage_scope"], supplied["coverage_scope"])
+        self.assertNotEqual(independent["coverage_scope"], none["coverage_scope"])
+        self.assertNotEqual(supplied["coverage_scope"], none["coverage_scope"])
+        self.assertNotEqual(independent["native_verdict"], supplied["native_verdict"])
+        self.assertNotEqual(independent["native_verdict"], none["native_verdict"])
+        self.assertNotEqual(supplied["native_verdict"], none["native_verdict"])
+
+        self.assertEqual(mismatch["finding"], "chain_verification_failed")
+        self.assertEqual(mismatch["attribution"], "presenter")
+        self.assertEqual(mismatch["disposition"], "fail")
+        self.assertEqual(mismatch["coverage_scope"], "independent_head_mismatch")
+        self.assertTrue(mismatch["native_verdict"].startswith("REJECTED"))
+        self.assertEqual(mismatch["valid_through_seq"], 3)
+        self.assertEqual(mismatch["head_source"], "independent_out_of_band")
+
+    def test_frozen_expected_has_zero_divergences(self):
+        divergences = []
+        check_not_run = 0
+        for row_id, row in self.rows.items():
+            got = self.results[row_id]
+            exp = row["expected"]
+            if got["finding"] == "check_not_run":
+                check_not_run += 1
+            for field in ("finding", "attribution", "disposition"):
+                if got[field] != exp[field]:
+                    divergences.append((row_id, field, got[field], exp[field]))
+            if row["family"] == "coverage":
+                cov = exp["coverage"]
+                for field in ("valid_through_seq", "as_of_ts", "head_source"):
+                    if got[field] != cov[field]:
+                        divergences.append((row_id, field, got[field], cov[field]))
+                last = row["inputs"]["chain"][-1]
+                if got["head_hash"] != last["entry_hash"]:
+                    divergences.append((row_id, "head_hash", got["head_hash"], last["entry_hash"]))
+        self.assertEqual(check_not_run, 0)
+        self.assertEqual(divergences, [])
 
 
 class IsolationTests(unittest.TestCase):
@@ -262,6 +342,7 @@ class EdgeCaseTests(unittest.TestCase):
         got = ap2.evaluate_row({"id": "x", "family": "approval_epoch", "inputs": {}})
         self.assertEqual(got["finding"], "check_not_run")
         self.assertEqual(got["disposition"], "not_evaluated")
+        self.assertEqual(got["schema"], "crosswalk-rows/1.2")
 
     def test_supplied_head_mismatch_fails(self):
         fixtures = load_fixtures()
@@ -271,6 +352,14 @@ class EdgeCaseTests(unittest.TestCase):
         self.assertEqual(got["finding"], "chain_verification_failed")
         self.assertEqual(got["attribution"], "presenter")
         self.assertEqual(got["native_verdict"], "REJECTED")
+
+    def test_adapter_commit_falls_back_when_not_a_git_checkout(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(ap2.adapter_commit(tmp), "unknown")
+        sha = ap2.adapter_commit()
+        self.assertTrue(sha)
+        self.assertNotEqual(sha, "")
 
 
 class CliTests(unittest.TestCase):
@@ -285,11 +374,47 @@ class CliTests(unittest.TestCase):
         self.assertEqual(payload["schema"], "crosswalk-rows/1.2")
         self.assertEqual(len(payload["rows"]), 10)
         self.assertEqual(payload["check_not_run"], 0)
+        provenance = payload["provenance"]
+        self.assertEqual(provenance["schema"], "crosswalk-rows/1.2")
+        self.assertEqual(provenance["corpus_hash"], PINNED_CORPUS_HASH)
+        self.assertEqual(provenance["expected_read_policy"], "inputs_only")
+        self.assertTrue(provenance["adapter_commit"])
+        for row in payload["rows"]:
+            self.assertEqual(row["schema"], "crosswalk-rows/1.2")
+            self.assertIn("coverage_scope", row)
         buf = StringIO()
         with patch("sys.stdout", buf):
             rc = ap2.main(["--table"])
         self.assertEqual(rc, 0)
-        self.assertIn("jan27-stale-status", buf.getvalue())
+        table = buf.getvalue()
+        lines = table.splitlines()
+        self.assertEqual(lines[0], "# schema: crosswalk-rows/1.2")
+        self.assertEqual(lines[1], f"# corpus_hash: {PINNED_CORPUS_HASH}")
+        self.assertTrue(lines[2].startswith("# adapter_commit: "))
+        self.assertEqual(lines[3], "# expected_read_policy: inputs_only")
+        headers = lines[4].split("\t")
+        self.assertIn("schema", headers)
+        self.assertIn("coverage_scope", headers)
+        self.assertIn("jan27-stale-status", table)
+        schema_idx = headers.index("schema")
+        scope_idx = headers.index("coverage_scope")
+        verdict_idx = headers.index("native_verdict")
+        by_id = {}
+        for line in lines[5:]:
+            cols = line.split("\t")
+            by_id[cols[0]] = cols
+            self.assertEqual(cols[schema_idx], "crosswalk-rows/1.2")
+        self.assertEqual(by_id["jan27-truncated-head-independent-match"][scope_idx], "bounded_independent_head")
+        self.assertEqual(by_id["jan27-truncated-head-supplied"][scope_idx], "copy_only_supplied_head")
+        self.assertEqual(by_id["jan27-truncated-head-none"][scope_idx], "copy_only_unbounded")
+        self.assertEqual(by_id["jan27-truncated-head-independent-mismatch"][scope_idx], "independent_head_mismatch")
+        self.assertEqual(by_id["jan27-stale-status"][scope_idx], "")
+        independent_verdict = by_id["jan27-truncated-head-independent-match"][verdict_idx]
+        supplied_verdict = by_id["jan27-truncated-head-supplied"][verdict_idx]
+        none_verdict = by_id["jan27-truncated-head-none"][verdict_idx]
+        self.assertNotEqual(independent_verdict, supplied_verdict)
+        self.assertNotEqual(independent_verdict, none_verdict)
+        self.assertNotEqual(supplied_verdict, none_verdict)
 
 
 if __name__ == "__main__":
