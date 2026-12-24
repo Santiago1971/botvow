@@ -45,7 +45,7 @@ node conformance/run.mjs
 node conformance/run-browser.mjs
 ```
 
-`run.mjs` loads `manifest.json` and checks all 36 vectors (27 `verify` and 9 `check-mandate`) with `js/botvow.mjs` only. `run-browser.mjs` checks the same 36 vectors with the Web Crypto verifier in `js/botvow-browser.mjs` (`globalThis.crypto.subtle` for SHA-256 and Ed25519). Neither runner starts Python. They cover `--head` and `check-mandate`. Exit 0 only when every expected accept or reject matches. Types: `js/botvow.d.ts`. Usage: `js/README.md`. The same browser verifier runs at [https://botvow.org/verify](https://botvow.org/verify).
+`run.mjs` loads `manifest.json` and checks all 37 vectors (27 `verify` and 10 `check-mandate`) with `js/botvow.mjs` only. `run-browser.mjs` checks the same 37 vectors with the Web Crypto verifier in `js/botvow-browser.mjs` (`globalThis.crypto.subtle` for SHA-256 and Ed25519). Neither runner starts Python. They cover `--head` and `check-mandate`. Exit 0 only when every expected accept or reject matches. Types: `js/botvow.d.ts`. Usage: `js/README.md`. The same browser verifier runs at [https://botvow.org/verify](https://botvow.org/verify).
 
 ## Run the independent Go verifier
 
@@ -56,7 +56,7 @@ go vet ./...
 go test -v -race ./...
 ```
 
-The tests load `manifest.json` and check all 36 vectors with `VerifyChain` / `VerifyChainHead` and `CheckMandate`. Usage: [`go/botvow/README.md`](../go/botvow/README.md).
+The tests load `manifest.json` and check all 37 vectors with `VerifyChain` / `VerifyChainHead` and `CheckMandate`. Usage: [`go/botvow/README.md`](../go/botvow/README.md).
 
 ## Check another implementation
 
@@ -99,7 +99,7 @@ A copy that stops at the seal still verifies. Compare it with the published head
 - Valid sealed receipts: `botvow/0.1`, `botvow/0.2`, and `botvow/0.3` with `refs`.
 - Forbidden `content` keys (`rules`, `own_rules`, `exceptions`, `policy_override`) are rejected even if every party signed.
 - A missing co-signature or an invalid signature is rejected.
-- `check-mandate`: one valid mandate and result (`MANDATE OK`); over-limit amount, wrong currency, disallowed merchant, disallowed MCC, wildcard allowlist, outside time window, cancelled mandate (`termination` then `seal`), and a float amount (all `REJECTED`).
+- `check-mandate`: one valid mandate and result (`MANDATE OK`); over-limit amount, wrong currency, disallowed merchant, disallowed MCC, wildcard allowlist, outside time window, cancelled mandate (`termination` then `seal`), a float amount, and a declined out-of-bounds attempt (all `REJECTED`). A `declined` or `failed` status does not excuse an amount, merchant, MCC, currency or time-window violation.
 
 ## Regenerating
 

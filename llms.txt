@@ -53,7 +53,7 @@ python3 tools/mcp_server.py
 
 ## Conformance Kit and the A2A example
 
-- Offline Conformance Kit: `conformance/manifest.json`, 36 vectors (27 `verify` and 9 `check-mandate`). Run `python3 conformance/run.py` or `node conformance/run.mjs` (independent Node.js verifier in `js/botvow.mjs`, Node 20+, no npm install). Vector files are CC BY 4.0. No network.
+- Offline Conformance Kit: `conformance/manifest.json`, 37 vectors (27 `verify` and 10 `check-mandate`). Run `python3 conformance/run.py` or `node conformance/run.mjs` (independent Node.js verifier in `js/botvow.mjs`, Node 20+, no npm install). Vector files are CC BY 4.0. No network.
 - A2A + MCP + purchase mandate: `examples/a2a-mcp-mandate/`. Co-signs a botvow/0.3 mandate with MCP `create_vow`, carries the mandate reference on an A2A task, calls local `verify_vow`, then MCP `check_mandate`. In-bounds: `MANDATE OK`. Over the mandate amount: `REJECTED`.
 
 ## Post-quantum note

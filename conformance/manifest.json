@@ -426,6 +426,21 @@
       ],
       "python_contains": "floats are rejected",
       "node": "skip"
+    },
+    {
+      "id": "mandate-declined-out-of-bounds",
+      "file": "vectors/mandate-declined-out-of-bounds.json",
+      "spec": "botvow/0.3",
+      "category": "check-mandate",
+      "expect": "fail",
+      "reason": "declined_out_of_bounds",
+      "description": "Declined purchase of 6000 is still over max_amount_minor 5000: check-mandate judges the attempt.",
+      "files": [
+        "vectors/mandate-declined-out-of-bounds.json",
+        "vectors/mandate-result-declined-out-of-bounds.json"
+      ],
+      "python_contains": "amount_minor 6000 is greater than max_amount_minor 5000",
+      "node": "skip"
     }
   ]
 }

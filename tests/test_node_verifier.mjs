@@ -233,13 +233,13 @@ describe("checkMandate public API", () => {
 });
 
 describe("conformance runner", () => {
-  test("node conformance/run.mjs matches all 36 vectors", () => {
+  test("node conformance/run.mjs matches all 37 vectors", () => {
     const proc = spawnSync(process.execPath, ["conformance/run.mjs"], {
       cwd: ROOT,
       encoding: "utf8",
     });
     assert.equal(proc.status, 0, proc.stdout + proc.stderr);
-    assert.match(proc.stdout, /36\/36 vectors matched/);
+    assert.match(proc.stdout, /37\/37 vectors matched/);
     assert.doesNotMatch(proc.stdout, /MISMATCH/);
   });
 });

@@ -4,7 +4,7 @@
 
 /**
  * Run every vector in conformance/manifest.json against the Node verifier.
- * No Python, no npm install, no network. Exit 0 only when all 36 vectors match.
+ * No Python, no npm install, no network. Exit 0 only when all 37 vectors match.
  *
  *   node conformance/run.mjs
  */

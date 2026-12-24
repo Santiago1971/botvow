@@ -672,6 +672,16 @@ def main():
         "floats are rejected",
         "mandate-float-amount.json", "mandate-result-float-amount.json",
     )
+    mandate_fail(
+        "mandate-declined-out-of-bounds",
+        base_mandate(),
+        base_result(status="declined", amount_minor=6000),
+        "declined_out_of_bounds",
+        "Declined purchase of 6000 is still over max_amount_minor 5000: check-mandate judges the attempt.",
+        "amount_minor 6000 is greater than max_amount_minor 5000",
+        "mandate-declined-out-of-bounds.json",
+        "mandate-result-declined-out-of-bounds.json",
+    )
 
     manifest = {
         "kit": "botvow-conformance/1",

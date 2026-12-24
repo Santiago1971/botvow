@@ -66,6 +66,6 @@ go vet ./...
 go test -v -race ./...
 ```
 
-The tests load `conformance/manifest.json` and check all 36 vectors (27 `verify` and 9 `check-mandate`). See [conformance/README.md](../../conformance/README.md).
+The tests load `conformance/manifest.json` and check all 37 vectors (27 `verify` and 10 `check-mandate`). See [conformance/README.md](../../conformance/README.md).
 
 A receipt is technical evidence, with no guaranteed legal value. Demo keys in `examples/` and `conformance/` are fictional.
