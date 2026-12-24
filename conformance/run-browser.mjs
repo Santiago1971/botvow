@@ -6,7 +6,7 @@
  * Run every vector in conformance/manifest.json against the Web Crypto
  * browser verifier (js/botvow-browser.mjs). Uses globalThis.crypto.subtle
  * for SHA-256 and Ed25519. No Python, no npm install, no network.
- * Exit 0 only when all 36 vectors match.
+ * Exit 0 only when all 37 vectors match.
  *
  *   node conformance/run-browser.mjs
  */

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Conformance Kit:** 37th vector `mandate-declined-out-of-bounds`. A cryptographically valid botvow/0.3 mandate and a linked `purchase_result` with `status: "declined"` and `amount_minor` 6000 over `max_amount_minor` 5000. `check-mandate` rejects the pair: obedience is judged on the attempt, even when the processor declined and no money moved. The kit is now 27 `verify` + 10 `check-mandate`. The package version stays 0.3.3.
+- **Homepage:** compact offline-verifier matrix on https://botvow.org/ for the Python, Node.js / TypeScript, browser Web Crypto, and Go implementations, each at 37/37.
 - **JSON Schemas:** official Draft 2020-12 schemas for a botvow/0.3 receipt chain and for standalone `purchase_mandate` / `purchase_result` objects, published in `schemas/` and at https://botvow.org/schemas/. The package version stays 0.3.3. The receipt format is unchanged.
 - **GitHub Action:** reusable composite action (`action.yml` + `action/verify.mjs`) verifies receipt chains and purchase-mandate pairs with the offline Node.js verifier. No `npm install`, no Python, no network. The package version stays 0.3.3.
 - **Go verifier:** independent offline verifier in `go/botvow` with no third-party modules. `go test ./...` checks all 36 Conformance Kit vectors. The package version stays 0.3.3.

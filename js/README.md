@@ -47,6 +47,6 @@ node conformance/run.mjs
 node conformance/run-browser.mjs
 ```
 
-`run.mjs` loads `conformance/manifest.json` and checks all 36 vectors (27 `verify` and 9 `check-mandate`) with the Node verifier. `run-browser.mjs` checks the same 36 vectors with the Web Crypto browser verifier. Exit 0 only when every expected accept or reject matches. See [conformance/README.md](../conformance/README.md).
+`run.mjs` loads `conformance/manifest.json` and checks all 37 vectors (27 `verify` and 10 `check-mandate`) with the Node verifier. `run-browser.mjs` checks the same 37 vectors with the Web Crypto browser verifier. Exit 0 only when every expected accept or reject matches. See [conformance/README.md](../conformance/README.md).
 
 A receipt is technical evidence, with no guaranteed legal value. Demo keys in `examples/` and `conformance/` are fictional.

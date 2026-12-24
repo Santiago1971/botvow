@@ -38,8 +38,8 @@ func TestConformanceKit(t *testing.T) {
 	if err := json.Unmarshal(raw, &man); err != nil {
 		t.Fatal(err)
 	}
-	if len(man.Vectors) != 36 {
-		t.Fatalf("expected 36 vectors, got %d", len(man.Vectors))
+	if len(man.Vectors) != 37 {
+		t.Fatalf("expected 37 vectors, got %d", len(man.Vectors))
 	}
 	verifyN, mandateN := 0, 0
 	for _, vec := range man.Vectors {
@@ -63,8 +63,8 @@ func TestConformanceKit(t *testing.T) {
 			mandateN++
 		}
 	}
-	if verifyN != 27 || mandateN != 9 {
-		t.Fatalf("expected 27 verify + 9 check-mandate, got %d + %d", verifyN, mandateN)
+	if verifyN != 27 || mandateN != 10 {
+		t.Fatalf("expected 27 verify + 10 check-mandate, got %d + %d", verifyN, mandateN)
 	}
 }
 
