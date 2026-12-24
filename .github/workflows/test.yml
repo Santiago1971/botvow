@@ -35,11 +35,11 @@ jobs:
         run: python3 -m unittest tests.test_examples
       - name: Official JSON Schema validation
         run: python3 -m unittest tests.test_schemas tests.test_docs_sync
-      - name: Node verifier conformance kit (37 vectors, no Python)
+      - name: Node verifier conformance kit (38 vectors, no Python)
         run: node conformance/run.mjs
       - name: Node verifier unit tests
         run: node --test tests/test_node_verifier.mjs
-      - name: Web Crypto browser verifier conformance kit (37 vectors)
+      - name: Web Crypto browser verifier conformance kit (38 vectors)
         run: node conformance/run-browser.mjs
       - name: Static check of the /verify page
         run: node tests/check_verify_page.mjs

@@ -569,6 +569,20 @@ def main():
         section="backdated-entry",
     ))
 
+    write("v03-truncated-before-revoke-no-head.json", v03)
+    vectors.append(vec(
+        "v03-truncated-before-revoke-no-head",
+        "vectors/v03-truncated-before-revoke-no-head.json",
+        "botvow/0.3", "verify", "pass", "ok",
+        "Same truncated-at-seal copy as v03-truncated-copy-head-mismatch, verified without --head: pass through the copy's last entry, with the coverage bound reported and no revocation in this copy.",
+        expect_coverage=True,
+        valid_through_seq=v03[-1]["seq"],
+        as_of_ts=v03[-1]["ts"],
+        head_hash=v03[-1]["entry_hash"],
+        expect_no_revocation=True,
+        section="backdated-entry",
+    ))
+
     t = copy.deepcopy(v03)
     t[2]["content"]["policy_override"] = "local"
     resign_from(t, both_signers(a3, b3), 2)

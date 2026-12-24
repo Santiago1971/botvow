@@ -123,6 +123,11 @@ func finishVerify(log []any, errors []string, expectedHead string) *VerifyResult
 	if len(log) > 0 {
 		if last := asObj(log[len(log)-1]); last != nil {
 			res.Head, _ = asString(last["entry_hash"])
+			res.HeadHash = res.Head
+			res.AsOfTS, _ = asString(last["ts"])
+			if seq, ok := asInt64(last["seq"]); ok {
+				res.ValidThroughSeq = seq
+			}
 		}
 		if first := asObj(log[0]); first != nil {
 			res.Spec, _ = asString(first["spec"])

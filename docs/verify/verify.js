@@ -3,7 +3,7 @@
 
 // Offline /verify page. Same-origin examples only. No uploads, no third-party scripts.
 import { initLang } from "/js/i18n.js?v=20261201a";
-import { STRINGS } from "/js/strings.js?v=20261224b";
+import { STRINGS } from "/js/strings.js?v=20261224c";
 import { checkMandate, inspectReceipt, webCryptoSupport } from "/js/botvow-browser.mjs";
 import { flipJsonText } from "/verify/tamper.mjs";
 
@@ -109,6 +109,13 @@ function renderReceipt(report, title) {
     [L.tr("verify.chain"), report.chain_id],
     [L.tr("verify.head"), report.head],
   ]));
+  if (report.ok && report.valid_through_seq != null && report.as_of_ts && report.head_hash) {
+    const short = String(report.head_hash).slice(0, 8);
+    box.append(el("p", {
+      class: "coverage",
+      text: L.tr("verify.coverage", { seq: report.valid_through_seq, ts: report.as_of_ts, head: short }),
+    }));
+  }
   if (report.errors && report.errors.length) {
     const ul = el("ul", { class: "errors" });
     for (const err of report.errors) ul.append(el("li", { text: err }));

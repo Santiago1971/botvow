@@ -59,7 +59,7 @@ Verify a receipt with the public keys listed in it.
 
 Arguments: `receipt_path` or `receipt`, and optional `head` (expected head hash).
 
-Returns `VERIFY OK` and the head hash, or `REJECTED` with reasons. Needs no private keys. A botvow/0.3 result also lists revocations and hash refs.
+Returns `VERIFY OK` and the head hash, or `REJECTED` with reasons. Needs no private keys. A valid result also reports how far this copy was read: last seq, last ts, and last entry hash. A botvow/0.3 result also lists revocations and hash refs.
 
 ### `check_mandate`
 
@@ -89,7 +89,7 @@ When the two keys are on different machines, use `--peer their.pub.json`, send t
 
 ## Conformance Kit and the A2A example
 
-`conformance/manifest.json` lists 37 offline vectors: 27 `verify` and 10 `check-mandate`. Run `python3 conformance/run.py` or `node conformance/run.mjs`. The Node runner uses the independent verifier in `js/botvow.mjs` (types in `js/botvow.d.ts`) and needs Node 20+, with no `npm install` and no Python. The vector files are CC BY 4.0. `examples/a2a-mcp-mandate/` co-signs a botvow/0.3 purchase mandate through MCP `create_vow`, puts the mandate reference on an A2A task, calls `verify_vow`, and runs MCP `check_mandate`. An in-bounds purchase prints `MANDATE OK`. An amount over the mandate prints `REJECTED`.
+`conformance/manifest.json` lists 38 offline vectors: 28 `verify` and 10 `check-mandate`. Run `python3 conformance/run.py` or `node conformance/run.mjs`. The Node runner uses the independent verifier in `js/botvow.mjs` (types in `js/botvow.d.ts`) and needs Node 20+, with no `npm install` and no Python. The vector files are CC BY 4.0. `examples/a2a-mcp-mandate/` co-signs a botvow/0.3 purchase mandate through MCP `create_vow`, puts the mandate reference on an A2A task, calls `verify_vow`, and runs MCP `check_mandate`. An in-bounds purchase prints `MANDATE OK`. An amount over the mandate prints `REJECTED`.
 
 ## Limits
 

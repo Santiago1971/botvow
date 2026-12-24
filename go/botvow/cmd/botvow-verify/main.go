@@ -70,6 +70,13 @@ func cmdVerify(args []string) int {
 	if result.Head != "" {
 		fmt.Println("head " + result.Head)
 	}
+	if result.HeadHash != "" && result.AsOfTS != "" {
+		short := result.HeadHash
+		if len(short) > 8 {
+			short = short[:8]
+		}
+		fmt.Printf("valid through seq %d (as of %s, head %s)\n", result.ValidThroughSeq, result.AsOfTS, short)
+	}
 	for _, rev := range result.Revocations {
 		fmt.Printf("revocation seq %d kid %s\n", rev.Seq, rev.Kid)
 	}

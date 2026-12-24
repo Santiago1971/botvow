@@ -46,6 +46,12 @@ export interface VerifyResult {
   spec: string | null;
   revocations: RevocationReport[];
   refs: RefReport[];
+  /** seq of the last verified entry in this copy. */
+  valid_through_seq: number | null;
+  /** ts of the last verified entry in this copy. */
+  as_of_ts: string | null;
+  /** entry_hash of the last verified entry in this copy. Same value as `head`. */
+  head_hash: string | null;
 }
 
 export interface CheckMandateResult {

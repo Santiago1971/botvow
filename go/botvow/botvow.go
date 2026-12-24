@@ -60,12 +60,15 @@ var (
 
 // VerifyResult is the outcome of VerifyChain.
 type VerifyResult struct {
-	OK          bool
-	Errors      []string
-	Head        string
-	Spec        string
-	Revocations []Revocation
-	Refs        []Ref
+	OK              bool
+	Errors          []string
+	Head            string
+	Spec            string
+	Revocations     []Revocation
+	Refs            []Ref
+	ValidThroughSeq int64
+	AsOfTS          string
+	HeadHash        string
 }
 
 // Revocation is a botvow/0.3 revoke entry reported after a successful or failed verify.

@@ -16,13 +16,18 @@ import { verifyReceipt, canon } from "../docs/js/verify.js";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const load = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), "utf8"));
 const clone = (x) => JSON.parse(JSON.stringify(x));
+const coverageOf = (log) => {
+  const last = log[log.length - 1];
+  return { valid_through_seq: last.seq, as_of_ts: last.ts, head_hash: last.entry_hash };
+};
 const subtle = globalThis.crypto.subtle;
 let n = 0;
 const test = async (name, fn) => { await fn(); n++; console.log("ok -", name); };
 
 // Positive: receipts produced by the Python reference tool.
 await test("example receipt (docs/examples/receipt-demo.json) verifies", async () => {
-  assert.deepEqual(await verifyReceipt(load("docs/examples/receipt-demo.json")), { ok: true });
+  const log = load("docs/examples/receipt-demo.json");
+  assert.deepEqual(await verifyReceipt(log), { ok: true, ...coverageOf(log) });
 });
 await test("Bot 2 Bot sample verifies", async () => assert.equal((await verifyReceipt(load("examples/bot2bot-log.json"))).ok, true));
 await test("open-door sample (Bot + agent) verifies", async () => assert.equal((await verifyReceipt(load("examples/open-door-log.json"))).ok, true));
@@ -130,11 +135,16 @@ for (const v of manifest) {
   }
 }
 await test("0.2 example (docs/examples/receipt-demo-v02.json) verifies and says which ML-DSA code ran", async () => {
-  const r = await verifyReceipt(load("docs/examples/receipt-demo-v02.json"), subtle, { pq: "noble" });
-  assert.deepEqual(r, { ok: true, pq: "noble" });
+  const log = load("docs/examples/receipt-demo-v02.json");
+  const r = await verifyReceipt(log, subtle, { pq: "noble" });
+  assert.deepEqual(r, { ok: true, pq: "noble", ...coverageOf(log) });
 });
-await test("0.1 results unchanged: exactly { ok: true }, no pq field", async () =>
-  assert.deepEqual(await verifyReceipt(load("examples/bot2bot-log.json")), { ok: true }));
+await test("0.1 results unchanged: ok plus coverage bound, no pq field", async () => {
+  const log = load("examples/bot2bot-log.json");
+  const r = await verifyReceipt(log);
+  assert.deepEqual(r, { ok: true, ...coverageOf(log) });
+  assert.equal("pq" in r, false);
+});
 await test("kid binds both keys (same formula as Python)", async () => {
   const p = load("docs/examples/receipt-demo-v02.json")[0].content.parties[0];
   const ub = (s) => new Uint8Array(Buffer.from(s, "base64url"));
@@ -240,8 +250,19 @@ await test("0.3 ref sha256 that is not 64 lowercase hex -> invalid", async () =>
   assert.match(r.detail, /refs sha256/);
 });
 await test("0.2 result shape is unchanged after 0.3 support", async () => {
-  assert.deepEqual(await verifyReceipt(load("docs/examples/receipt-demo-v02.json"), subtle, { pq: "noble" }), { ok: true, pq: "noble" });
-  assert.deepEqual(await verifyReceipt(load("examples/bot2bot-log.json")), { ok: true });
+  const v02 = load("docs/examples/receipt-demo-v02.json");
+  const v01 = load("examples/bot2bot-log.json");
+  assert.deepEqual(await verifyReceipt(v02, subtle, { pq: "noble" }), { ok: true, pq: "noble", ...coverageOf(v02) });
+  assert.deepEqual(await verifyReceipt(v01), { ok: true, ...coverageOf(v01) });
+});
+await test("truncated copy before revoke reports coverage and no revocation", async () => {
+  const log = load("conformance/vectors/v03-truncated-before-revoke-no-head.json");
+  const r = await verifyReceipt(log, subtle, { pq: "noble" });
+  assert.equal(r.ok, true);
+  assert.equal(r.valid_through_seq, 3);
+  assert.equal(r.as_of_ts, "2026-12-20T10:03:00Z");
+  assert.equal(r.head_hash, "a8ea4671710531a350ab2a9c8d15af8c00d4f29407fbb0a18992b3d81d8b1e06");
+  assert.deepEqual(r.revocations, []);
 });
 
 console.log(`\n${n} browser-verifier tests passed`);

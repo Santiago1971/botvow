@@ -50,6 +50,14 @@ const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, 
 const ub64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), (c) => c.charCodeAt(0));
 const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+const coverageOf = (log) => {
+  const last = Array.isArray(log) && log.length && isObj(log[log.length - 1]) ? log[log.length - 1] : null;
+  return {
+    valid_through_seq: last && Number.isInteger(last.seq) ? last.seq : null,
+    as_of_ts: last && typeof last.ts === 'string' ? last.ts : null,
+    head_hash: last && typeof last.entry_hash === 'string' ? last.entry_hash : null,
+  };
+};
 const body = (e) => { const { signatures, entry_hash, ...b } = e; return b; };
 const concat = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
 
@@ -220,10 +228,10 @@ export async function verifyReceipt(log, subtle = globalThis.crypto.subtle, opts
     if (v3) {
       if (sealAt === null || log[sealAt].content.entries !== sealAt) bad('seal');
       if (last.type !== 'seal' && last.type !== 'revoke') bad('seal');
-      return { ok: true, pq: pq.name, revocations, refs };
+      return { ok: true, pq: pq.name, revocations, refs, ...coverageOf(log) };
     }
     if (last.type !== 'seal' || last.content.entries !== log.length - 1) bad('seal');
-    return v2 ? { ok: true, pq: pq.name } : { ok: true };
+    return v2 ? { ok: true, pq: pq.name, ...coverageOf(log) } : { ok: true, ...coverageOf(log) };
   } catch (err) {
     if (err instanceof Refused) return { ok: false, code: err.code, detail: err.detail };
     return { ok: false, code: 'invalid', detail: String(err && err.message || err) };

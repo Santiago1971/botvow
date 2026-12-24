@@ -68,6 +68,7 @@ class ConformanceManifestTests(unittest.TestCase):
             "v01-backdated-ts-chain-order",
             "v03-later-ts-before-revoke",
             "v03-truncated-copy-head-mismatch",
+            "v03-truncated-before-revoke-no-head",
         ):
             self.assertIn(vid, by_id, vid)
         self.assertEqual(by_id["v03-revoke-after-seal"]["expect"], "pass")

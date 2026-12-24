@@ -1173,6 +1173,50 @@ def format_report_lines(log):
         lines.append("refs: none")
     return lines, revocations, refs
 
+def coverage_of(log):
+    """Coverage bound of the copy: last seq, last ts, last entry_hash. Not a freshness proof."""
+    empty = {"valid_through_seq": None, "as_of_ts": None, "head_hash": None}
+    if not isinstance(log, list) or not log or not isinstance(log[-1], dict):
+        return empty
+    last = log[-1]
+    seq = last.get("seq")
+    ts = last.get("ts")
+    head = last.get("entry_hash")
+    return {
+        "valid_through_seq": seq if isinstance(seq, int) and not isinstance(seq, bool) else None,
+        "as_of_ts": ts if isinstance(ts, str) else None,
+        "head_hash": head if isinstance(head, str) else None,
+    }
+
+def format_coverage_line(log):
+    cov = coverage_of(log)
+    if cov["valid_through_seq"] is None or not cov["as_of_ts"] or not cov["head_hash"]:
+        return None
+    return (
+        f"valid through seq {cov['valid_through_seq']} "
+        f"(as of {cov['as_of_ts']}, head {cov['head_hash'][:8]})"
+    )
+
+def verify_result(log, expected_head=None):
+    """Structured verify result. Keeps the existing `head` key and adds the coverage bound."""
+    errs = verify(log, expected_head)
+    cov = coverage_of(log)
+    spec = log[0].get("spec") if isinstance(log, list) and log and isinstance(log[0], dict) else None
+    revocations, refs = ([], [])
+    if spec == SPEC_V3:
+        revocations, refs = collect_report(log)
+    return {
+        "ok": not errs,
+        "errors": errs,
+        "head": cov["head_hash"],
+        "head_hash": cov["head_hash"],
+        "valid_through_seq": cov["valid_through_seq"],
+        "as_of_ts": cov["as_of_ts"],
+        "spec": spec if isinstance(spec, str) else None,
+        "revocations": revocations,
+        "refs": refs,
+    }
+
 def matching_refs(log, digest):
     found = []
     if not isinstance(log, list):
@@ -1659,15 +1703,35 @@ def cmd_verify(args):
     # A receipt must never carry a private key.
     dumped = json.dumps(log)
     if "privkey" in dumped:
+        if getattr(args, "json", False):
+            print(json.dumps({
+                "ok": False,
+                "errors": ["receipt contains a private key field; refuse to treat this as a BotVow receipt"],
+                "head": None,
+                "head_hash": None,
+                "valid_through_seq": None,
+                "as_of_ts": None,
+                "spec": None,
+                "revocations": [],
+                "refs": [],
+            }, ensure_ascii=False, indent=2))
+            return 1
         print("REJECTED\n - receipt contains a private key field; refuse to treat this as a BotVow receipt")
         return 1
-    errs = verify(log, args.head)
+    result = verify_result(log, args.head)
+    if getattr(args, "json", False):
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result["ok"] else 1
+    errs = result["errors"]
     report_lines, _, _ = format_report_lines(log)
     if errs:
         print("REJECTED\n" + "\n".join(" - " + e for e in errs))
     else:
         print("VERIFY OK")
         print(f"head {log[-1]['entry_hash']}")
+        coverage = format_coverage_line(log)
+        if coverage:
+            print(coverage)
     if log and isinstance(log, list) and isinstance(log[0], dict) and log[0].get("spec") == SPEC_V3:
         print("\n".join(report_lines))
     return 0 if not errs else 1
@@ -1748,6 +1812,7 @@ def build_parser():
     v = sub.add_parser("verify", help="verify a receipt (exit 0 = VERIFY OK)")
     v.add_argument("file")
     v.add_argument("--head", default=None)
+    v.add_argument("--json", action="store_true", help="print the structured verify result, including the coverage bound")
     v.set_defaults(func=cmd_verify)
 
     d = sub.add_parser("demo", help="rebuild the sample logs and run the built-in checks")

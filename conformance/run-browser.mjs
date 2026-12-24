@@ -6,7 +6,7 @@
  * Run every vector in conformance/manifest.json against the Web Crypto
  * browser verifier (js/botvow-browser.mjs). Uses globalThis.crypto.subtle
  * for SHA-256 and Ed25519. No Python, no npm install, no network.
- * Exit 0 only when all 37 vectors match.
+ * Exit 0 only when all 38 vectors match.
  *
  *   node conformance/run-browser.mjs
  */
@@ -43,6 +43,16 @@ function checkOutcome(vector, outcome) {
   if (expectPass && vector.expect_revocation) {
     const revs = outcome.detail && outcome.detail.revocations;
     if (!Array.isArray(revs) || revs.length === 0) return { ok: false, label: "MISMATCH" };
+  }
+  if (expectPass && vector.expect_coverage) {
+    const detail = outcome.detail || {};
+    if (detail.valid_through_seq !== vector.valid_through_seq) return { ok: false, label: "MISMATCH" };
+    if (detail.as_of_ts !== vector.as_of_ts) return { ok: false, label: "MISMATCH" };
+    if (detail.head_hash !== vector.head_hash) return { ok: false, label: "MISMATCH" };
+    if (vector.expect_no_revocation) {
+      const revs = detail.revocations;
+      if (Array.isArray(revs) && revs.length) return { ok: false, label: "MISMATCH" };
+    }
   }
   return { ok: true, label: expectPass ? "PASS" : "FAIL" };
 }

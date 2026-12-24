@@ -56,7 +56,7 @@ go run ./cmd/botvow-verify check-mandate \
   ../../conformance/vectors/mandate-result-valid.json
 ```
 
-`verify` prints `VERIFY OK` or `REJECTED`. `check-mandate` prints `MANDATE OK` or `REJECTED`.
+`verify` prints `VERIFY OK` or `REJECTED`. A valid receipt also prints `valid through seq N (as of <ts>, head <short_hash>)`. `check-mandate` prints `MANDATE OK` or `REJECTED`.
 
 ## Conformance Kit
 
@@ -66,6 +66,6 @@ go vet ./...
 go test -v -race ./...
 ```
 
-The tests load `conformance/manifest.json` and check all 37 vectors (27 `verify` and 10 `check-mandate`). See [conformance/README.md](../../conformance/README.md).
+The tests load `conformance/manifest.json` and check all 38 vectors (28 `verify` and 10 `check-mandate`). See [conformance/README.md](../../conformance/README.md).
 
 A receipt is technical evidence, with no guaranteed legal value. Demo keys in `examples/` and `conformance/` are fictional.

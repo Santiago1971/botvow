@@ -376,9 +376,16 @@ def call_verify_vow(args):
             {"complete": False, "errors": ["private key in receipt"]},
             is_error=True,
         )
-    errs = bv.verify(receipt, args.get("head"))
+    result = bv.verify_result(receipt, args.get("head"))
+    errs = result["errors"]
     report_lines, revocations, refs = bv.format_report_lines(receipt)
-    report = {"revocations": revocations, "refs": refs}
+    report = {
+        "revocations": revocations,
+        "refs": refs,
+        "head_hash": result["head_hash"],
+        "valid_through_seq": result["valid_through_seq"],
+        "as_of_ts": result["as_of_ts"],
+    }
     if errs:
         text = "REJECTED\n" + "\n".join(" - " + e for e in errs)
         if report_lines:
@@ -386,6 +393,9 @@ def call_verify_vow(args):
         return _tool_result(text, {"complete": False, "errors": errs, **report}, is_error=False)
     head = receipt[-1]["entry_hash"]
     text = f"VERIFY OK\nhead {head}"
+    coverage = bv.format_coverage_line(receipt)
+    if coverage:
+        text += "\n" + coverage
     if report_lines:
         text += "\n" + "\n".join(report_lines)
     return _tool_result(text, {"complete": True, "errors": [], "head": head, **report}, is_error=False)
