@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://botvow.org/assets/botvow-social-preview.png">
 <link rel="stylesheet" href="/css/base.css?v=20261208a">
 <link rel="stylesheet" href="/css/tema-botvow.css?v=20261201a">
-<link rel="stylesheet" href="/css/verify.css?v=20261223a">
+<link rel="stylesheet" href="/css/verify.css?v=20261224b">
 </head>
 <body>
 <a class="skip" href="#conteudo" data-i18n="skip">Saltar para o conteúdo</a>
@@ -40,11 +40,34 @@
 <header id="conteudo" class="hero">
   <div>
     <p class="eyebrow" data-i18n="verify.eyebrow">Verificador no teu browser</p>
-    <h1 data-i18n="verify.h1">Verifica um recibo ou um mandato de compra</h1>
-    <p class="lead" data-i18n="verify.lead">Cola o JSON ou escolhe um ficheiro neste computador. A página confere as assinaturas, a cadeia de hashes e, se pedires, o mandato de compra. As chaves públicas já vêm no recibo.</p>
+    <h1 data-i18n="verify.h1">Verifica um recibo A2A, MCP ou um mandato AP2</h1>
+    <p class="lead" data-i18n="verify.lead">Um clique carrega um recibo real de tarefa A2A, de chamada MCP ou de mandato de compra. A página confere as assinaturas, a cadeia de hashes e o mandato. As chaves públicas já vêm no recibo. Também podes colar o teu JSON.</p>
     <p class="privacy" data-i18n="verify.privacy">100% offline in your browser — zero server calls, zero uploads, zero tracking, no blockchain.</p>
   </div>
 </header>
+
+<section aria-labelledby="exemplos">
+  <h2 id="exemplos" data-i18n="verify.examplesH">Quatro cenários reais, com um clique</h2>
+  <p class="small mute" data-i18n="verify.examplesP">Recibos botvow/0.3 com chaves de demonstração fictícias. Nunca as uses para um voto real.</p>
+  <div class="examples">
+    <button type="button" data-example="a2a">
+      <span class="ex-k" data-i18n="verify.ex1k">PASS · A2A</span>
+      <span data-i18n="verify.ex1">Recibo de tarefa A2A, co-assinado pelos dois agentes</span>
+    </button>
+    <button type="button" data-example="mcp">
+      <span class="ex-k" data-i18n="verify.ex2k">PASS · MCP</span>
+      <span data-i18n="verify.ex2">Recibo offline de uma chamada de ferramenta MCP</span>
+    </button>
+    <button type="button" data-example="ap2-ok">
+      <span class="ex-k" data-i18n="verify.ex3k">PASS · AP2</span>
+      <span data-i18n="verify.ex3">Mandato de compra aprovado: o resultado está dentro do limite</span>
+    </button>
+    <button type="button" data-example="ap2-declined">
+      <span class="ex-k" data-i18n="verify.ex4k">FAIL · AP2</span>
+      <span data-i18n="verify.ex4">Mandato recusado e acima do limite: a tentativa conta, mesmo sem liquidação</span>
+    </button>
+  </div>
+</section>
 
 <section class="form" aria-labelledby="modos">
   <h2 id="modos" data-i18n="verify.modes">O que queres verificar</h2>
@@ -80,32 +103,12 @@
 
   <p class="actions">
     <button type="button" class="btn" id="verificar" data-i18n="verify.btn">Verificar</button>
+    <button type="button" class="btn ghost" id="flipByte" data-i18n="verify.flip">Alterar 1 byte e re-verificar</button>
+    <button type="button" class="btn ghost" id="restoreByte" hidden data-i18n="verify.restore">Repor o original</button>
   </p>
+  <p id="flipNote" class="small mute" hidden></p>
   <p id="semEd" class="notice" hidden data-i18n="verify.semEd">O teu browser ainda não tem assinaturas Ed25519 na Web Crypto. Atualiza o Chrome, o Edge, o Firefox ou o Safari e volta a tentar.</p>
   <p id="estado" class="estado" role="status" aria-live="polite"></p>
-</section>
-
-<section aria-labelledby="exemplos">
-  <h2 id="exemplos" data-i18n="verify.examplesH">Exemplos reais, com um clique</h2>
-  <p class="small mute" data-i18n="verify.examplesP">Cadeias fictícias do kit de conformidade. As chaves são de demonstração: nunca as uses para um voto real.</p>
-  <div class="examples">
-    <button type="button" data-example="valid">
-      <span class="ex-k" data-i18n="verify.ex1k">PASS</span>
-      <span data-i18n="verify.ex1">Cadeia válida, co-assinada (compromisso e selo)</span>
-    </button>
-    <button type="button" data-example="tampered">
-      <span class="ex-k" data-i18n="verify.ex2k">FAIL</span>
-      <span data-i18n="verify.ex2">Cadeia alterada depois de assinada</span>
-    </button>
-    <button type="button" data-example="mandate-ok">
-      <span class="ex-k" data-i18n="verify.ex3k">PASS</span>
-      <span data-i18n="verify.ex3">Mandato de compra e resultado válidos</span>
-    </button>
-    <button type="button" data-example="mandate-over">
-      <span class="ex-k" data-i18n="verify.ex4k">FAIL</span>
-      <span data-i18n="verify.ex4">Mandato violado: o valor passa o limite</span>
-    </button>
-  </div>
 </section>
 
 <section id="resultado" hidden>
@@ -132,6 +135,6 @@
   <p class="mute small foot-contact"><span data-i18n="footer.contact">Contacto:</span> <a href="mailto:hmv@mail.grokbot.com">hmv@mail.grokbot.com</a></p>
 </footer>
 </div>
-<script type="module" src="/verify/verify.js?v=20261223c"></script>
+<script type="module" src="/verify/verify.js?v=20261224b"></script>
 </body>
 </html>

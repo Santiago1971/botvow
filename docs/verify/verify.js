@@ -3,19 +3,21 @@
 
 // Offline /verify page. Same-origin examples only. No uploads, no third-party scripts.
 import { initLang } from "/js/i18n.js?v=20261201a";
-import { STRINGS } from "/js/strings.js?v=20261223c";
+import { STRINGS } from "/js/strings.js?v=20261224b";
 import { checkMandate, inspectReceipt, webCryptoSupport } from "/js/botvow-browser.mjs";
+import { flipJsonText } from "/verify/tamper.mjs";
 
 const L = initLang({ storageKey: "botvow-lang", origin: "https://botvow.org", path: "/verify/", strings: STRINGS });
 const $ = (id) => document.getElementById(id);
 const EXAMPLES = {
-  valid: { mode: "receipt", files: ["/verify/examples/valid-chain.json"] },
-  tampered: { mode: "receipt", files: ["/verify/examples/tampered-chain.json"] },
-  "mandate-ok": { mode: "mandate", files: ["/verify/examples/mandate-valid.json", "/verify/examples/mandate-result-valid.json"] },
-  "mandate-over": { mode: "mandate", files: ["/verify/examples/mandate-over-limit.json", "/verify/examples/mandate-result-over-limit.json"] },
+  a2a: { mode: "receipt", files: ["/verify/examples/a2a-receipt.json"] },
+  mcp: { mode: "receipt", files: ["/verify/examples/mcp-tool-receipt.json"] },
+  "ap2-ok": { mode: "mandate", files: ["/verify/examples/ap2-mandate-approved.json", "/verify/examples/ap2-result-approved.json"] },
+  "ap2-declined": { mode: "mandate", files: ["/verify/examples/mandate-declined-out-of-bounds.json", "/verify/examples/mandate-result-declined-out-of-bounds.json"] },
 };
 
 let mode = "receipt";
+let snapshot = null;
 
 function setMode(next) {
   mode = next;
@@ -32,6 +34,28 @@ function setEstado(text, kind) {
   const el = $("estado");
   el.textContent = text;
   el.className = "estado" + (kind ? " " + kind : "");
+}
+
+function hideFlipUi() {
+  $("flipNote").hidden = true;
+  $("flipNote").textContent = "";
+  $("restoreByte").hidden = true;
+}
+
+function currentTexts() {
+  return {
+    mode,
+    receipt: $("receiptJson").value,
+    mandate: $("mandateJson").value,
+    result: $("resultJson").value,
+  };
+}
+
+function applyTexts(texts) {
+  setMode(texts.mode);
+  $("receiptJson").value = texts.receipt || "";
+  $("mandateJson").value = texts.mandate || "";
+  $("resultJson").value = texts.result || "";
 }
 
 function parseJson(text, emptyKey) {
@@ -207,17 +231,24 @@ async function runVerify() {
   }
 }
 
-async function loadExample(id) {
+async function fetchExample(id) {
   const spec = EXAMPLES[id];
-  if (!spec) return;
+  if (!spec) throw new Error(L.tr("verify.exemploErro"));
+  const texts = [];
+  for (const path of spec.files) {
+    const res = await fetch(path);
+    if (!res.ok) throw new Error(L.tr("verify.exemploErro"));
+    texts.push(await res.text());
+  }
+  return { spec, texts };
+}
+
+async function loadExample(id) {
   setEstado(L.tr("verify.aCarregar"), "");
+  hideFlipUi();
+  snapshot = null;
   try {
-    const texts = [];
-    for (const path of spec.files) {
-      const res = await fetch(path);
-      if (!res.ok) throw new Error(L.tr("verify.exemploErro"));
-      texts.push(await res.text());
-    }
+    const { spec, texts } = await fetchExample(id);
     setMode(spec.mode);
     if (spec.mode === "receipt") {
       $("receiptJson").value = texts[0];
@@ -231,9 +262,57 @@ async function loadExample(id) {
   }
 }
 
-$("modeReceipt").addEventListener("click", () => setMode("receipt"));
-$("modeMandate").addEventListener("click", () => setMode("mandate"));
+function activeJsonEmpty() {
+  if (mode === "receipt") return !$("receiptJson").value.trim();
+  return !$("mandateJson").value.trim();
+}
+
+async function flipAndVerify() {
+  try {
+    if (activeJsonEmpty()) {
+      const { spec, texts } = await fetchExample("a2a");
+      setMode(spec.mode);
+      $("receiptJson").value = texts[0];
+    }
+    snapshot = currentTexts();
+    let flipped;
+    if (mode === "receipt") {
+      flipped = flipJsonText($("receiptJson").value);
+      $("receiptJson").value = flipped.text;
+    } else if ($("resultJson").value.trim()) {
+      flipped = flipJsonText($("resultJson").value);
+      $("resultJson").value = flipped.text;
+    } else {
+      flipped = flipJsonText($("mandateJson").value);
+      $("mandateJson").value = flipped.text;
+    }
+    $("flipNote").hidden = false;
+    $("flipNote").textContent = L.tr("verify.flipNote", {
+      seq: flipped.seq,
+      field: flipped.field,
+      from: flipped.from,
+      to: flipped.to,
+    });
+    $("restoreByte").hidden = false;
+    await runVerify();
+  } catch (err) {
+    setEstado(String(err && err.message || err), "bad");
+  }
+}
+
+async function restoreAndVerify() {
+  if (!snapshot) return;
+  applyTexts(snapshot);
+  hideFlipUi();
+  snapshot = null;
+  await runVerify();
+}
+
+$("modeReceipt").addEventListener("click", () => { hideFlipUi(); snapshot = null; setMode("receipt"); });
+$("modeMandate").addEventListener("click", () => { hideFlipUi(); snapshot = null; setMode("mandate"); });
 $("verificar").addEventListener("click", () => runVerify());
+$("flipByte").addEventListener("click", () => flipAndVerify());
+$("restoreByte").addEventListener("click", () => restoreAndVerify());
 $("receiptFile").addEventListener("change", async () => {
   const text = await readFile($("receiptFile"));
   if (text != null) $("receiptJson").value = text;
@@ -254,5 +333,6 @@ const support = await webCryptoSupport();
 if (!support.sha256 || !support.ed25519) {
   $("semEd").hidden = false;
   $("verificar").disabled = true;
+  $("flipByte").disabled = true;
   document.querySelectorAll("[data-example]").forEach((btn) => { btn.disabled = true; });
 }

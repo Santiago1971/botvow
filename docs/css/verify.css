@@ -15,11 +15,18 @@
 }
 .modes button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .modes button:hover,.modes button:focus-visible{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.hero{padding:2rem 0 1.4rem}
+.hero h1{max-width:22em}
 .examples{display:grid;gap:.7rem;margin:1rem 0 0}
 @media(min-width:760px){.examples{grid-template-columns:1fr 1fr}}
 .examples button{
   text-align:left;background:var(--sheet);border:1px solid var(--line);padding:.9rem 1rem;
   font:.9rem/1.4 var(--font-ui);cursor:pointer;color:var(--ink)
+}
+#flipNote{margin:.7rem 0 0}
+@media(max-width:759px){
+  textarea.mono{min-height:12rem}
+  .examples button{padding:.8rem .85rem}
 }
 .examples button:hover,.examples button:focus-visible{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--sheet))}
 .examples .ex-k{display:block;font:500 .68rem var(--font-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--accent-deep);margin-bottom:.25rem}
