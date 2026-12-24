@@ -1,0 +1,15 @@
+License split for the january-2027-corpus package:
+
+- Code (verify_corpus.py, and the generator scripts/gen_january_corpus.py
+  in the source repo): Apache License, Version 2.0
+  (http://www.apache.org/licenses/LICENSE-2.0) — SPDX: Apache-2.0.
+  Apache-2.0 carries an express patent grant and is the correct instrument
+  for software; the corpus content license deliberately does not apply here.
+
+- Content (README.md, fixtures.json, pin.json — the corpus rows, expected
+  results, and documentation): Creative Commons Attribution 4.0
+  International (CC-BY-4.0)
+  (https://creativecommons.org/licenses/by/4.0/) — adopt, adapt, and build
+  on the corpus with attribution to Paymnts (nmatt1).
+
+Copyright 2026 Paymnts (nmatt1).

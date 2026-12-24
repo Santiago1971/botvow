@@ -1,0 +1,24 @@
+# BotVow and the January-2027 AP2 corpus
+
+This folder vendors the frozen `january-2027-lifecycle` / `1.0.0` corpus published by Paymnts (nmatt1) for the AP2 #386 exchange. Content files (`README.md`, `fixtures.json`, `pin.json`) are CC-BY-4.0. `verify_corpus.py` is Apache-2.0. Attribution: Paymnts (nmatt1), source `https://github.com/nmatt1/paymnts-trail-head-conformance`. The vendored bytes are unchanged; `pin.json` lists their SHA-256 hashes.
+
+The row schema is [`../crosswalk-rows-1.md`](../crosswalk-rows-1.md) (`crosswalk-rows/1.2`).
+
+## What BotVow's core verifier checks
+
+[`tools/botvow.py verify`](../../tools/botvow.py) checks a BotVow receipt: entry shape, canonical JSON, Ed25519 (and in botvow/0.2 and botvow/0.3, ML-DSA-87) signatures, `prev_hash` linkage, seal rules, forbidden content, and botvow/0.3 revoke. `--head` compares the copy's last `entry_hash` with a published head. A valid result reports the coverage bound of *this copy*: last `seq`, last `ts`, and last `entry_hash`. A truncated copy can still verify internally. Freshness past that copy is the external head, not a fact inside the truncated log.
+
+The 38 conformance vectors in [`conformance/`](../../conformance/) stay the receipt kit. This adapter does not change them.
+
+## What the AP2 lifecycle adapter evaluates
+
+[`tools/ap2_adapter.py`](../../tools/ap2_adapter.py) reads only each row's `inputs` and emits `crosswalk-rows/1.2` fields. It does not read `expected`.
+
+- **Coverage rows.** The corpus chain is not a BotVow receipt (`seq` starts at 1; entries carry `seq`, `type`, `ts`, `prev_hash`, `entry_hash`). The adapter applies the same coverage-bound idea: recompute `entry_hash = SHA-256(JCS{seq,type,ts,prev_hash})`, check `prev_hash` links, then bind `head.hash` and `head.source` (`independent_out_of_band`, `supplied_with_copy`, `none`). Native verdicts are BotVow's `VERIFY OK` / `REJECTED`. Coverage fields are `valid_through_seq`, `as_of_ts`, `head_hash`, and `head_source`. The adapter does not consult `provenance.full_chain`.
+- **Lifecycle rows.** BotVow receipts do not carry AP2 `published_log`, `read_history`, approval `epoch`, or `freshness_bound_s`. The adapter evaluates those inputs: stale status (`hold`, last-known status kept), absent epoch (`unknown_input` / `signer` / `hold`), `approval.epoch < current_epoch` (`stale_epoch` / `fail`), and a `revoked` record in the log (`revoked_terminal` / `fail`) even if a later status prints `active`.
+
+```bash
+python3 scripts/run_ap2_corpus.py --table
+python3 -m pytest tests/test_ap2_adapter.py
+python3 -m unittest tests.test_ap2_adapter
+```
