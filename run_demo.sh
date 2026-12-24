@@ -55,6 +55,12 @@ echo "--- agent-purchase-mandate example ---"
 sh examples/agent-purchase-mandate/run.sh
 echo "--- A2A + MCP + check-mandate example ---"
 sh examples/a2a-mcp-mandate/run.sh
+echo "--- A2A first-contact receipt example ---"
+sh examples/a2a-receipt/run.sh
+echo "--- MCP tool-call receipt example ---"
+sh examples/mcp-tool-receipt/run.sh
+echo "--- AP2 purchase-mandate example ---"
+sh examples/ap2-purchase-mandate/run.sh
 echo "--- framework examples (no API key) ---"
 sh examples/frameworks/run.sh
 echo "--- module tests: translator ---"
