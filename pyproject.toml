@@ -43,7 +43,7 @@ botvow = "botvow:main"
 botvow-mcp = "mcp_server:main"
 
 [tool.setuptools]
-py-modules = ["botvow", "mcp_server", "check_schema"]
+py-modules = ["botvow", "mcp_server", "check_schema", "ap2_adapter"]
 
 [tool.setuptools.package-dir]
 "" = "tools"

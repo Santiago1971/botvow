@@ -1,0 +1,6 @@
+# Interop fixtures
+
+Vendored third-party corpora used by BotVow adapters.
+
+- [`crosswalk-rows-1.md`](crosswalk-rows-1.md) — `crosswalk-rows/1.2` row schema. Paymnts (nmatt1), CC-BY-4.0.
+- [`january-2027-corpus/`](january-2027-corpus/) — frozen January-2027 lifecycle corpus, pinned by `pin.json`. Paymnts (nmatt1). See [`january-2027-corpus/README-botvow.md`](january-2027-corpus/README-botvow.md).
