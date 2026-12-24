@@ -31,6 +31,8 @@ jobs:
         run: python3 tools/scan_private_keys.py
       - name: Run the test suite
         run: sh run_demo.sh
+      - name: Short A2A, MCP, and AP2 examples
+        run: python3 -m unittest tests.test_examples
       - name: Official JSON Schema validation
         run: python3 -m unittest tests.test_schemas tests.test_docs_sync
       - name: Node verifier conformance kit (37 vectors, no Python)
