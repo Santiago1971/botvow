@@ -209,6 +209,43 @@ class V03Tests(unittest.TestCase):
         self.assertEqual(verified["structuredContent"]["refs"][0]["sha256"], digest)
         self.assertNotIn("privkey", json.dumps(verified))
 
+    def test_truncated_before_revoke_reports_coverage_without_head(self):
+        path = os.path.join(HERE, "..", "conformance", "vectors", "v03-truncated-before-revoke-no-head.json")
+        log = bv.load_json(path)
+        self.assertEqual(bv.verify(log), [])
+        result = bv.verify_result(log)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["valid_through_seq"], 3)
+        self.assertEqual(result["as_of_ts"], "2026-12-20T10:03:00Z")
+        self.assertEqual(result["head_hash"], "a8ea4671710531a350ab2a9c8d15af8c00d4f29407fbb0a18992b3d81d8b1e06")
+        self.assertEqual(result["head"], result["head_hash"])
+        self.assertEqual(result["revocations"], [])
+        tool = os.path.join(HERE, "..", "tools", "botvow.py")
+        cli = subprocess.run([sys.executable, tool, "verify", path], capture_output=True, text=True)
+        self.assertEqual(cli.returncode, 0, cli.stdout + cli.stderr)
+        self.assertIn("VERIFY OK", cli.stdout)
+        self.assertIn("valid through seq 3 (as of 2026-12-20T10:03:00Z, head a8ea4671)", cli.stdout)
+        self.assertIn("revocations: none", cli.stdout)
+        as_json = subprocess.run([sys.executable, tool, "verify", path, "--json"], capture_output=True, text=True)
+        self.assertEqual(as_json.returncode, 0, as_json.stdout + as_json.stderr)
+        payload = json.loads(as_json.stdout)
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["valid_through_seq"], 3)
+        self.assertEqual(payload["as_of_ts"], "2026-12-20T10:03:00Z")
+        self.assertEqual(payload["head_hash"], result["head_hash"])
+        self.assertEqual(payload["revocations"], [])
+        import mcp_server as m
+        verified = m.call_verify_vow({"receipt_path": path})
+        text = verified["content"][0]["text"]
+        structured = verified["structuredContent"]
+        self.assertIn("VERIFY OK", text)
+        self.assertIn("valid through seq 3 (as of 2026-12-20T10:03:00Z, head a8ea4671)", text)
+        self.assertEqual(structured["valid_through_seq"], 3)
+        self.assertEqual(structured["as_of_ts"], "2026-12-20T10:03:00Z")
+        self.assertEqual(structured["head_hash"], result["head_hash"])
+        self.assertEqual(structured["head"], result["head"])
+        self.assertEqual(structured["revocations"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

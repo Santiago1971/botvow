@@ -22,6 +22,9 @@ Each object in `manifest.json` `vectors` lists:
 | `head` | Optional expected head hash for `verify --head` |
 | `python_contains` | Substring the reference Python verifier prints on a `fail` |
 | `expect_revocation` | On a `pass`, the verifier must report the revoke entry |
+| `expect_coverage` | On a `pass`, the verifier must report `valid_through_seq`, `as_of_ts` and `head_hash` for this copy |
+| `valid_through_seq` / `as_of_ts` / `head_hash` | Expected coverage bound of the copy (last `seq`, last `ts`, last `entry_hash`) |
+| `expect_no_revocation` | On a `pass`, the copy must report no revoke entry |
 | `node` | `skip` when the browser verifier (`docs/js/verify.js`) does not apply (`--head`, `check-mandate`). The independent Node verifier in `js/botvow.mjs` still runs those vectors. |
 
 `pass` means `VERIFY OK` (or `MANDATE OK`). `fail` means `REJECTED`.
@@ -45,7 +48,7 @@ node conformance/run.mjs
 node conformance/run-browser.mjs
 ```
 
-`run.mjs` loads `manifest.json` and checks all 37 vectors (27 `verify` and 10 `check-mandate`) with `js/botvow.mjs` only. `run-browser.mjs` checks the same 37 vectors with the Web Crypto verifier in `js/botvow-browser.mjs` (`globalThis.crypto.subtle` for SHA-256 and Ed25519). Neither runner starts Python. They cover `--head` and `check-mandate`. Exit 0 only when every expected accept or reject matches. Types: `js/botvow.d.ts`. Usage: `js/README.md`. The same browser verifier runs at [https://botvow.org/verify](https://botvow.org/verify).
+`run.mjs` loads `manifest.json` and checks all 38 vectors (28 `verify` and 10 `check-mandate`) with `js/botvow.mjs` only. `run-browser.mjs` checks the same 38 vectors with the Web Crypto verifier in `js/botvow-browser.mjs` (`globalThis.crypto.subtle` for SHA-256 and Ed25519). Neither runner starts Python. They cover `--head` and `check-mandate`. Exit 0 only when every expected accept or reject matches. Types: `js/botvow.d.ts`. Usage: `js/README.md`. The same browser verifier runs at [https://botvow.org/verify](https://botvow.org/verify).
 
 ## Run the independent Go verifier
 
@@ -56,7 +59,7 @@ go vet ./...
 go test -v -race ./...
 ```
 
-The tests load `manifest.json` and check all 37 vectors with `VerifyChain` / `VerifyChainHead` and `CheckMandate`. Usage: [`go/botvow/README.md`](../go/botvow/README.md).
+The tests load `manifest.json` and check all 38 vectors with `VerifyChain` / `VerifyChainHead` and `CheckMandate`. Usage: [`go/botvow/README.md`](../go/botvow/README.md).
 
 ## Check another implementation
 
@@ -78,7 +81,7 @@ SPEC.md section 12: a `revoke` entry may follow the seal. It is signed only by t
 | [`v03-revoke-signed-by-other-party`](vectors/v03-revoke-signed-by-other-party.json) | `fail` (`revoke_wrong_signer`) |
 | [`v03-non-revoke-after-seal`](vectors/v03-non-revoke-after-seal.json) | `fail` (`entry_after_seal`) |
 
-A copy that stops at the seal still verifies. Compare it with the published head of the longer log: [`v03-truncated-copy-head-mismatch`](vectors/v03-truncated-copy.json).
+A copy that stops at the seal still verifies. Without `--head`, that copy is valid through its own last entry: [`v03-truncated-before-revoke-no-head`](vectors/v03-truncated-before-revoke-no-head.json) expects `pass` and requires the verifier to report `valid_through_seq`, `as_of_ts` and `head_hash`, with no revocation in the truncated copy. Compare the same copy with the published head of the longer log: [`v03-truncated-copy-head-mismatch`](vectors/v03-truncated-copy.json). Internal order is settled inside the copy; freshness is the external coverage bound.
 
 ## backdated-entry
 
@@ -92,6 +95,7 @@ A copy that stops at the seal still verifies. Compare it with the published head
 | [`v01-tampered-prev-hash`](vectors/v01-tampered-prev-hash.json), [`v03-tampered-prev-hash`](vectors/v03-tampered-prev-hash.json) | `fail` (`prev_hash`) |
 | [`v01-tampered-content`](vectors/v01-tampered-content.json), [`v02-tampered-content`](vectors/v02-tampered-content.json), [`v03-tampered-content`](vectors/v03-tampered-content.json) | `fail` (`tampered_content`) |
 | [`v02-mixed-spec`](vectors/v02-mixed-spec.json), [`v03-mixed-spec`](vectors/v03-mixed-spec.json), [`v02-spec-downgraded`](vectors/v02-spec-downgraded.json), [`v03-spec-downgraded`](vectors/v03-spec-downgraded.json) | `fail` (`mixed_spec` or `downgrade`) |
+| [`v03-truncated-before-revoke-no-head`](vectors/v03-truncated-before-revoke-no-head.json) | `pass` without `--head`: valid through the copy's last `seq` / `ts` / `entry_hash`, and no revocation is visible in this copy |
 | [`v03-truncated-copy-head-mismatch`](vectors/v03-truncated-copy.json) | `fail` (`head_mismatch`) when the expected head is the revoke log |
 
 ## Other rules in the kit

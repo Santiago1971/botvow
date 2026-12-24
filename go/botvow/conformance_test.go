@@ -16,16 +16,21 @@ type manifest struct {
 }
 
 type vector struct {
-	ID               string   `json:"id"`
-	File             string   `json:"file"`
-	Spec             string   `json:"spec"`
-	Category         string   `json:"category"`
-	Expect           string   `json:"expect"`
-	Reason           string   `json:"reason"`
-	Head             string   `json:"head"`
-	PythonContains   string   `json:"python_contains"`
-	ExpectRevocation bool     `json:"expect_revocation"`
-	Files            []string `json:"files"`
+	ID                 string   `json:"id"`
+	File               string   `json:"file"`
+	Spec               string   `json:"spec"`
+	Category           string   `json:"category"`
+	Expect             string   `json:"expect"`
+	Reason             string   `json:"reason"`
+	Head               string   `json:"head"`
+	PythonContains     string   `json:"python_contains"`
+	ExpectRevocation   bool     `json:"expect_revocation"`
+	ExpectCoverage     bool     `json:"expect_coverage"`
+	ValidThroughSeq    int64    `json:"valid_through_seq"`
+	AsOfTS             string   `json:"as_of_ts"`
+	HeadHash           string   `json:"head_hash"`
+	ExpectNoRevocation bool     `json:"expect_no_revocation"`
+	Files              []string `json:"files"`
 }
 
 func TestConformanceKit(t *testing.T) {
@@ -38,8 +43,8 @@ func TestConformanceKit(t *testing.T) {
 	if err := json.Unmarshal(raw, &man); err != nil {
 		t.Fatal(err)
 	}
-	if len(man.Vectors) != 37 {
-		t.Fatalf("expected 37 vectors, got %d", len(man.Vectors))
+	if len(man.Vectors) != 38 {
+		t.Fatalf("expected 38 vectors, got %d", len(man.Vectors))
 	}
 	verifyN, mandateN := 0, 0
 	for _, vec := range man.Vectors {
@@ -63,8 +68,8 @@ func TestConformanceKit(t *testing.T) {
 			mandateN++
 		}
 	}
-	if verifyN != 27 || mandateN != 10 {
-		t.Fatalf("expected 27 verify + 10 check-mandate, got %d + %d", verifyN, mandateN)
+	if verifyN != 28 || mandateN != 10 {
+		t.Fatalf("expected 28 verify + 10 check-mandate, got %d + %d", verifyN, mandateN)
 	}
 }
 
@@ -100,6 +105,20 @@ func runVector(t *testing.T, root string, vec vector) (bool, []string) {
 	if verified.OK && vec.ExpectRevocation && len(verified.Revocations) == 0 {
 		t.Fatal("expected a revocation report")
 	}
+	if verified.OK && vec.ExpectCoverage {
+		if verified.ValidThroughSeq != vec.ValidThroughSeq {
+			t.Fatalf("coverage seq: got %d want %d", verified.ValidThroughSeq, vec.ValidThroughSeq)
+		}
+		if verified.AsOfTS != vec.AsOfTS {
+			t.Fatalf("coverage ts: got %q want %q", verified.AsOfTS, vec.AsOfTS)
+		}
+		if verified.HeadHash != vec.HeadHash {
+			t.Fatalf("coverage head: got %q want %q", verified.HeadHash, vec.HeadHash)
+		}
+		if vec.ExpectNoRevocation && len(verified.Revocations) != 0 {
+			t.Fatalf("expected no revocation in the truncated copy, got %v", verified.Revocations)
+		}
+	}
 	return verified.OK, verified.Errors
 }
 
@@ -117,5 +136,8 @@ func TestValidReceiptAPI(t *testing.T) {
 	}
 	if got.Spec != "botvow/0.1" || len(got.Head) != 64 {
 		t.Fatalf("unexpected result: %+v", got)
+	}
+	if got.HeadHash != got.Head || got.AsOfTS == "" {
+		t.Fatalf("missing coverage bound: %+v", got)
 	}
 }

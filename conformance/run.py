@@ -97,6 +97,15 @@ def check_python(vector, passed, out):
             return False, "python missing " + token
         if vector.get("expect_revocation") and "revocation seq" not in out:
             return False, "python missing revocation report"
+        if vector.get("expect_coverage"):
+            seq = vector.get("valid_through_seq")
+            ts = vector.get("as_of_ts")
+            head = vector.get("head_hash") or ""
+            needle = f"valid through seq {seq} (as of {ts}, head {head[:8]})"
+            if needle not in out:
+                return False, "python missing coverage bound"
+            if vector.get("expect_no_revocation") and "revocations: none" not in out:
+                return False, "python missing empty revocation report"
         return True, "PASS"
     needle = vector.get("python_contains")
     if needle and needle not in out:
@@ -116,6 +125,19 @@ def check_node(vector, node_ok, node_detail):
         revs = node_detail.get("revocations") if isinstance(node_detail, dict) else None
         if not revs:
             return False, "node missing revocation"
+    if expect_pass and vector.get("expect_coverage"):
+        if not isinstance(node_detail, dict):
+            return False, "node missing coverage bound"
+        if node_detail.get("valid_through_seq") != vector.get("valid_through_seq"):
+            return False, "node coverage seq"
+        if node_detail.get("as_of_ts") != vector.get("as_of_ts"):
+            return False, "node coverage ts"
+        if node_detail.get("head_hash") != vector.get("head_hash"):
+            return False, "node coverage head"
+        if vector.get("expect_no_revocation"):
+            revs = node_detail.get("revocations")
+            if revs:
+                return False, "node unexpected revocation"
     return True, "PASS" if expect_pass else "FAIL"
 
 

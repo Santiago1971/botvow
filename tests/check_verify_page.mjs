@@ -81,6 +81,9 @@ assert.match(pageJs, /flipByte/);
 const strings = fs.readFileSync(path.join(ROOT, "docs", "js", "strings.js"), "utf8");
 assert.match(strings, /'verify\.flip': 'Flip 1 byte & re-verify'/);
 assert.match(strings, /'verify\.flip': 'Alterar 1 byte e re-verificar'/);
+assert.match(strings, /'verify\.coverage': 'Valid through seq \{seq\} \(as of \{ts\}, head \{head\}\)'/);
+assert.match(pageJs, /verify\.coverage/);
+assert.match(pageJs, /valid_through_seq/);
 
 const kept = [
   "valid-chain.json",

@@ -275,6 +275,21 @@
       "section": "backdated-entry"
     },
     {
+      "id": "v03-truncated-before-revoke-no-head",
+      "file": "vectors/v03-truncated-before-revoke-no-head.json",
+      "spec": "botvow/0.3",
+      "category": "verify",
+      "expect": "pass",
+      "reason": "ok",
+      "description": "Same truncated-at-seal copy as v03-truncated-copy-head-mismatch, verified without --head: pass through the copy's last entry, with the coverage bound reported and no revocation in this copy.",
+      "expect_coverage": true,
+      "valid_through_seq": 3,
+      "as_of_ts": "2026-12-20T10:03:00Z",
+      "head_hash": "a8ea4671710531a350ab2a9c8d15af8c00d4f29407fbb0a18992b3d81d8b1e06",
+      "expect_no_revocation": true,
+      "section": "backdated-entry"
+    },
+    {
       "id": "v03-forbidden-policy-override",
       "file": "vectors/v03-forbidden-policy-override.json",
       "spec": "botvow/0.3",

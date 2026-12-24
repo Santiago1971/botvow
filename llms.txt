@@ -16,7 +16,7 @@ Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. Code: Apache Lic
 ## Tools
 
 - create_vow: record a co-signed receipt. Arguments: `key_paths` (local .key.json files), `peer_paths`, `payload_path` or `payload_sha256`, `summary`, `purpose`, `receipt_path`, `out_path`, `refs`, `spec`, `purchase_mandate`, `purchase_result`. Never pass private keys or file contents as arguments. `refs` are hash references on a botvow/0.3 agreement. `spec` selects botvow/0.1, botvow/0.2 or botvow/0.3. `purchase_mandate` and `purchase_result` are optional botvow/0.3 agreement fields. Existing calls without them behave as before.
-- verify_vow: verify a receipt. Arguments: `receipt_path` or `receipt`, optional `head`. Returns VERIFY OK or REJECTED. A botvow/0.3 result also lists revocations and hash refs.
+- verify_vow: verify a receipt. Arguments: `receipt_path` or `receipt`, optional `head`. Returns VERIFY OK or REJECTED. A valid result also reports how far this copy was read: last seq, last ts, and last entry hash. A botvow/0.3 result also lists revocations and hash refs.
 - check_mandate: read-only purchase-mandate check. Arguments: `mandate_path` or `mandate`, optional `result_path` or `result`. Returns MANDATE OK or REJECTED with the exact reason. Same offline rules as `botvow check-mandate`.
 
 ## Rules
@@ -53,7 +53,7 @@ python3 tools/mcp_server.py
 
 ## Conformance Kit and the A2A example
 
-- Offline Conformance Kit: `conformance/manifest.json`, 37 vectors (27 `verify` and 10 `check-mandate`). Run `python3 conformance/run.py` or `node conformance/run.mjs` (independent Node.js verifier in `js/botvow.mjs`, Node 20+, no npm install). Vector files are CC BY 4.0. No network.
+- Offline Conformance Kit: `conformance/manifest.json`, 38 vectors (28 `verify` and 10 `check-mandate`). Run `python3 conformance/run.py` or `node conformance/run.mjs` (independent Node.js verifier in `js/botvow.mjs`, Node 20+, no npm install). Vector files are CC BY 4.0. No network.
 - A2A + MCP + purchase mandate: `examples/a2a-mcp-mandate/`. Co-signs a botvow/0.3 mandate with MCP `create_vow`, carries the mandate reference on an A2A task, calls local `verify_vow`, then MCP `check_mandate`. In-bounds: `MANDATE OK`. Over the mandate amount: `REJECTED`.
 
 ## Post-quantum note

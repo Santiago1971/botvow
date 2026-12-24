@@ -167,21 +167,39 @@ export function collectReport(log) {
   return { revocations, refs };
 }
 
+export function coverageOf(log) {
+  const last = Array.isArray(log) && log.length && isObj(log[log.length - 1]) ? log[log.length - 1] : null;
+  return {
+    valid_through_seq: last && Number.isInteger(last.seq) ? last.seq : null,
+    as_of_ts: last && typeof last.ts === "string" ? last.ts : null,
+    head_hash: last && typeof last.entry_hash === "string" ? last.entry_hash : null,
+  };
+}
+
+export function formatCoverageLine(log) {
+  const cov = coverageOf(log);
+  if (cov.valid_through_seq == null || !cov.as_of_ts || !cov.head_hash) return null;
+  return `valid through seq ${cov.valid_through_seq} (as of ${cov.as_of_ts}, head ${cov.head_hash.slice(0, 8)})`;
+}
+
 export function finishVerify(log, errors, options) {
   const expected = expectedHeadOf(options);
   if (expected && Array.isArray(log) && log.length && isObj(log[log.length - 1]) && log[log.length - 1].entry_hash !== expected) {
     errors.push("head hash differs from the published head (truncation or fork)");
   }
-  const last = Array.isArray(log) && log.length && isObj(log[log.length - 1]) ? log[log.length - 1] : null;
   const spec = Array.isArray(log) && log.length && isObj(log[0]) ? log[0].spec : null;
   const report = spec === SPEC_V3 ? collectReport(log) : { revocations: [], refs: [] };
+  const cov = coverageOf(log);
   return {
     ok: errors.length === 0,
     errors,
-    head: last && typeof last.entry_hash === "string" ? last.entry_hash : null,
+    head: cov.head_hash,
     spec: typeof spec === "string" ? spec : null,
     revocations: report.revocations,
     refs: report.refs,
+    valid_through_seq: cov.valid_through_seq,
+    as_of_ts: cov.as_of_ts,
+    head_hash: cov.head_hash,
   };
 }
 

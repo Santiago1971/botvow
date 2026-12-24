@@ -26,6 +26,9 @@ describe("verifyReceipt public API", () => {
     assert.deepEqual(r.errors, []);
     assert.equal(r.spec, "botvow/0.1");
     assert.match(r.head, /^[0-9a-f]{64}$/);
+    assert.equal(r.head_hash, r.head);
+    assert.equal(r.valid_through_seq, load("examples/bot2bot-log.json").at(-1).seq);
+    assert.equal(r.as_of_ts, load("examples/bot2bot-log.json").at(-1).ts);
   });
 
   test("valid botvow/0.2 hybrid receipt verifies", () => {
@@ -101,6 +104,17 @@ describe("verifyReceipt public API", () => {
     assert.ok(checked.errors.some((e) => e.includes("head hash differs from the published head")));
     const alias = verifyReceipt(log, { head });
     assert.equal(alias.ok, false);
+  });
+
+  test("truncated copy without --head reports coverage and no revocation", () => {
+    const log = load(`${KIT}/vectors/v03-truncated-before-revoke-no-head.json`);
+    const r = verifyReceipt(log);
+    assert.equal(r.ok, true, r.errors.join("; "));
+    assert.equal(r.valid_through_seq, 3);
+    assert.equal(r.as_of_ts, "2026-12-20T10:03:00Z");
+    assert.equal(r.head_hash, "a8ea4671710531a350ab2a9c8d15af8c00d4f29407fbb0a18992b3d81d8b1e06");
+    assert.equal(r.head, r.head_hash);
+    assert.deepEqual(r.revocations, []);
   });
 
   test("matching expectedHead still verifies", () => {
@@ -233,13 +247,13 @@ describe("checkMandate public API", () => {
 });
 
 describe("conformance runner", () => {
-  test("node conformance/run.mjs matches all 37 vectors", () => {
+  test("node conformance/run.mjs matches all 38 vectors", () => {
     const proc = spawnSync(process.execPath, ["conformance/run.mjs"], {
       cwd: ROOT,
       encoding: "utf8",
     });
     assert.equal(proc.status, 0, proc.stdout + proc.stderr);
-    assert.match(proc.stdout, /37\/37 vectors matched/);
+    assert.match(proc.stdout, /38\/38 vectors matched/);
     assert.doesNotMatch(proc.stdout, /MISMATCH/);
   });
 });

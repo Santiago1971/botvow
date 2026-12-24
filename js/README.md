@@ -30,7 +30,7 @@ console.log(verifyReceipt(receipt));
 import { verifyReceipt, checkMandate } from "./js/botvow.mjs";
 
 const verified = verifyReceipt(receipt, { expectedHead: publishedHead });
-// { ok: true, errors: [], head, spec, revocations, refs }
+// { ok: true, errors: [], head, spec, revocations, refs, valid_through_seq, as_of_ts, head_hash }
 
 const checked = checkMandate(mandateReceipt, resultReceipt);
 // { ok: true, errors: [] }  or  { ok: false, errors: ["amount_minor …"] }
@@ -47,6 +47,6 @@ node conformance/run.mjs
 node conformance/run-browser.mjs
 ```
 
-`run.mjs` loads `conformance/manifest.json` and checks all 37 vectors (27 `verify` and 10 `check-mandate`) with the Node verifier. `run-browser.mjs` checks the same 37 vectors with the Web Crypto browser verifier. Exit 0 only when every expected accept or reject matches. See [conformance/README.md](../conformance/README.md).
+`run.mjs` loads `conformance/manifest.json` and checks all 38 vectors (28 `verify` and 10 `check-mandate`) with the Node verifier. `run-browser.mjs` checks the same 38 vectors with the Web Crypto browser verifier. Exit 0 only when every expected accept or reject matches. See [conformance/README.md](../conformance/README.md).
 
 A receipt is technical evidence, with no guaranteed legal value. Demo keys in `examples/` and `conformance/` are fictional.
