@@ -22,10 +22,10 @@ FIXTURES_PATH = os.path.join(CORPUS_DIR, "fixtures.json")
 PINNED_FILE_SHA256 = {
     "LICENSE": "c72a01ae3c3049deb60fe714891c831cf9eae5f26b60e3919c804d9300b273ee",
     "README.md": "c1972fab9d2a52b81044c3588bffa07b946a8dfed58ec9f8e3fa709f5d68c408",
-    "fixtures.json": "bd90fe475224afed456ea761d249eb0ab1cd50f0480be8085839a68b80d109db",
-    "verify_corpus.py": "e606ababba95dfc5ec3d995a3ccd4cdc9b7fd6b1c77b34613bcbd989c799f368",
+    "fixtures.json": "4ffe4661db67e9da79ab39ad5fded8e08c5d73fb46a94d72739d66aed2ad934f",
+    "verify_corpus.py": "f9c65af665d1ea7c465568996361596a63944be66157a531e53ac778a5f52c84",
 }
-PINNED_CORPUS_HASH = "585c5d2dce4f6c88c6963cc9f8f8260946769716fcb2c874abf178b061cb609c"
+PINNED_CORPUS_HASH = "7e8fd9ed34cbe0a5b8f425076ed717cfbcf4ffdc8d7fac36332718800b90304f"
 
 
 class ForbiddenExpected(dict):
@@ -88,7 +88,7 @@ class PinAndFreezeTests(unittest.TestCase):
         self.assertNotEqual(subset_hash, PINNED_CORPUS_HASH)
         self.assertEqual(
             subset_hash,
-            "17757f1941314491b582a1cf2421ff5a68ee0b35e80128342a2f8d9ee72300e2",
+            "0140b4f3ac62497cf73182beefe70fbb2cd2e024b30ce219161cadc35804b1e1",
         )
 
     def test_verify_pinned_corpus_ok(self):

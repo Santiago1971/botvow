@@ -38,7 +38,7 @@ ROOT = os.path.abspath(os.path.join(HERE, ".."))
 DEFAULT_CORPUS_DIR = os.path.join(ROOT, "interop", "january-2027-corpus")
 DEFAULT_PIN = os.path.join(DEFAULT_CORPUS_DIR, "pin.json")
 DEFAULT_FIXTURES = os.path.join(DEFAULT_CORPUS_DIR, "fixtures.json")
-FIXTURES_SHA256 = "bd90fe475224afed456ea761d249eb0ab1cd50f0480be8085839a68b80d109db"
+FIXTURES_SHA256 = "4ffe4661db67e9da79ab39ad5fded8e08c5d73fb46a94d72739d66aed2ad934f"
 
 
 def jcs_bytes(obj):
