@@ -4,15 +4,18 @@
 
 """AP2 crosswalk adapter for the frozen january-2027-lifecycle corpus.
 
-Maps AP2 mandate-lifecycle and coverage fixtures onto crosswalk-rows/1.2.
-Verdicts are derived only from each row's inputs. The adapter never reads
-`expected`, `narrative`, or coverage `provenance.full_chain`.
+Maps AP2 mandate-lifecycle, coverage, and execution-boundary fixtures onto
+crosswalk-rows/1.4. Verdicts are derived only from each row's inputs. The
+adapter never reads `expected`, `narrative`, or coverage `provenance.full_chain`.
 
 Coverage rows reuse BotVow's hash-link and head-bound rules:
   entry_hash = SHA-256(JCS{seq, type, ts, prev_hash})
   head.source in {independent_out_of_band, supplied_with_copy, none}
+Independent heads also carry read_at / source_as_of and a row-stated
+head_freshness_bound_s; a stale independent read holds as stale_head.
 Lifecycle rows evaluate freshness, terminal revocation, and approval epoch
 from published_log, read_history, approval, check_at, and freshness_bound_s.
+Execution-boundary rows grade the observation against the signed receipt.
 
 Stdlib only. No network.
 """
@@ -26,7 +29,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-SCHEMA = "crosswalk-rows/1.2"
+SCHEMA = "crosswalk-rows/1.4"
 CORPUS_ID = "january-2027-lifecycle"
 EXPECTED_READ_POLICY = "inputs_only"
 HEAD_SOURCES = {"independent_out_of_band", "supplied_with_copy", "none"}
@@ -38,7 +41,14 @@ ROOT = os.path.abspath(os.path.join(HERE, ".."))
 DEFAULT_CORPUS_DIR = os.path.join(ROOT, "interop", "january-2027-corpus")
 DEFAULT_PIN = os.path.join(DEFAULT_CORPUS_DIR, "pin.json")
 DEFAULT_FIXTURES = os.path.join(DEFAULT_CORPUS_DIR, "fixtures.json")
-FIXTURES_SHA256 = "4ffe4661db67e9da79ab39ad5fded8e08c5d73fb46a94d72739d66aed2ad934f"
+FIXTURES_SHA256 = "541ad568d2863effa1d277f38125bfdd2e2790b5ba50203f9138f9c97cbbb6c5"
+EXECUTION_BOUNDARY_INPUT_KEYS = (
+    "authorization",
+    "receipt",
+    "observed_effect",
+    "effect_grace_s",
+    "mandate_id",
+)
 
 
 def jcs_bytes(obj):
@@ -136,10 +146,12 @@ def _coverage_pass_fields(source, last_seq):
 
 
 def _finalize_row(result):
-    """Stamp schema on every evaluated row; non-coverage rows keep coverage_scope empty."""
+    """Stamp schema on every evaluated row; non-coverage rows keep coverage fields empty."""
     out = dict(result)
     out["schema"] = SCHEMA
     out.setdefault("coverage_scope", None)
+    out.setdefault("head_read_at", None)
+    out.setdefault("source_as_of", None)
     return out
 
 
@@ -157,6 +169,8 @@ def _base_row(row_id, bundle_sha256):
         "as_of_ts": None,
         "head_hash": None,
         "head_source": None,
+        "head_read_at": None,
+        "source_as_of": None,
     }
 
 
@@ -168,6 +182,8 @@ def _check_not_run(row_id, evidence, bundle_sha256, coverage=False):
         out["as_of_ts"] = None
         out["head_hash"] = None
         out["head_source"] = None
+        out["head_read_at"] = None
+        out["source_as_of"] = None
     return out
 
 
@@ -175,6 +191,17 @@ def _assert_attribution_exclusive(attribution):
     if attribution == "post_signing" and attribution == "signer":
         raise RuntimeError("attribution post_signing and signer are mutually exclusive")
     return attribution
+
+
+def _head_times(head):
+    if not isinstance(head, dict):
+        return None, None
+    read_at = head.get("read_at")
+    source_as_of = head.get("source_as_of")
+    return (
+        read_at if isinstance(read_at, str) else None,
+        source_as_of if isinstance(source_as_of, str) else None,
+    )
 
 
 def evaluate_coverage(inputs, row_id, bundle_sha256=FIXTURES_SHA256):
@@ -191,6 +218,7 @@ def evaluate_coverage(inputs, row_id, bundle_sha256=FIXTURES_SHA256):
 
     source = head.get("source")
     presented_head = head.get("hash")
+    head_read_at, source_as_of = _head_times(head)
     last = chain[-1] if isinstance(chain[-1], dict) else None
     if last is None:
         return _fail_coverage(
@@ -198,6 +226,8 @@ def evaluate_coverage(inputs, row_id, bundle_sha256=FIXTURES_SHA256):
             "inputs.chain[-1]=invalid",
             native="REJECTED",
             attribution="presenter",
+            head_read_at=head_read_at,
+            source_as_of=source_as_of,
         )
 
     errors = []
@@ -262,7 +292,9 @@ def evaluate_coverage(inputs, row_id, bundle_sha256=FIXTURES_SHA256):
         f"inputs.chain[-1].ts={last_ts};"
         f"inputs.chain[-1].entry_hash={last_hash};"
         f"inputs.head.hash={presented_head};"
-        f"inputs.head.source={source}"
+        f"inputs.head.source={source};"
+        f"inputs.head.read_at={head_read_at};"
+        f"inputs.head.source_as_of={source_as_of}"
     )
 
     if errors:
@@ -289,7 +321,50 @@ def evaluate_coverage(inputs, row_id, bundle_sha256=FIXTURES_SHA256):
             "as_of_ts": last_ts if isinstance(last_ts, str) else None,
             "head_hash": last_hash if isinstance(last_hash, str) else None,
             "head_source": source,
+            "head_read_at": head_read_at,
+            "source_as_of": source_as_of,
         }
+
+    if source == "independent_out_of_band":
+        bound = inputs.get("head_freshness_bound_s")
+        check_at = inputs.get("check_at")
+        if (
+            isinstance(check_at, str)
+            and isinstance(head_read_at, str)
+            and isinstance(bound, int)
+            and not isinstance(bound, bool)
+        ):
+            try:
+                age_s = int((parse_ts(check_at) - parse_ts(head_read_at)).total_seconds())
+            except (TypeError, ValueError):
+                return _check_not_run(
+                    row_id, f"inputs.head.read_at={head_read_at}", bundle_sha256, coverage=True
+                )
+            if age_s > bound:
+                stale_evidence = (
+                    f"{evidence};"
+                    f"inputs.check_at={check_at};"
+                    f"age_s={age_s};"
+                    f"inputs.head_freshness_bound_s={bound}"
+                )
+                return {
+                    "schema": SCHEMA,
+                    "fixture": fixture_label(row_id, bundle_sha256),
+                    "finding": "stale_head",
+                    "attribution": "issuer",
+                    "disposition": "hold",
+                    "native_verdict": (
+                        f"HOLD (stale_independent_head, valid_through_seq={last_seq})"
+                    ),
+                    "evidence": stale_evidence,
+                    "coverage_scope": "stale_independent_head",
+                    "valid_through_seq": last_seq,
+                    "as_of_ts": last_ts,
+                    "head_hash": last_hash,
+                    "head_source": source,
+                    "head_read_at": head_read_at,
+                    "source_as_of": source_as_of,
+                }
 
     coverage_scope, native = _coverage_pass_fields(source, last_seq)
     return {
@@ -305,10 +380,15 @@ def evaluate_coverage(inputs, row_id, bundle_sha256=FIXTURES_SHA256):
         "as_of_ts": last_ts,
         "head_hash": last_hash,
         "head_source": source,
+        "head_read_at": head_read_at,
+        "source_as_of": source_as_of,
     }
 
 
-def _fail_coverage(row_id, bundle_sha256, chain, source, presented_head, evidence, native, attribution):
+def _fail_coverage(
+    row_id, bundle_sha256, chain, source, presented_head, evidence, native, attribution,
+    head_read_at=None, source_as_of=None,
+):
     last = chain[-1] if chain and isinstance(chain[-1], dict) else {}
     return {
         "schema": SCHEMA,
@@ -323,6 +403,8 @@ def _fail_coverage(row_id, bundle_sha256, chain, source, presented_head, evidenc
         "as_of_ts": last.get("ts"),
         "head_hash": last.get("entry_hash"),
         "head_source": source,
+        "head_read_at": head_read_at,
+        "source_as_of": source_as_of,
     }
 
 
@@ -563,6 +645,94 @@ def evaluate_lifecycle(inputs, row_id, bundle_sha256=FIXTURES_SHA256):
     }
 
 
+def _execution_inputs(inputs):
+    """Copy only the execution-boundary fields the checker is allowed to see."""
+    if not isinstance(inputs, dict):
+        return None
+    return {key: inputs.get(key) for key in EXECUTION_BOUNDARY_INPUT_KEYS}
+
+
+def evaluate_execution_boundary(inputs, row_id, bundle_sha256=FIXTURES_SHA256):
+    """Grade an execution-boundary row from authorization, receipt, and observation.
+
+    Reads only authorization, receipt, observed_effect, effect_grace_s, and
+    mandate_id. Never reads expected, dispatch, query, or check_at.
+    """
+    view = _execution_inputs(inputs)
+    if view is None:
+        return _check_not_run(row_id, "inputs=missing", bundle_sha256)
+
+    authz = view.get("authorization")
+    receipt = view.get("receipt")
+    effect = view.get("observed_effect")
+    grace = view.get("effect_grace_s")
+    mandate_id = view.get("mandate_id")
+
+    if not isinstance(authz, dict):
+        return _check_not_run(row_id, "inputs.authorization=missing", bundle_sha256)
+    if not isinstance(effect, dict):
+        return _check_not_run(row_id, "inputs.observed_effect=missing", bundle_sha256)
+    if not isinstance(grace, int) or isinstance(grace, bool):
+        return _check_not_run(row_id, "inputs.effect_grace_s=invalid", bundle_sha256)
+
+    target = authz.get("target")
+    writes = effect.get("writes")
+    subject = effect.get("subject")
+    observed_at = effect.get("observed_at")
+    executed = receipt.get("executed") if isinstance(receipt, dict) else None
+    receipt_at = receipt.get("at") if isinstance(receipt, dict) else None
+
+    evidence = (
+        f"inputs.authorization.target={target};"
+        f"inputs.receipt.executed={executed};"
+        f"inputs.receipt.at={receipt_at};"
+        f"inputs.observed_effect.writes={writes};"
+        f"inputs.observed_effect.subject={subject};"
+        f"inputs.observed_effect.observed_at={observed_at};"
+        f"inputs.effect_grace_s={grace};"
+        f"inputs.mandate_id={mandate_id}"
+    )
+
+    def _result(finding, attribution, disposition, native):
+        return {
+            "schema": SCHEMA,
+            "fixture": fixture_label(row_id, bundle_sha256),
+            "finding": finding,
+            "attribution": _assert_attribution_exclusive(attribution) if attribution else None,
+            "disposition": disposition,
+            "native_verdict": native,
+            "evidence": evidence,
+            "coverage_scope": None,
+            "valid_through_seq": None,
+            "as_of_ts": None,
+            "head_hash": None,
+            "head_source": None,
+            "head_read_at": None,
+            "source_as_of": None,
+        }
+
+    if isinstance(receipt, dict) and executed is False:
+        return _result("performer_refused", "executor", "pass", "VERIFY OK (performer_refused)")
+
+    if isinstance(receipt, dict) and executed is True:
+        if not isinstance(receipt_at, str) or not isinstance(observed_at, str):
+            return _check_not_run(row_id, "inputs.receipt.at_or_observed_at=invalid", bundle_sha256)
+        try:
+            deadline = parse_ts(receipt_at).timestamp() + grace
+            observed_ts = parse_ts(observed_at).timestamp()
+        except (TypeError, ValueError):
+            return _check_not_run(row_id, "inputs.receipt.at_or_observed_at=invalid", bundle_sha256)
+        if isinstance(writes, int) and not isinstance(writes, bool) and writes > 0:
+            if subject == target:
+                return _result("valid", None, "pass", "VERIFY OK")
+            return _result("effect_unobserved", "executor", "fail", "REJECTED")
+        if observed_ts >= deadline:
+            return _result("effect_unobserved", "executor", "fail", "REJECTED")
+        return _result("unknown_input", "unknown", "hold", "HOLD")
+
+    return _result("unknown_input", "unknown", "hold", "HOLD")
+
+
 def evaluate_row(row, bundle_sha256=FIXTURES_SHA256):
     """Evaluate one corpus row from id, family, and inputs only."""
     view = _row_view(row)
@@ -573,6 +743,8 @@ def evaluate_row(row, bundle_sha256=FIXTURES_SHA256):
         result = evaluate_coverage(inputs, row_id, bundle_sha256)
     elif family in {"status_freshness", "approval_epoch"}:
         result = evaluate_lifecycle(inputs, row_id, bundle_sha256)
+    elif family == "execution_boundary":
+        result = evaluate_execution_boundary(inputs, row_id, bundle_sha256)
     else:
         result = _check_not_run(row_id, f"family={family}", bundle_sha256)
     if result.get("attribution") == "post_signing" and result.get("finding") == "signer":
@@ -650,7 +822,8 @@ def evaluate_corpus_dir(corpus_dir=DEFAULT_CORPUS_DIR):
 def format_table(rows, provenance=None):
     headers = [
         "row_id", "schema", "finding", "attribution", "disposition", "native_verdict",
-        "coverage_scope", "valid_through_seq", "as_of_ts", "head_hash", "head_source", "evidence",
+        "coverage_scope", "valid_through_seq", "as_of_ts", "head_hash", "head_source",
+        "head_read_at", "source_as_of", "evidence",
     ]
     lines = []
     if provenance:
@@ -671,6 +844,8 @@ def format_table(rows, provenance=None):
             row.get("as_of_ts"),
             row.get("head_hash"),
             row.get("head_source"),
+            row.get("head_read_at"),
+            row.get("source_as_of"),
             row.get("evidence"),
         ]
         lines.append("\t".join("" if v is None else str(v) for v in values))
@@ -678,7 +853,7 @@ def format_table(rows, provenance=None):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Evaluate the january-2027 AP2 corpus as crosswalk-rows/1.2")
+    parser = argparse.ArgumentParser(description="Evaluate the january-2027 AP2 corpus as crosswalk-rows/1.4")
     parser.add_argument("--corpus-dir", default=DEFAULT_CORPUS_DIR)
     parser.add_argument("--json", action="store_true", help="print JSON rows")
     parser.add_argument("--table", action="store_true", help="print a TSV table")

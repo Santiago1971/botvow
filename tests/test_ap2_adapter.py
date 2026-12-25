@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
 # SPDX-License-Identifier: Apache-2.0
 
-"""AP2 january-2027-corpus adapter: pin freeze, crosswalk-rows/1.2, no expected reads."""
+"""AP2 january-2027-corpus adapter: pin freeze, crosswalk-rows/1.4, no expected reads."""
 import copy
 import json
 import os
@@ -21,11 +21,20 @@ FIXTURES_PATH = os.path.join(CORPUS_DIR, "fixtures.json")
 # Published file hashes from pin.json, copied here so a moved pin cannot silently pass.
 PINNED_FILE_SHA256 = {
     "LICENSE": "c72a01ae3c3049deb60fe714891c831cf9eae5f26b60e3919c804d9300b273ee",
-    "README.md": "c1972fab9d2a52b81044c3588bffa07b946a8dfed58ec9f8e3fa709f5d68c408",
-    "fixtures.json": "4ffe4661db67e9da79ab39ad5fded8e08c5d73fb46a94d72739d66aed2ad934f",
-    "verify_corpus.py": "f9c65af665d1ea7c465568996361596a63944be66157a531e53ac778a5f52c84",
+    "README.md": "8b17ce56b3b391bb50477a72f18da403799688a5d7651c9ef1d0c661d1c8f0b0",
+    "fixtures.json": "541ad568d2863effa1d277f38125bfdd2e2790b5ba50203f9138f9c97cbbb6c5",
+    "verify_corpus.py": "e7d0a740f0585b82936674b28895b86c5394c7f3952a297050497b22af665f9e",
 }
-PINNED_CORPUS_HASH = "7e8fd9ed34cbe0a5b8f425076ed717cfbcf4ffdc8d7fac36332718800b90304f"
+PINNED_CORPUS_HASH = "380c37ad4e01657a247338b674909b23584d2416994734a5301d2fb041cd3eaf"
+SCHEMA = "crosswalk-rows/1.4"
+EXECUTION_BOUNDARY_IDS = (
+    "jan27-performer-refused",
+    "jan27-effect-unobserved",
+    "jan27-executor-silent",
+    "jan27-effect-pending",
+    "jan27-effect-wrong-target",
+    "jan27-effect-confirmed",
+)
 
 
 class ForbiddenExpected(dict):
@@ -69,7 +78,7 @@ class PinAndFreezeTests(unittest.TestCase):
         with open(PIN_PATH, encoding="utf-8") as fh:
             pin = json.load(fh)
         self.assertEqual(pin["file_sha256"], PINNED_FILE_SHA256)
-        self.assertEqual(pin["schema"], "crosswalk-rows/1.2")
+        self.assertEqual(pin["schema"], SCHEMA)
         for name, expected in PINNED_FILE_SHA256.items():
             path = os.path.join(CORPUS_DIR, name)
             self.assertEqual(ap2.file_sha256(path), expected, name)
@@ -80,16 +89,17 @@ class PinAndFreezeTests(unittest.TestCase):
         self.assertEqual(ap2.corpus_hash_of(fixtures), PINNED_CORPUS_HASH)
         body = {k: v for k, v in fixtures.items() if k != "corpus_hash"}
         self.assertEqual(ap2.sha256_hex(ap2.jcs_bytes(body)), PINNED_CORPUS_HASH)
-        # README wording names {corpus, version, schema, rules, rows}; the frozen
-        # hash is over the full fixtures object minus corpus_hash, which also
-        # carries freeze metadata. Both checks are recorded so a drift is visible.
+        # 1.3.0 freeze_recipe: corpus_hash is SHA-256 of JCS(manifest minus corpus_hash).
+        # A subset of {corpus, version, schema, rules, rows} is a different hash.
         subset = {k: fixtures[k] for k in ("corpus", "version", "schema", "rules", "rows")}
         subset_hash = ap2.sha256_hex(ap2.jcs_bytes(subset))
         self.assertNotEqual(subset_hash, PINNED_CORPUS_HASH)
         self.assertEqual(
             subset_hash,
-            "0140b4f3ac62497cf73182beefe70fbb2cd2e024b30ce219161cadc35804b1e1",
+            "c8883436f510d4659b619b57e05e7e98cfb38a6fce4dd16bb7ff7216bfdcc98a",
         )
+        self.assertEqual(fixtures["version"], "1.3.0")
+        self.assertEqual(fixtures["schema"], SCHEMA)
 
     def test_verify_pinned_corpus_ok(self):
         result = ap2.verify_pinned_corpus(CORPUS_DIR)
@@ -107,15 +117,15 @@ class CorpusRowTests(unittest.TestCase):
             for row_id, row in cls.rows.items()
         }
 
-    def test_ten_rows(self):
-        self.assertEqual(len(self.rows), 10)
-        self.assertEqual(len(self.results), 10)
+    def test_seventeen_rows(self):
+        self.assertEqual(len(self.rows), 17)
+        self.assertEqual(len(self.results), 17)
 
     def test_every_row_matches_frozen_expected(self):
         for row_id, row in self.rows.items():
             got = self.results[row_id]
             exp = row["expected"]
-            self.assertEqual(got["schema"], "crosswalk-rows/1.2", row_id)
+            self.assertEqual(got["schema"], SCHEMA, row_id)
             self.assertEqual(got["finding"], exp["finding"], row_id)
             self.assertEqual(got["attribution"], exp["attribution"], row_id)
             self.assertEqual(got["disposition"], exp["disposition"], row_id)
@@ -123,6 +133,8 @@ class CorpusRowTests(unittest.TestCase):
             self.assertTrue(got["native_verdict"], row_id)
             self.assertTrue(got["evidence"], row_id)
             self.assertNotIn(" ", got["evidence"].split(";")[0][:1])
+            self.assertIn("head_read_at", got, row_id)
+            self.assertIn("source_as_of", got, row_id)
             if row["family"] == "coverage":
                 cov = exp["coverage"]
                 last = row["inputs"]["chain"][-1]
@@ -130,13 +142,19 @@ class CorpusRowTests(unittest.TestCase):
                 self.assertEqual(got["as_of_ts"], cov["as_of_ts"], row_id)
                 self.assertEqual(got["head_source"], cov["head_source"], row_id)
                 self.assertEqual(got["head_hash"], last["entry_hash"], row_id)
+                self.assertEqual(got["head_read_at"], cov.get("head_read_at"), row_id)
+                self.assertEqual(got["source_as_of"], cov.get("source_as_of"), row_id)
                 self.assertIsNotNone(got["coverage_scope"], row_id)
                 if exp["disposition"] == "pass":
                     self.assertTrue(got["native_verdict"].startswith("VERIFY OK"), row_id)
+                elif exp["finding"] == "stale_head":
+                    self.assertTrue(got["native_verdict"].startswith("HOLD"), row_id)
                 else:
                     self.assertTrue(got["native_verdict"].startswith("REJECTED"), row_id)
             else:
                 self.assertIsNone(got["coverage_scope"], row_id)
+                self.assertIsNone(got["head_read_at"], row_id)
+                self.assertIsNone(got["source_as_of"], row_id)
             if got["attribution"] is not None:
                 self.assertNotEqual(
                     {got["attribution"]},
@@ -225,6 +243,12 @@ class CorpusRowTests(unittest.TestCase):
         self.assertTrue(mismatch["native_verdict"].startswith("REJECTED"))
         self.assertEqual(mismatch["valid_through_seq"], 3)
         self.assertEqual(mismatch["head_source"], "independent_out_of_band")
+        self.assertEqual(independent["head_read_at"], "2027-01-15T10:26:00Z")
+        self.assertEqual(independent["source_as_of"], "2027-01-15T10:26:00Z")
+        self.assertIsNone(supplied["head_read_at"])
+        self.assertIsNone(supplied["source_as_of"])
+        self.assertIsNone(none["head_read_at"])
+        self.assertIsNone(none["source_as_of"])
 
     def test_frozen_expected_has_zero_divergences(self):
         divergences = []
@@ -245,8 +269,12 @@ class CorpusRowTests(unittest.TestCase):
                 last = row["inputs"]["chain"][-1]
                 if got["head_hash"] != last["entry_hash"]:
                     divergences.append((row_id, "head_hash", got["head_hash"], last["entry_hash"]))
+                for field in ("head_read_at", "source_as_of"):
+                    if got[field] != cov.get(field):
+                        divergences.append((row_id, field, got[field], cov.get(field)))
         self.assertEqual(check_not_run, 0)
         self.assertEqual(divergences, [])
+        self.assertEqual(len(self.rows), 17)
 
 
 class IsolationTests(unittest.TestCase):
@@ -257,7 +285,8 @@ class IsolationTests(unittest.TestCase):
             got = ap2.evaluate_row(wrapped)
             self.assertIn(got["finding"], {
                 "valid", "stale_status", "stale_epoch", "unknown_input",
-                "revoked_terminal", "chain_verification_failed",
+                "revoked_terminal", "chain_verification_failed", "stale_head",
+                "performer_refused", "effect_unobserved",
             })
 
     def test_poisoned_expected_does_not_change_verdict(self):
@@ -342,7 +371,7 @@ class EdgeCaseTests(unittest.TestCase):
         got = ap2.evaluate_row({"id": "x", "family": "approval_epoch", "inputs": {}})
         self.assertEqual(got["finding"], "check_not_run")
         self.assertEqual(got["disposition"], "not_evaluated")
-        self.assertEqual(got["schema"], "crosswalk-rows/1.2")
+        self.assertEqual(got["schema"], SCHEMA)
 
     def test_supplied_head_mismatch_fails(self):
         fixtures = load_fixtures()
@@ -371,30 +400,35 @@ class CliTests(unittest.TestCase):
             rc = ap2.main(["--json"])
         self.assertEqual(rc, 0)
         payload = json.loads(buf.getvalue())
-        self.assertEqual(payload["schema"], "crosswalk-rows/1.2")
-        self.assertEqual(len(payload["rows"]), 10)
+        self.assertEqual(payload["schema"], SCHEMA)
+        self.assertEqual(payload["corpus_hash"], PINNED_CORPUS_HASH)
+        self.assertEqual(len(payload["rows"]), 17)
         self.assertEqual(payload["check_not_run"], 0)
         provenance = payload["provenance"]
-        self.assertEqual(provenance["schema"], "crosswalk-rows/1.2")
+        self.assertEqual(provenance["schema"], SCHEMA)
         self.assertEqual(provenance["corpus_hash"], PINNED_CORPUS_HASH)
         self.assertEqual(provenance["expected_read_policy"], "inputs_only")
         self.assertTrue(provenance["adapter_commit"])
         for row in payload["rows"]:
-            self.assertEqual(row["schema"], "crosswalk-rows/1.2")
+            self.assertEqual(row["schema"], SCHEMA)
             self.assertIn("coverage_scope", row)
+            self.assertIn("head_read_at", row)
+            self.assertIn("source_as_of", row)
         buf = StringIO()
         with patch("sys.stdout", buf):
             rc = ap2.main(["--table"])
         self.assertEqual(rc, 0)
         table = buf.getvalue()
         lines = table.splitlines()
-        self.assertEqual(lines[0], "# schema: crosswalk-rows/1.2")
+        self.assertEqual(lines[0], "# schema: crosswalk-rows/1.4")
         self.assertEqual(lines[1], f"# corpus_hash: {PINNED_CORPUS_HASH}")
         self.assertTrue(lines[2].startswith("# adapter_commit: "))
         self.assertEqual(lines[3], "# expected_read_policy: inputs_only")
         headers = lines[4].split("\t")
         self.assertIn("schema", headers)
         self.assertIn("coverage_scope", headers)
+        self.assertIn("head_read_at", headers)
+        self.assertIn("source_as_of", headers)
         self.assertIn("jan27-stale-status", table)
         schema_idx = headers.index("schema")
         scope_idx = headers.index("coverage_scope")
@@ -403,18 +437,191 @@ class CliTests(unittest.TestCase):
         for line in lines[5:]:
             cols = line.split("\t")
             by_id[cols[0]] = cols
-            self.assertEqual(cols[schema_idx], "crosswalk-rows/1.2")
+            self.assertEqual(cols[schema_idx], SCHEMA)
+        self.assertEqual(len(by_id), 17)
         self.assertEqual(by_id["jan27-truncated-head-independent-match"][scope_idx], "bounded_independent_head")
         self.assertEqual(by_id["jan27-truncated-head-supplied"][scope_idx], "copy_only_supplied_head")
         self.assertEqual(by_id["jan27-truncated-head-none"][scope_idx], "copy_only_unbounded")
         self.assertEqual(by_id["jan27-truncated-head-independent-mismatch"][scope_idx], "independent_head_mismatch")
+        self.assertEqual(by_id["jan27-stale-head"][scope_idx], "stale_independent_head")
         self.assertEqual(by_id["jan27-stale-status"][scope_idx], "")
+        self.assertEqual(by_id["jan27-performer-refused"][scope_idx], "")
         independent_verdict = by_id["jan27-truncated-head-independent-match"][verdict_idx]
         supplied_verdict = by_id["jan27-truncated-head-supplied"][verdict_idx]
         none_verdict = by_id["jan27-truncated-head-none"][verdict_idx]
         self.assertNotEqual(independent_verdict, supplied_verdict)
         self.assertNotEqual(independent_verdict, none_verdict)
         self.assertNotEqual(supplied_verdict, none_verdict)
+
+
+class StaleHeadTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        fixtures = load_fixtures()
+        cls.rows = {row["id"]: row for row in fixtures["rows"]}
+
+    def test_stale_head_holds_when_read_exceeds_bound(self):
+        row = self.rows["jan27-stale-head"]
+        got = ap2.evaluate_row(row)
+        self.assertEqual(got["finding"], "stale_head")
+        self.assertEqual(got["attribution"], "issuer")
+        self.assertEqual(got["disposition"], "hold")
+        self.assertEqual(got["coverage_scope"], "stale_independent_head")
+        self.assertEqual(got["head_read_at"], "2027-01-15T10:15:00Z")
+        self.assertEqual(got["source_as_of"], "2027-01-15T10:15:00Z")
+        self.assertEqual(got["valid_through_seq"], 3)
+        self.assertIn("inputs.head.read_at=2027-01-15T10:15:00Z", got["evidence"])
+        self.assertIn("inputs.head_freshness_bound_s=300", got["evidence"])
+        self.assertIn("age_s=900", got["evidence"])
+        self.assertIn("inputs.check_at=2027-01-15T10:30:00Z", got["evidence"])
+
+    def test_head_freshness_bound_equal_age_is_fresh(self):
+        row = copy.deepcopy(self.rows["jan27-truncated-head-independent-match"])
+        # 10:26 read, 10:30 check = 240s; raise bound to 240 so age == bound.
+        row["inputs"]["head_freshness_bound_s"] = 240
+        got = ap2.evaluate_row(row)
+        self.assertEqual(got["finding"], "valid")
+        self.assertEqual(got["disposition"], "pass")
+        self.assertEqual(got["coverage_scope"], "bounded_independent_head")
+
+    def test_head_freshness_bound_one_second_over_holds(self):
+        row = copy.deepcopy(self.rows["jan27-truncated-head-independent-match"])
+        row["inputs"]["head_freshness_bound_s"] = 239
+        got = ap2.evaluate_row(row)
+        self.assertEqual(got["finding"], "stale_head")
+        self.assertEqual(got["attribution"], "issuer")
+        self.assertEqual(got["disposition"], "hold")
+        self.assertEqual(got["coverage_scope"], "stale_independent_head")
+
+    def test_supplied_and_none_heads_do_not_use_stale_head(self):
+        for row_id in ("jan27-truncated-head-supplied", "jan27-truncated-head-none"):
+            got = ap2.evaluate_row(self.rows[row_id])
+            self.assertEqual(got["finding"], "valid", row_id)
+            self.assertNotEqual(got["coverage_scope"], "stale_independent_head", row_id)
+
+
+class HeadReadFieldsTests(unittest.TestCase):
+    def test_independent_rows_print_head_read_at_and_source_as_of(self):
+        fixtures = load_fixtures()
+        for row in fixtures["rows"]:
+            if row["family"] != "coverage":
+                continue
+            got = ap2.evaluate_row(row)
+            head = row["inputs"]["head"]
+            expected_read = head.get("read_at") if isinstance(head.get("read_at"), str) else None
+            expected_as_of = head.get("source_as_of") if isinstance(head.get("source_as_of"), str) else None
+            self.assertEqual(got["head_read_at"], expected_read, row["id"])
+            self.assertEqual(got["source_as_of"], expected_as_of, row["id"])
+
+    def test_non_coverage_rows_keep_head_times_empty(self):
+        fixtures = load_fixtures()
+        for row in fixtures["rows"]:
+            if row["family"] == "coverage":
+                continue
+            got = ap2.evaluate_row(row)
+            self.assertIsNone(got["head_read_at"], row["id"])
+            self.assertIsNone(got["source_as_of"], row["id"])
+            self.assertIsNone(got["coverage_scope"], row["id"])
+            self.assertEqual(got["schema"], SCHEMA, row["id"])
+
+
+class ExecutionBoundaryInputs(dict):
+    """Fail if the adapter reads any execution-boundary field outside the allowed set."""
+
+    ALLOWED = {
+        "authorization",
+        "receipt",
+        "observed_effect",
+        "effect_grace_s",
+        "mandate_id",
+    }
+
+    def _guard(self, key):
+        if key not in self.ALLOWED:
+            raise AssertionError(f"execution_boundary adapter read forbidden input {key}")
+
+    def __getitem__(self, key):
+        self._guard(key)
+        return super().__getitem__(key)
+
+    def get(self, key, default=None):
+        self._guard(key)
+        return super().get(key, default)
+
+
+class ExecutionBoundaryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        fixtures = load_fixtures()
+        cls.rows = {row["id"]: row for row in fixtures["rows"]}
+
+    def test_six_execution_boundary_rows_match_expected(self):
+        expected = {
+            "jan27-performer-refused": ("performer_refused", "executor", "pass"),
+            "jan27-effect-unobserved": ("effect_unobserved", "executor", "fail"),
+            "jan27-executor-silent": ("unknown_input", "unknown", "hold"),
+            "jan27-effect-pending": ("unknown_input", "unknown", "hold"),
+            "jan27-effect-wrong-target": ("effect_unobserved", "executor", "fail"),
+            "jan27-effect-confirmed": ("valid", None, "pass"),
+        }
+        self.assertEqual(tuple(expected), EXECUTION_BOUNDARY_IDS)
+        for row_id, (finding, attribution, disposition) in expected.items():
+            row = self.rows[row_id]
+            self.assertEqual(row["family"], "execution_boundary")
+            got = ap2.evaluate_row(row)
+            self.assertEqual(got["finding"], finding, row_id)
+            self.assertEqual(got["attribution"], attribution, row_id)
+            self.assertEqual(got["disposition"], disposition, row_id)
+            self.assertEqual(got["schema"], SCHEMA, row_id)
+            self.assertIsNone(got["coverage_scope"], row_id)
+            self.assertIsNone(got["head_read_at"], row_id)
+            self.assertIsNone(got["source_as_of"], row_id)
+            self.assertNotEqual(got["finding"], "check_not_run", row_id)
+
+    def test_execution_boundary_reads_only_allowed_inputs(self):
+        for row_id in EXECUTION_BOUNDARY_IDS:
+            row = self.rows[row_id]
+            wrapped = {
+                "id": row["id"],
+                "family": row["family"],
+                "inputs": ExecutionBoundaryInputs(copy.deepcopy(row["inputs"])),
+            }
+            clean = ap2.evaluate_row(row)
+            got = ap2.evaluate_execution_boundary(wrapped["inputs"], row_id)
+            self.assertEqual(got["finding"], clean["finding"], row_id)
+            self.assertEqual(got["disposition"], clean["disposition"], row_id)
+
+    def test_poisoned_expected_and_dispatch_do_not_change_execution_verdict(self):
+        for row_id in EXECUTION_BOUNDARY_IDS:
+            row = self.rows[row_id]
+            clean = ap2.evaluate_row(row)
+            poisoned = copy.deepcopy(row)
+            poisoned["expected"] = {
+                "finding": "valid",
+                "attribution": None,
+                "disposition": "pass",
+            }
+            poisoned["inputs"]["dispatch"] = {"at": "2099-01-01T00:00:00Z", "sent": False}
+            poisoned["inputs"]["query"] = "poison"
+            poisoned["inputs"]["check_at"] = "2099-01-01T00:00:00Z"
+            poisoned["narrative"] = "poison"
+            self.assertEqual(ap2.evaluate_row(poisoned), clean, row_id)
+
+    def test_evaluate_execution_boundary_direct_inputs_only(self):
+        row = self.rows["jan27-effect-confirmed"]
+        inputs = ExecutionBoundaryInputs({
+            "authorization": row["inputs"]["authorization"],
+            "receipt": row["inputs"]["receipt"],
+            "observed_effect": row["inputs"]["observed_effect"],
+            "effect_grace_s": row["inputs"]["effect_grace_s"],
+        })
+        got = ap2.evaluate_execution_boundary(inputs, row["id"])
+        self.assertEqual(got["finding"], "valid")
+        self.assertEqual(got["disposition"], "pass")
+        self.assertEqual(got["schema"], SCHEMA)
+        self.assertIsNone(got["coverage_scope"])
+        self.assertIsNone(got["head_read_at"])
+        self.assertIsNone(got["source_as_of"])
 
 
 if __name__ == "__main__":

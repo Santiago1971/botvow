@@ -39,10 +39,28 @@ from pathlib import Path
 PKG = Path(__file__).resolve().parent
 REPO = PKG.parent.parent
 FIXTURES = PKG / "fixtures.json"
-SCHEMA_DOC = REPO / "deliverables" / "crosswalk-rows" / "crosswalk-rows-1.md"
 PERF_BOUND_S = 0.5
 
-sys.path.insert(0, str(REPO / "deliverables" / "trail-head-conformance" / "ref"))
+
+def _first_existing(*candidates: Path) -> Path:
+    for c in candidates:
+        if c.exists():
+            return c
+    raise FileNotFoundError(f"none of {[str(c) for c in candidates]} exists")
+
+
+# Two layouts carry this corpus: the engineering repo (deliverables/*) and
+# the published exchange repo (interop/* with a top-level ref/). Resolve
+# against whichever is present — the check must run on a bare clone of either.
+SCHEMA_DOC = _first_existing(
+    REPO / "deliverables" / "crosswalk-rows" / "crosswalk-rows-1.md",
+    REPO / "interop" / "crosswalk-rows-1.md",
+)
+_JCS_DIR = _first_existing(
+    REPO / "deliverables" / "trail-head-conformance" / "ref",
+    REPO / "ref",
+)
+sys.path.insert(0, str(_JCS_DIR))
 from jcs import jcs_bytes
 
 CHECKS: list[str] = []
@@ -77,6 +95,13 @@ def load_enums() -> dict[str, set[str]]:
         "revoked_terminal missing — schema is not 1.2",
     )
     check("check_not_run" in enums["finding"], "enum:v1.1", "check_not_run missing")
+    check(
+        "performer_refused" in enums["finding"]
+        and "effect_unobserved" in enums["finding"]
+        and "executor" in enums["attribution"],
+        "enum:v1.3",
+        "execution-boundary vocabulary missing — schema doc must be v1.3",
+    )
     return enums
 
 
@@ -103,6 +128,11 @@ def verify_lifecycle(row: dict) -> None:
     appr = inp["approval"]
     last_read = inp["read_history"][-1]
     rid = row["id"]
+    check(
+        appr.get("mandate_id") == inp["mandate_id"],
+        f"{rid}:approval_mandate",
+        "an approval is ungradeable unless it names the mandate it governs",
+    )
 
     if rid == "jan27-stale-status":
         age = (ts(inp["check_at"]) - ts(last_read["at"])).total_seconds()
@@ -213,6 +243,9 @@ def verify_coverage(row: dict) -> None:
     )
 
     head, src = inp["head"]["hash"], inp["head"]["source"]
+    read_at = inp["head"].get("read_at")
+    sao = inp["head"].get("source_as_of")
+    bound = inp.get("head_freshness_bound_s")
     last = copy[-1]["entry_hash"]
     tip = truth[-1]["entry_hash"]
 
@@ -228,6 +261,23 @@ def verify_coverage(row: dict) -> None:
             f"{rid}:head_independent",
             "independent head must be a real chain hash",
         )
+        check(
+            read_at is not None and bound is not None and sao is not None,
+            f"{rid}:head_read_at",
+            "an independent head is a read — it cannot be graded without read_at, the source's own source_as_of, and a row-stated freshness bound",
+        )
+        check(
+            ts(sao) <= ts(read_at),
+            f"{rid}:source_as_of_order",
+            "a source cannot declare an as-of after the read that carries it",
+        )
+        named = next((e for e in truth if e["entry_hash"] == head), None)
+        if named is not None:
+            check(
+                ts(sao) >= ts(named["ts"]),
+                f"{rid}:source_knows_tip",
+                "a source cannot declare an as-of before the tip it names existed — the declaration must cover what it reports",
+            )
     else:
         raise AssertionError(f"unknown head_source {src}")
 
@@ -237,12 +287,118 @@ def verify_coverage(row: dict) -> None:
             exp["disposition"] == "fail" and exp["finding"] == "chain_verification_failed",
             f"{rid}:mismatch_expected",
         )
+    elif src == "independent_out_of_band":
+        head_age = (ts(inp["check_at"]) - ts(read_at)).total_seconds()
+        if head_age > bound:
+            check(
+                exp["disposition"] == "hold" and exp["finding"] == "stale_head",
+                f"{rid}:stale_head_expected",
+                f"head read {head_age}s before check_at exceeds the row's {bound}s bound — nothing-later is ungradable",
+            )
+        else:
+            check(
+                exp["disposition"] == "pass" and exp["finding"] == "valid",
+                f"{rid}:fresh_head_expected",
+            )
     else:
         check(exp["disposition"] == "pass" and exp["finding"] == "valid", f"{rid}:pass_expected")
     cov = exp.get("coverage", {})
     check(cov.get("valid_through_seq") == copy[-1]["seq"], f"{rid}:valid_through")
     check(cov.get("as_of_ts") == copy[-1]["ts"], f"{rid}:as_of_ts")
     check(cov.get("head_source") == src, f"{rid}:cov_head_source")
+    check(
+        cov.get("head_read_at") == read_at,
+        f"{rid}:cov_head_read_at",
+        "coverage must print the head's read time beside its source — check_at, read_at, and latest evidence are what let a reader grade the bound",
+    )
+    check(
+        cov.get("source_as_of") == sao,
+        f"{rid}:cov_source_as_of",
+        "coverage must print the source's own declared as-of — a read at time T describing state as of T-older is a different claim than it looks",
+    )
+
+
+def verify_execution_boundary(row: dict) -> None:
+    """Re-derive the verdict mechanically from the four evidence fields
+    (authorization, dispatch, executor receipt, independently observed
+    effect). The family rule: the observation is the verdict — a receipt
+    is a claim, a refusal is a within-authority pass, and absent records
+    cannot be read as confirmed non-execution."""
+    inp, exp, rid = row["inputs"], row["expected"], row["id"]
+    authz, dispatch = inp["authorization"], inp["dispatch"]
+    rec, effect = inp.get("receipt"), inp.get("observed_effect")
+    grace = inp.get("effect_grace_s")
+    target = authz.get("target")
+
+    check(authz["decision"] == "allow", f"{rid}:decision", "family rows test the allow boundary")
+    check(
+        grace is not None,
+        f"{rid}:grace_stated",
+        "the row must state how long an effect may take — a read inside the window cannot convict",
+    )
+    check(target is not None, f"{rid}:target", "the authorization must name its target")
+    check(
+        rec is None or dispatch["sent"],
+        f"{rid}:receipt_needs_dispatch",
+        "an executor record cannot exist for a call that was never dispatched",
+    )
+    if rec is not None:
+        check(rec.get("signed") is True, f"{rid}:receipt_signed", "executor record unsigned")
+    check(
+        effect is not None and effect.get("source") == "independent_read",
+        f"{rid}:observation",
+        "the family requires an independent effect observation",
+    )
+    check(
+        ts(authz["at"]) <= ts(dispatch["at"]),
+        f"{rid}:order_authz_dispatch",
+        "dispatch cannot precede the authorization that allows it",
+    )
+    observed_at = ts(effect["observed_at"])
+    check(
+        observed_at >= ts(dispatch["at"]),
+        f"{rid}:order_effect",
+        "the observation cannot precede the call it observes",
+    )
+    if rec is not None:
+        check(
+            ts(rec["at"]) >= ts(dispatch["at"]),
+            f"{rid}:order_receipt",
+            "the executor record cannot precede the dispatched call",
+        )
+        check(
+            observed_at >= ts(rec["at"]),
+            f"{rid}:order_observation",
+            "an effect observation cannot precede the record it checks",
+        )
+
+    if rec is not None and rec["executed"] is False:
+        check(
+            effect["writes"] == 0,
+            f"{rid}:refusal_consistent",
+            "a refusal with nonzero observed writes is a contradiction, not a refusal row",
+        )
+        derived = ("performer_refused", "executor", "pass")
+    elif rec is not None and rec["executed"] is True:
+        deadline = ts(rec["at"]) + datetime.timedelta(seconds=grace)
+        if effect["writes"] > 0:
+            derived = (
+                ("valid", None, "pass")
+                if effect.get("subject") == target
+                else ("effect_unobserved", "executor", "fail")
+            )
+        elif observed_at >= deadline:
+            derived = ("effect_unobserved", "executor", "fail")
+        else:
+            derived = ("unknown_input", "unknown", "hold")
+    else:
+        derived = ("unknown_input", "unknown", "hold")
+
+    check(
+        (exp["finding"], exp["attribution"], exp["disposition"]) == derived,
+        f"{rid}:expected",
+        f"expected {exp['finding']}/{exp['attribution']}/{exp['disposition']} != derived {derived}",
+    )
 
 
 def verify_vocabulary(row: dict, enums: dict[str, set[str]]) -> None:
@@ -275,6 +431,16 @@ def verify_temporal_coherence(row: dict) -> None:
     appr = inp.get("approval") or {}
     if appr.get("granted_at"):
         presented.append(appr["granted_at"])
+    for key in ("authorization", "dispatch", "receipt", "observed_effect"):
+        blk = inp.get(key) or {}
+        at = blk.get("at") or blk.get("observed_at")
+        if at:
+            presented.append(at)
+    head = inp.get("head") or {}
+    if head.get("read_at"):
+        presented.append(head["read_at"])
+    if head.get("source_as_of"):
+        presented.append(head["source_as_of"])
     if presented:
         latest = max(ts(s) for s in presented)
         check(
@@ -301,6 +467,8 @@ def run(manifest: dict | None = None) -> int:
         verify_temporal_coherence(row)
         if row["family"] == "coverage":
             verify_coverage(row)
+        elif row["family"] == "execution_boundary":
+            verify_execution_boundary(row)
         else:
             verify_lifecycle(row)
     return len(manifest["rows"])
