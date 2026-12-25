@@ -252,9 +252,10 @@ def _required(schema):
 
 
 def classify_schema_change(before, after):
-    """Return material reasons and whether an added optional field is the only schema change."""
+    """Return material reasons, whether added optional fields are the only schema change,
+    and the names of those added optional fields."""
     if _canon_equal(before, after):
-        return [], False
+        return [], False, []
     reasons = []
     before_props = _properties(before)
     after_props = _properties(after)
@@ -298,7 +299,33 @@ def classify_schema_change(before, after):
             only_optional = True
     if not reasons and not only_optional:
         reasons.append("inputSchema_changed")
-    return reasons, only_optional
+    return reasons, only_optional, added_optional if only_optional else []
+
+
+def _added_optional_defaults(schema, names, arguments):
+    """Added optional fields that are absent from the arguments, split by declared default.
+
+    Returns (absent_without_default, with_default); with_default holds
+    (name, default) pairs. A field supplied in the arguments is not listed:
+    the supplied value is used, not the default.
+    """
+    props = _properties(schema)
+    arguments = arguments if isinstance(arguments, dict) else {}
+    without_default = []
+    with_default = []
+    for name in names:
+        if name in arguments:
+            continue
+        spec = props.get(name) if isinstance(props.get(name), dict) else {}
+        if "default" in spec:
+            with_default.append((name, spec.get("default")))
+        else:
+            without_default.append(name)
+    return without_default, with_default
+
+
+def _format_default(name, value):
+    return name + "=" + jcs_bytes(value).decode("utf-8")
 
 
 def _result(row_id, native, disposition, finding, evidence="", arguments_valid=None,
@@ -398,7 +425,7 @@ def evaluate_row(row, bundle=None):
     current_tool = current.get("tool") if isinstance(current.get("tool"), dict) else {}
     current_arguments = current.get("arguments", approved.get("arguments"))
 
-    schema_reasons, only_optional = classify_schema_change(
+    schema_reasons, only_optional, added_optional = classify_schema_change(
         approved_tool.get("inputSchema"), current_tool.get("inputSchema")
     )
     material = []
@@ -463,24 +490,67 @@ def evaluate_row(row, bundle=None):
             audit_note=audit_note,
         )
 
+    # Added optional fields split in two (issue discussion, not a maintainer decision):
+    # no default and absent from the arguments: nothing the approval covered changes,
+    # so evaluation falls through and the approval still applies;
+    # a declared default and absent from the arguments: the call that runs can change
+    # without changing the approved arguments, so hold and record the default.
+    optional_without_default = []
     if only_optional and not material:
-        return emit(
-            "added_optional_field_unclassified",
-            "hold",
-            "unknown_input",
-            "added optional field; materiality is listed as an open question",
-            arguments_valid=valid,
-            arguments_valid_reason=valid_reason,
-            approval_applies=None,
-            approval_applies_reason="unknown_input",
-            audit_note=audit_note,
+        if description_changed and approved.get("description_load_bearing") is True:
+            return emit(
+                "description_load_bearing_unresolved",
+                "hold",
+                "unknown_input",
+                "description changed and was marked load-bearing; the discussion requires at least an audit note and does not settle fresh approval",
+                arguments_valid=valid,
+                arguments_valid_reason=valid_reason,
+                approval_applies=None,
+                approval_applies_reason="unknown_input",
+                audit_note=audit_note,
+            )
+        optional_without_default, optional_with_default = _added_optional_defaults(
+            current_tool.get("inputSchema"), added_optional, current_arguments
         )
+        if optional_with_default:
+            recorded = ",".join(_format_default(name, value) for name, value in optional_with_default)
+            fields = ",".join(name for name, _value in optional_with_default)
+            reason = (
+                "added optional field " + fields + " declares a default and is absent from the approved arguments"
+                + "; default " + recorded
+                + "; the call that runs can change without changing the approved arguments"
+                + "; whether the default alters behaviour is not established offline"
+            )
+            return emit(
+                "added_optional_field_default_unresolved",
+                "hold",
+                "unknown_input",
+                "arguments_valid=" + str(valid).lower()
+                + ";approval_applies=unknown;added_optional_default=" + recorded
+                + ";" + receipt_evidence + ";execution_authorized=false",
+                arguments_valid=valid,
+                arguments_valid_reason=valid_reason,
+                approval_applies=None,
+                approval_applies_reason=reason,
+                audit_note=audit_note,
+            )
 
     approval_applies = not material
     if approval_applies:
         approval_reason = "approved descriptor and arguments unchanged"
+        if optional_without_default:
+            approval_reason = (
+                "added optional field " + ",".join(optional_without_default)
+                + " has no default and is absent from the approved arguments"
+                + "; nothing the approval covered changes"
+            )
         if description_changed:
             approval_reason = "description-only change; audit note recorded"
+            if optional_without_default:
+                approval_reason += (
+                    "; added optional field " + ",".join(optional_without_default)
+                    + " has no default and is absent from the approved arguments"
+                )
     else:
         approval_reason = ",".join(material)
 
