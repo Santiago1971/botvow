@@ -1,11 +1,17 @@
-# crosswalk-rows/1.2 — row schema for pinned-fixture verifier joins
+# crosswalk-rows/1.4 — row schema for pinned-fixture verifier joins
 
-Draft for public comment — v1.2 2026-12-24 — Paymnts (nmatt1). CC-BY-4.0.
+Draft for public comment — v1.4 2026-12-25 — Paymnts (nmatt1). CC-BY-4.0.
 (v1.1: enum additions + attribution split from DSHCorrectover's review and
 the BotVow mapping on AP2 #402. v1.2: `revoked_terminal` finding added —
 required by the January lifecycle corpus on AP2 #386: revocation is a
 terminal event recorded against the mandate, not a current value a source
-can overwrite; a flipped status source cannot resurrect authority.)
+can overwrite; a flipped status source cannot resurrect authority.
+v1.3: `performer_refused` + `effect_unobserved` findings and `executor`
+attribution added for execution-boundary rows (ossf/ai-ml-security#61 —
+MonikaDvorackova's performer-refusal row type and minikwave's
+receipt-vs-effect mirror): a deliberately refused authorized action must
+not collapse into `valid`, and a signed receipt claiming an effect that
+independent observation does not confirm must grade on the observation.)
 
 Rows in a multi-implementation conformance join currently carry one verdict
 word per column. That flattens two distinct facts into apparent divergence:
@@ -36,7 +42,22 @@ field missing, fixture carries no such artifact) · `scope_violation` ·
 `spec_version_mismatch` · `revoked_key_used` · `revoked_terminal`
 (the mandate was revoked; a status source later printing `active` is
 stale, wrong, or describing a new mandate — in all three a fresh
-approval naming the old hold stays refused)
+approval naming the old hold stays refused) · `stale_head` (a
+`head_read_at` too old at check time — the head was honest when read or
+its source is behind; in both cases "nothing later exists per that
+source" no longer holds) · `performer_refused`
+(the executor signed a refusal record before any effect — the
+authorized action deliberately did not run; the row still grades
+`pass` because refusal is within authority, but naming the refusal
+keeps it out of `valid`) · `effect_unobserved` (a signed execution
+record claims an effect that independent observation does not
+confirm — the row grades on the observation, so no column can pass
+on the receipt alone)
+v1.4: `stale_head` finding added (AP2 #386 — lumirosh/VoiceScapee): a
+source head carries `head_read_at` and the row carries its own
+`head_freshness_bound_s`; a head too old at check time holds, the way
+stale status evidence does — "nothing later exists per that source" is a
+read claim and a read without a time cannot be graded.)
 
 `attribution`: `signer` (the mandate's signer did this) · `presenter`
 (whoever presented this artifact for settlement/verification — distinct
@@ -44,8 +65,11 @@ from the signer when a correctly-signed mandate is replayed by another
 party) · `post_signing` (anyone who handled the mandate after signing
 could have done this) · `submitter` (the party that submitted the
 violating action — e.g. an over-limit purchase attempt against a valid
-mandate) · `issuer` (status list / registry state) · `transport`
-(fetch/network) · `unknown` (evidence insufficient to attribute)
+mandate) · `issuer` (status list / registry state) · `executor`
+(the system of record that would have performed the action — signer of
+the execution-boundary record: receipt, refusal, or execution report)
+· `transport` (fetch/network) · `unknown` (evidence insufficient to
+attribute)
 
 `disposition`: `pass` (artifact accepted) · `fail` (artifact rejected) ·
 `hold` (escalated / insufficient evidence / unresolved) · `not_evaluated`
@@ -82,6 +106,16 @@ noise.
 `finding: stale_status`, `attribution: issuer`, `disposition: hold` —
 keeps "last known" beside "stale" so a grader sees what was known and why
 it is insufficient, instead of collapsing to `unknown`.
+
+**executor claims executed, observation says zero effect**
+(execution-boundary row, ossf/ai-ml-security#61): `finding:
+effect_unobserved`, `attribution: executor`, `disposition: fail` — the
+receipt is signed and parseable but the claim is what is graded;
+columns that pass on a well-formed receipt alone diverge honestly, and
+the join makes that visible instead of averaging it away. The refusal
+mirror (`finding: performer_refused`, `attribution: executor`,
+`disposition: pass`) keeps a within-authority refusal distinguishable
+from a clean execution.
 
 ## Rules
 

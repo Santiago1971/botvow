@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
 # SPDX-License-Identifier: Apache-2.0
 
-"""CLI entrypoint: evaluate the pinned january-2027 AP2 corpus."""
+"""CLI entrypoint: evaluate the pinned january-2027 AP2 corpus as crosswalk-rows/1.4."""
 import os
 import sys
 
