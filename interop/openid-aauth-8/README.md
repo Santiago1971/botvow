@@ -1,0 +1,88 @@
+# OpenID AAuth #8 offline resource-verdict vectors
+
+Schema: `openid-aauth-8/0.1`.
+
+These offline rows replay the fixture sequences posted on
+[openid/aauth#8](https://github.com/openid/aauth/issues/8),
+"Use case: resource-required explicit approval by a person of an agent-initiated payment".
+They are an interop kit. They do not change the 38 receipt conformance vectors
+in [`conformance/`](../../conformance/).
+
+Field names follow that fixture set. The fixtures say those names are not
+proposed wire fields. Reasons are fixture outputs only.
+
+## What the resource has to tell apart
+
+The issue asks whether the executing resource can verify that an authorized
+person approved this exact request, including amount and payee. The fixture
+rules used here are:
+
+- same person by the exact `(ps, sub)` pair, never by email, name, or `sub` alone;
+- the same signed authority attestation checked at approval and again at execution,
+  including every approval counted toward a signatory requirement;
+- a rejected approval leaves a held call `pending`, distinct from deny, until the
+  hold expires, the proposal is cancelled, or policy leaves no further approval path;
+- one per-call auth token, and one decision, pays at most once;
+- a decision end is exclusive, and a missing end is `decision_end_missing`;
+- a repeat of the token that paid, for the call it paid, returns the retained result.
+
+An `approve` step attempts execution at its check time, unless the next step in the
+same sequence is `execute`. That reading is the one recorded for case 3, where the
+approval is accepted and the call stays pending because it is "not yet presented
+for execution".
+
+## Proposal digest
+
+R3 defines `r3_s256` as the SHA-256 of the R3 document bytes as served, base64url
+without padding, with no canonicalization. Each fixture proposal here carries
+`served` bytes. The digest bound into the receipt is:
+
+```
+proposal_digest = base64url(SHA-256(served bytes))
+```
+
+Those bytes are fixture bytes. They are not a document fetched from a resource.
+P1 and P2 differ only in `invoice_ref`, so matching on amount and payee would
+wrongly treat them as the same proposal (case 7).
+
+## Signed binding
+
+Each approval record is bound by a co-signed `botvow/0.3` hybrid receipt
+(Ed25519 and ML-DSA-87) over:
+
+`by`, `iss`, `sub`, `proposal`, `proposal_digest`, `approval_time`,
+`origin`, `signed_by`, `token`, `decision`, and `decision_end`.
+
+The receipt `payload_sha256` is the SHA-256 of the RFC 8785 JCS of that object.
+Receipts live once in `vectors.json` under `receipts`. Each row lists the
+receipts for its approval steps in `approval_receipts`. The receipts were
+generated with ephemeral demo keys. Private keys are not in this repository.
+
+When ML-DSA-87 (`cryptography` / the `pq` extra) is unavailable, the adapter
+returns `check_not_run` / `hold`. It does not treat a hybrid receipt as invalid.
+
+## Offline limit
+
+`authority_status`, identity links, and the record of a used decision are supplied
+snapshots. Offline verification checks the cryptographic binding, signature
+integrity, the fixture proposal digest, and the fixture rules against those
+snapshots. It does **not** prove live authorization-server revocation state,
+real-time token issuance, or online discovery.
+
+An unknown profile is held as `unknown_input` rather than coerced. The row
+`proposed-amount-change-same-decision` records the later suggestion that an
+amount or payee change after approval, with the same decision id, should read as
+approval-does-not-carry-over, not as pending and not as deny. That outcome label
+is not a fixture reason, so the row is held. An `origin` other than
+`person`, `policy` or `unstated` is held the same way.
+
+## Run
+
+```bash
+python3 scripts/run_openid_aauth_vectors.py --table
+python3 -m pytest tests/test_openid_aauth_adapter.py
+python3 -m unittest tests.test_openid_aauth_adapter
+```
+
+The table runner exits 0 only when every row matches its expected verdict and
+every compared fixture step matches.
