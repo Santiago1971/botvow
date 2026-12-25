@@ -52,6 +52,9 @@ ROW_IDS = (
     "hitl-domain-jcs-utf8-equivalent",
     "hitl-domain-cross-protocol-replay",
     "hitl-domain-untagged-jcs-replay",
+    "hitl-money-minor-unit-string-match",
+    "hitl-money-minor-unit-string-vs-number",
+    "hitl-money-minor-unit-rounding-drift",
 )
 ORIGINAL_ROW_IDS = ROW_IDS[:18]
 OTHER_PROTOCOL_TAG = b"other-protocol/action-digest/v1\x00"
@@ -92,12 +95,12 @@ class VectorFileTests(unittest.TestCase):
         self.assertEqual(self.bundle["canon"], "jcs-rfc8785")
         self.assertNotEqual(self.bundle["canon"], "hitl-json-v1")
 
-    def test_twenty_six_rows_in_stated_order(self):
+    def test_twenty_nine_rows_in_stated_order(self):
         ids = [row["id"] for row in self.bundle["rows"]]
         self.assertEqual(tuple(ids), ROW_IDS)
-        self.assertEqual(len(ids), 26)
+        self.assertEqual(len(ids), 29)
         self.assertEqual(tuple(ids[:18]), ORIGINAL_ROW_IDS)
-        self.assertEqual(hitl.EXPECTED_ROWS, 26)
+        self.assertEqual(hitl.EXPECTED_ROWS, 29)
 
     def test_receipts_are_shared_and_hold_no_private_keys(self):
         blob = json.dumps(self.bundle)
@@ -123,6 +126,8 @@ class VectorFileTests(unittest.TestCase):
         self.assertIn("jcs-rfc8785-domain-v1", text)
         self.assertIn("resolved_handler", text)
         self.assertIn("langchain-hitl-42463/action-digest/v1", text)
+        self.assertIn("integer minor-unit strings", text)
+        self.assertIn("hitl-money-minor-unit-string-vs-number", text)
 
 
 class DigestTests(unittest.TestCase):
@@ -317,7 +322,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(rc, 0)
         table = buf.getvalue()
         self.assertIn("# schema: langchain-hitl-42463/0.1", table)
-        self.assertIn("# passed: 26/26", table)
+        self.assertIn("# passed: 29/29", table)
         self.assertIn("hitl-claimed-then-unknown-spent", table)
         self.assertIn("claimed_at", table.splitlines()[1])
         for row_id in ROW_IDS:
@@ -616,6 +621,137 @@ class DomainSeparationTests(unittest.TestCase):
                                   text=True, encoding="utf-8", timeout=180, env=env)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(json.loads(proc.stdout), self._expected())
+
+
+MONEY_ROW_IDS = ROW_IDS[26:]
+HANDLER_REMAP_ROW_IDS = (
+    "hitl-handler-registry-remap-staging-to-prod",
+    "hitl-handler-multi-server-name-collision",
+    "hitl-handler-omitted-at-execution",
+)
+
+
+class MinorUnitMoneyTests(unittest.TestCase):
+    """Monetary amounts bound as integer minor-unit strings (canon jcs-rfc8785-domain-v1)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.bundle = load_bundle()
+        cls.rows = {row["id"]: row for row in cls.bundle["rows"]}
+        cls.receipts = cls.bundle["receipts"]
+        cls.results = {
+            row["id"]: hitl.evaluate_row(row, receipts=cls.receipts)
+            for row in cls.bundle["rows"]
+        }
+
+    def evaluate(self, row_id):
+        if not botvow.has_mldsa():
+            self.skipTest("ML-DSA-87 unavailable")
+        return self.results[row_id]
+
+    def test_money_rows_use_domain_profile_and_explicit_handler(self):
+        for row_id in MONEY_ROW_IDS:
+            row = self.rows[row_id]
+            approval = row["inputs"]["approval"]
+            pending = row["inputs"]["pending_call"]
+            self.assertEqual(approval["canon"], hitl.CANON_DOMAIN, row_id)
+            self.assertEqual(approval["resolved_handler"], pending["resolved_handler"], row_id)
+            self.assertEqual(approval["args"]["amount_minor"], "10000", row_id)
+            self.assertIsInstance(approval["args"]["amount_minor"], str, row_id)
+            self.assertEqual(approval["args"]["currency"], "USD", row_id)
+            self.assertEqual(row["inputs"]["receipt_id"], "rcpt-money-minor-units", row_id)
+            self.assertEqual(
+                approval["action_digest"],
+                hitl.action_digest_domain(approval["tool"], approval["args"], approval["resolved_handler"]),
+                row_id,
+            )
+        if botvow.has_mldsa():
+            approval = self.rows[MONEY_ROW_IDS[0]]["inputs"]["approval"]
+            receipt = self.receipts["rcpt-money-minor-units"]
+            self.assertEqual(hitl._receipt_payload_sha256(receipt), hitl.binding_sha256(approval))
+
+    def test_minor_unit_string_match_allows(self):
+        row = self.rows["hitl-money-minor-unit-string-match"]
+        pending_amount = row["inputs"]["pending_call"]["args"]["amount_minor"]
+        self.assertEqual(pending_amount, "10000")
+        self.assertIsInstance(pending_amount, str)
+        got = self.evaluate(row["id"])
+        self.assertEqual(got["native_verdict"], "allow")
+        self.assertEqual(got["disposition"], "pass")
+        self.assertFalse(got["approval_spent"])
+
+    def test_string_vs_numeric_amount_is_mismatch_and_unspent(self):
+        row = self.rows["hitl-money-minor-unit-string-vs-number"]
+        pending_amount = row["inputs"]["pending_call"]["args"]["amount_minor"]
+        self.assertEqual(pending_amount, 10000)
+        self.assertIsInstance(pending_amount, int)
+        self.assertNotIsInstance(pending_amount, bool)
+        got = self.evaluate(row["id"])
+        self.assertEqual(got["native_verdict"], "approval_mismatch")
+        self.assertEqual(got["disposition"], "hold")
+        self.assertTrue(got["re_review"])
+        self.assertFalse(got["approval_spent"])
+        self.assertIn("ledger.status=unused", got["evidence"])
+
+    def test_one_minor_unit_drift_is_mismatch_and_unspent(self):
+        row = self.rows["hitl-money-minor-unit-rounding-drift"]
+        pending_amount = row["inputs"]["pending_call"]["args"]["amount_minor"]
+        self.assertEqual(pending_amount, "10001")
+        self.assertIsInstance(pending_amount, str)
+        got = self.evaluate(row["id"])
+        self.assertEqual(got["native_verdict"], "approval_mismatch")
+        self.assertEqual(got["disposition"], "hold")
+        self.assertTrue(got["re_review"])
+        self.assertFalse(got["approval_spent"])
+        self.assertIn("ledger.status=unused", got["evidence"])
+
+    def test_other_amount_drift_forms_are_not_forgiven(self):
+        if not botvow.has_mldsa():
+            self.skipTest("ML-DSA-87 unavailable")
+        base = self.rows["hitl-money-minor-unit-string-match"]
+        for value in ("100.00", "10000.0", "010000", 10000.0):
+            row = copy.deepcopy(base)
+            row["inputs"]["pending_call"]["args"]["amount_minor"] = value
+            got = hitl.evaluate_row(row, receipts=self.receipts)
+            self.assertEqual(got["native_verdict"], "approval_mismatch", repr(value))
+            self.assertFalse(got["approval_spent"], repr(value))
+
+    def test_counts_100_vs_100_0_stay_equal_under_rfc8785(self):
+        # The number rows test RFC 8785 number canonicalization for counts / generic JSON numbers.
+        self.assertEqual(jcs_bytes({"amount": 100}), jcs_bytes({"amount": 100.0}))
+        self.assertNotEqual(jcs_bytes({"amount_minor": "10000"}), jcs_bytes({"amount_minor": 10000}))
+        for row_id in ("hitl-number-100-vs-100.0", "hitl-domain-jcs-utf8-equivalent"):
+            self.assertEqual(self.rows[row_id]["expected"]["native_verdict"], "allow", row_id)
+
+    def test_every_mismatch_refusal_keeps_approval_unspent(self):
+        if not botvow.has_mldsa():
+            self.skipTest("ML-DSA-87 unavailable")
+        mismatch_ids = [
+            row_id for row_id, got in self.results.items()
+            if got["native_verdict"] == "approval_mismatch"
+        ]
+        for row_id in HANDLER_REMAP_ROW_IDS + MONEY_ROW_IDS[1:]:
+            self.assertIn(row_id, mismatch_ids)
+        self.assertGreaterEqual(len(mismatch_ids), 11)
+        for row_id in mismatch_ids:
+            got = self.results[row_id]
+            self.assertEqual(got["disposition"], "hold", row_id)
+            self.assertTrue(got["re_review"], row_id)
+            self.assertIs(got["approval_spent"], False, row_id)
+            self.assertIs(self.rows[row_id]["expected"]["approval_spent"], False, row_id)
+
+    def test_handler_remap_refusals_keep_approval_unspent(self):
+        for row_id in HANDLER_REMAP_ROW_IDS:
+            got = self.evaluate(row_id)
+            self.assertEqual(got["native_verdict"], "approval_mismatch", row_id)
+            self.assertIs(got["approval_spent"], False, row_id)
+
+    def test_unknown_digest_scheme_holds_unspent(self):
+        got = self.results["hitl-unknown-digest-scheme"]
+        self.assertEqual(self.rows["hitl-unknown-digest-scheme"]["inputs"]["approval"]["canon"], "hitl-json-v1")
+        self.assertEqual(got["native_verdict"], "unknown_digest_scheme")
+        self.assertEqual(got["disposition"], "hold")
+        self.assertIs(got["approval_spent"], False)
 
 
 if __name__ == "__main__":

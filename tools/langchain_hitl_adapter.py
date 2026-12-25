@@ -55,7 +55,7 @@ CANON = "jcs-rfc8785"
 CANON_DOMAIN = "jcs-rfc8785-domain-v1"
 KNOWN_CANONS = {CANON, CANON_DOMAIN}
 DOMAIN_TAG = b"langchain-hitl-42463/action-digest/v1\x00"
-EXPECTED_ROWS = 26
+EXPECTED_ROWS = 29
 KNOWN_DIGEST_ALGS = {DIGEST_ALG}
 BINDING_FIELDS = (
     "approval_id",

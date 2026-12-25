@@ -2,15 +2,17 @@
 
 Schema: `langchain-hitl-42463/0.1`.
 
-These 26 offline rows grade Human-in-the-Loop approval binding and single-use
+These 29 offline rows grade Human-in-the-Loop approval binding and single-use
 claim snapshots for [langchain-ai/langchain#42463](https://github.com/langchain-ai/langchain/issues/42463).
 They are a BotVow interop kit. They do not change the 38 receipt conformance
 vectors in [`conformance/`](../../conformance/).
 
 The first 18 rows use the original digest profile `jcs-rfc8785` and are
-unchanged. The last 8 rows use the optional profile
+unchanged. The next 8 rows use the optional profile
 `jcs-rfc8785-domain-v1`, which binds the resolved handler/endpoint identity
-and hashes domain-separated UTF-8 JCS bytes.
+and hashes domain-separated UTF-8 JCS bytes. The last 3 rows also use
+`jcs-rfc8785-domain-v1` and bind a monetary amount as an integer minor-unit
+string.
 
 ## Digest profile
 
@@ -105,6 +107,43 @@ bytes and digest of `hitl-domain-jcs-utf8-equivalent` with independent Node
 and Go programs (skipped when `node` or `go` is not installed) and checks
 they equal the Python result.
 
+## Monetary amounts as integer minor-unit strings
+
+`hitl-number-100-vs-100.0` and `hitl-domain-jcs-utf8-equivalent` test RFC 8785
+number canonicalization for counts and generic JSON numbers: `100` and
+`100.0` are the same JSON number, so they digest equal. That rule is not a
+statement about money.
+
+Monetary amounts should enter the digest as integer minor-unit strings, for
+example `"amount_minor": "10000"` with `"currency": "USD"` (100.00 USD). A
+JSON string is serialized as a string, so canonicalization never decides
+whether two amounts are the same amount: `"10000"` and the number `10000`
+are different JSON values, and `"10000"` and `"10001"` are different amounts.
+A rounded amount is a different amount, and the digest does not forgive it.
+
+| Row | Case | Expected |
+| --- | --- | --- |
+| `hitl-money-minor-unit-string-match` | approval and pending call both carry `"amount_minor": "10000"`, `"currency": "USD"`, same resolved handler | `allow` |
+| `hitl-money-minor-unit-string-vs-number` | approval bound to `"amount_minor": "10000"`, pending call presents the number `10000` | `approval_mismatch`, `approval_spent: false` |
+| `hitl-money-minor-unit-rounding-drift` | approval bound to `"amount_minor": "10000"`, pending call presents `"amount_minor": "10001"` (one minor unit) | `approval_mismatch`, `approval_spent: false` |
+
+The three rows share one co-signed receipt, `rcpt-money-minor-units`, over
+the approval bound to `"amount_minor": "10000"`.
+
+## Refusals do not spend the approval
+
+Every `approval_mismatch` refusal in this kit is `hold`, returned for review,
+with `approval_spent: false`. This includes the handler rows
+`hitl-handler-registry-remap-staging-to-prod`,
+`hitl-handler-multi-server-name-collision` and
+`hitl-handler-omitted-at-execution`, and the money rows
+`hitl-money-minor-unit-string-vs-number` and
+`hitl-money-minor-unit-rounding-drift`. The human approved something real,
+just not the call that was presented, so the refusal does not spend it.
+`hitl-unknown-digest-scheme` (`canon: "hitl-json-v1"`) is also a hold with
+`approval_spent: false`. `tests/test_langchain_hitl_adapter.py` checks this
+for every `approval_mismatch` row and for `hitl-unknown-digest-scheme`.
+
 ## Claim ledger snapshot
 
 `claim_ledger` on each row is a supplied snapshot of an execution-time claim
@@ -128,4 +167,4 @@ python3 -m pytest tests/test_langchain_hitl_adapter.py
 python3 -m unittest tests.test_langchain_hitl_adapter
 ```
 
-The table runner exits 0 only when all 26 rows match their expected verdicts.
+The table runner exits 0 only when all 29 rows match their expected verdicts.
