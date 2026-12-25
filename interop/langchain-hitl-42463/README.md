@@ -2,10 +2,15 @@
 
 Schema: `langchain-hitl-42463/0.1`.
 
-These 18 offline rows grade Human-in-the-Loop approval binding and single-use
+These 26 offline rows grade Human-in-the-Loop approval binding and single-use
 claim snapshots for [langchain-ai/langchain#42463](https://github.com/langchain-ai/langchain/issues/42463).
 They are a BotVow interop kit. They do not change the 38 receipt conformance
 vectors in [`conformance/`](../../conformance/).
+
+The first 18 rows use the original digest profile `jcs-rfc8785` and are
+unchanged. The last 8 rows use the optional profile
+`jcs-rfc8785-domain-v1`, which binds the resolved handler/endpoint identity
+and hashes domain-separated UTF-8 JCS bytes.
 
 ## Digest profile
 
@@ -21,6 +26,45 @@ proposed `hitl-json-v1`. A record that names `canon: "hitl-json-v1"` is
 `unknown_digest_scheme` / `unknown_input` / `hold`. RFC 8785 makes key order
 irrelevant and serializes `100` and `100.0` as the same number.
 
+## Domain-separated profile with resolved handler
+
+```
+canon         = "jcs-rfc8785-domain-v1"
+action_object = {"args": <arguments>, "resolved_handler": <identity>, "tool": <tool name>}
+action_digest = SHA-256(
+    "langchain-hitl-42463/action-digest/v1" || 0x00 || UTF-8(JCS(action_object))
+)
+```
+
+Byte layout of the hashed input:
+
+| Bytes | Content |
+| --- | --- |
+| 37 | ASCII tag `langchain-hitl-42463/action-digest/v1` |
+| 1 | `0x00` separator |
+| rest | RFC 8785 JCS of `action_object`, encoded as UTF-8 (non-ASCII characters are literal UTF-8, not `\\uXXXX`) |
+
+This is the same layout the core already uses for the `botvow/0.2` key id,
+`kid = "bv2:" + hex(SHA-256("botvow/0.2-kid" || 0x00 || ed25519_pub || mldsa87_pub))[0:32]`
+(SPEC.md, section 11), and ML-DSA-87 signatures in the core already carry a
+FIPS 204 context string (`botvow/0.2` or `botvow/0.3`). The tag contains no
+`0x00`, so the tag and the JCS bytes cannot be split in two ways. The same
+JCS bytes hashed under another protocol's tag, or with no tag, give a
+different digest.
+
+`resolved_handler` is the identity of the handler or endpoint that the tool
+name resolved to when the approval was requested (for example
+`mcp://staging.example/tools/transfer#read-only`). Under this profile:
+
+- the approval record carries `resolved_handler`; a record without it is
+  `not_approved` / `missing_binding`;
+- the pending call carries the `resolved_handler` it resolved to at
+  execution; a different or missing value is `approval_mismatch` / `hold`,
+  returned for review, and the approval is not spent;
+- a pending call may carry the `action_digest` it presents. If present, it
+  must equal the digest recomputed from the pending call under the
+  approval's profile; otherwise the row is `approval_mismatch`.
+
 ## Signed binding
 
 Each approval record is bound by a co-signed `botvow/0.3` hybrid receipt
@@ -28,6 +72,11 @@ Each approval record is bound by a co-signed `botvow/0.3` hybrid receipt
 
 `approval_id`, `tool_call_id`, `decision`, `tool`, `args`, `action_digest`,
 `digest_alg`, and `canon`.
+
+Under `jcs-rfc8785-domain-v1` the signed object also includes
+`resolved_handler`. A stored record whose `resolved_handler` and
+`action_digest` were rewritten to another endpoint no longer matches the
+receipt and is `approval_record_invalid`.
 
 The receipt `payload_sha256` is the SHA-256 of the RFC 8785 JCS of that
 object. Receipts live once in `vectors.json` under `receipts` and rows point
@@ -37,6 +86,24 @@ keys. Private keys are not in this repository.
 When ML-DSA-87 (`cryptography` / the `pq` extra) is unavailable, the adapter
 returns `check_not_run` / `hold`. It does not treat a hybrid receipt as
 invalid.
+
+## Added rows
+
+| Row | Case | Expected |
+| --- | --- | --- |
+| `hitl-handler-bound-match` | approval bound to the staging read-only handler, same handler executes | `allow` |
+| `hitl-handler-registry-remap-staging-to-prod` | same tool name and arguments, registry remap to the production write endpoint | `approval_mismatch` |
+| `hitl-handler-rewritten-in-stored-record` | stored `resolved_handler` and `action_digest` rewritten to production; receipt binds staging | `approval_record_invalid` |
+| `hitl-handler-multi-server-name-collision` | approval for `server-a`, pending call resolved on `server-b` with the same tool name and arguments | `approval_mismatch` |
+| `hitl-handler-omitted-at-execution` | `resolved_handler` missing from the pending call | `approval_mismatch` |
+| `hitl-domain-jcs-utf8-equivalent` | domain-tagged UTF-8 JCS; reordered keys, `100` vs `100.0`, non-ASCII text; presented digest matches | `allow` |
+| `hitl-domain-cross-protocol-replay` | same JCS bytes hashed under `other-protocol/action-digest/v1` + `0x00`, presented | `approval_mismatch` |
+| `hitl-domain-untagged-jcs-replay` | digest of the bare untagged JCS bytes, presented | `approval_mismatch` |
+
+`tests/test_langchain_hitl_adapter.py` also recomputes the domain-tagged
+bytes and digest of `hitl-domain-jcs-utf8-equivalent` with independent Node
+and Go programs (skipped when `node` or `go` is not installed) and checks
+they equal the Python result.
 
 ## Claim ledger snapshot
 
@@ -61,4 +128,4 @@ python3 -m pytest tests/test_langchain_hitl_adapter.py
 python3 -m unittest tests.test_langchain_hitl_adapter
 ```
 
-The table runner exits 0 only when all 18 rows match their expected verdicts.
+The table runner exits 0 only when all 26 rows match their expected verdicts.

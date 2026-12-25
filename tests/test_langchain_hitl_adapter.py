@@ -3,7 +3,11 @@
 
 """langchain-hitl-42463/0.1 offline approval-binding vectors."""
 import copy
+import hashlib
 import json
+import shutil
+import subprocess
+import tempfile
 import os
 import sys
 import unittest
@@ -40,7 +44,17 @@ ROW_IDS = (
     "hitl-retry-or-release-of-spent-refused",
     "hitl-fresh-approval-after-unknown",
     "hitl-missing-binding",
+    "hitl-handler-bound-match",
+    "hitl-handler-registry-remap-staging-to-prod",
+    "hitl-handler-rewritten-in-stored-record",
+    "hitl-handler-multi-server-name-collision",
+    "hitl-handler-omitted-at-execution",
+    "hitl-domain-jcs-utf8-equivalent",
+    "hitl-domain-cross-protocol-replay",
+    "hitl-domain-untagged-jcs-replay",
 )
+ORIGINAL_ROW_IDS = ROW_IDS[:18]
+OTHER_PROTOCOL_TAG = b"other-protocol/action-digest/v1\x00"
 EARLY_ROWS_WITHOUT_PQ = {
     "hitl-unknown-digest-scheme",
     "hitl-tampered-stored-digest",
@@ -78,10 +92,12 @@ class VectorFileTests(unittest.TestCase):
         self.assertEqual(self.bundle["canon"], "jcs-rfc8785")
         self.assertNotEqual(self.bundle["canon"], "hitl-json-v1")
 
-    def test_eighteen_rows_in_stated_order(self):
+    def test_twenty_six_rows_in_stated_order(self):
         ids = [row["id"] for row in self.bundle["rows"]]
         self.assertEqual(tuple(ids), ROW_IDS)
-        self.assertEqual(len(ids), 18)
+        self.assertEqual(len(ids), 26)
+        self.assertEqual(tuple(ids[:18]), ORIGINAL_ROW_IDS)
+        self.assertEqual(hitl.EXPECTED_ROWS, 26)
 
     def test_receipts_are_shared_and_hold_no_private_keys(self):
         blob = json.dumps(self.bundle)
@@ -104,6 +120,9 @@ class VectorFileTests(unittest.TestCase):
         self.assertIn("jcs-rfc8785", text)
         self.assertIn("hitl-json-v1", text)
         self.assertIn("check_not_run", text)
+        self.assertIn("jcs-rfc8785-domain-v1", text)
+        self.assertIn("resolved_handler", text)
+        self.assertIn("langchain-hitl-42463/action-digest/v1", text)
 
 
 class DigestTests(unittest.TestCase):
@@ -298,11 +317,305 @@ class CliTests(unittest.TestCase):
         self.assertEqual(rc, 0)
         table = buf.getvalue()
         self.assertIn("# schema: langchain-hitl-42463/0.1", table)
-        self.assertIn("# passed: 18/18", table)
+        self.assertIn("# passed: 26/26", table)
         self.assertIn("hitl-claimed-then-unknown-spent", table)
         self.assertIn("claimed_at", table.splitlines()[1])
         for row_id in ROW_IDS:
             self.assertIn(row_id, table)
+
+
+class HandlerBindingTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.bundle = load_bundle()
+        cls.rows = {row["id"]: row for row in cls.bundle["rows"]}
+        cls.receipts = cls.bundle["receipts"]
+
+    def evaluate(self, row_id):
+        if not botvow.has_mldsa():
+            self.skipTest("ML-DSA-87 unavailable")
+        return hitl.evaluate_row(self.rows[row_id], receipts=self.receipts)
+
+    def test_original_rows_keep_legacy_profile(self):
+        for row_id in ORIGINAL_ROW_IDS:
+            approval = self.rows[row_id]["inputs"]["approval"]
+            self.assertNotEqual(approval["canon"], hitl.CANON_DOMAIN, row_id)
+            self.assertNotIn("resolved_handler", approval, row_id)
+            self.assertNotIn("resolved_handler", hitl.binding_object(approval), row_id)
+
+    def test_domain_binding_covers_resolved_handler(self):
+        approval = self.rows["hitl-handler-bound-match"]["inputs"]["approval"]
+        binding = hitl.binding_object(approval)
+        self.assertEqual(binding["resolved_handler"], approval["resolved_handler"])
+        moved = copy.deepcopy(approval)
+        moved["resolved_handler"] = "mcp://prod.example/tools/transfer#write"
+        self.assertNotEqual(hitl.binding_sha256(moved), hitl.binding_sha256(approval))
+        if botvow.has_mldsa():
+            receipt = self.receipts[self.rows["hitl-handler-bound-match"]["inputs"]["receipt_id"]]
+            payload = hitl._receipt_payload_sha256(receipt)
+            self.assertEqual(payload, hitl.binding_sha256(approval))
+
+    def test_bound_handler_match_allows(self):
+        got = self.evaluate("hitl-handler-bound-match")
+        self.assertEqual(got["native_verdict"], "allow")
+        self.assertIn("approval.resolved_handler=mcp://staging.example/tools/transfer#read-only", got["evidence"])
+
+    def test_registry_remap_staging_to_production_is_mismatch(self):
+        row = self.rows["hitl-handler-registry-remap-staging-to-prod"]
+        approval = row["inputs"]["approval"]
+        pending = row["inputs"]["pending_call"]
+        self.assertEqual(pending["tool"], approval["tool"])
+        self.assertEqual(pending["args"], approval["args"])
+        self.assertNotEqual(pending["resolved_handler"], approval["resolved_handler"])
+        got = self.evaluate(row["id"])
+        self.assertEqual(got["native_verdict"], "approval_mismatch")
+        self.assertTrue(got["re_review"])
+        self.assertFalse(got["approval_spent"])
+
+    def test_multi_server_name_collision_is_mismatch(self):
+        row = self.rows["hitl-handler-multi-server-name-collision"]
+        self.assertEqual(row["inputs"]["approval"]["resolved_handler"], "mcp://server-a.example/tools/transfer")
+        self.assertEqual(row["inputs"]["pending_call"]["resolved_handler"], "mcp://server-b.example/tools/transfer")
+        got = self.evaluate(row["id"])
+        self.assertEqual(got["finding"], "approval_mismatch")
+
+    def test_handler_omitted_at_execution_is_mismatch(self):
+        row = self.rows["hitl-handler-omitted-at-execution"]
+        self.assertNotIn("resolved_handler", row["inputs"]["pending_call"])
+        got = self.evaluate(row["id"])
+        self.assertEqual(got["finding"], "approval_mismatch")
+
+    def test_handler_rewritten_in_stored_record_is_invalid(self):
+        row = self.rows["hitl-handler-rewritten-in-stored-record"]
+        approval = row["inputs"]["approval"]
+        self.assertEqual(approval["resolved_handler"], "mcp://prod.example/tools/transfer#write")
+        self.assertEqual(
+            approval["action_digest"],
+            hitl.action_digest_domain(approval["tool"], approval["args"], approval["resolved_handler"]),
+        )
+        got = self.evaluate(row["id"])
+        self.assertEqual(got["native_verdict"], "approval_record_invalid")
+        self.assertIn("binding_sha256=", got["evidence"])
+
+    def test_domain_profile_without_stored_handler_is_missing_binding(self):
+        row = copy.deepcopy(self.rows["hitl-handler-bound-match"])
+        del row["inputs"]["approval"]["resolved_handler"]
+        got = hitl.evaluate_row(row, receipts=self.receipts)
+        self.assertEqual(got["finding"], "missing_binding")
+        self.assertIn("resolved_handler", got["evidence"])
+
+
+NODE_DOMAIN_DIGEST = r"""
+import { createHash } from "node:crypto";
+let input = "";
+process.stdin.on("data", (c) => (input += c));
+process.stdin.on("end", () => {
+  const { tag, obj } = JSON.parse(input);
+  const cmp = (a, b) => {
+    const x = [], y = [];
+    for (let i = 0; i < a.length; i++) x.push(a.charCodeAt(i));
+    for (let i = 0; i < b.length; i++) y.push(b.charCodeAt(i));
+    for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i] - y[i];
+    return x.length - y.length;
+  };
+  const jcs = (v) => {
+    if (v === null || typeof v !== "object") return JSON.stringify(v);
+    if (Array.isArray(v)) return "[" + v.map(jcs).join(",") + "]";
+    return "{" + Object.keys(v).sort(cmp).map((k) => JSON.stringify(k) + ":" + jcs(v[k])).join(",") + "}";
+  };
+  const bytes = Buffer.concat([Buffer.from(tag, "ascii"), Buffer.from([0]), Buffer.from(jcs(obj), "utf8")]);
+  process.stdout.write(JSON.stringify({ jcs: jcs(obj), hex: bytes.toString("hex"), sha256: createHash("sha256").update(bytes).digest("hex") }));
+});
+"""
+
+GO_DOMAIN_DIGEST = r"""
+package main
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"sort"
+	"unicode/utf16"
+)
+
+func cmpUTF16(a, b string) int {
+	x := utf16.Encode([]rune(a))
+	y := utf16.Encode([]rune(b))
+	for i := 0; i < len(x) && i < len(y); i++ {
+		if x[i] != y[i] {
+			if x[i] < y[i] {
+				return -1
+			}
+			return 1
+		}
+	}
+	return len(x) - len(y)
+}
+
+func encodeString(s string) string {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	_ = enc.Encode(s)
+	return string(bytes.TrimRight(buf.Bytes(), "\n"))
+}
+
+func jcs(v interface{}) string {
+	switch t := v.(type) {
+	case nil:
+		return "null"
+	case bool:
+		if t {
+			return "true"
+		}
+		return "false"
+	case float64:
+		b, _ := json.Marshal(t)
+		return string(b)
+	case string:
+		return encodeString(t)
+	case []interface{}:
+		parts := make([]string, len(t))
+		for i, item := range t {
+			parts[i] = jcs(item)
+		}
+		return "[" + join(parts) + "]"
+	case map[string]interface{}:
+		keys := make([]string, 0, len(t))
+		for k := range t {
+			keys = append(keys, k)
+		}
+		sort.Slice(keys, func(i, j int) bool { return cmpUTF16(keys[i], keys[j]) < 0 })
+		parts := make([]string, len(keys))
+		for i, k := range keys {
+			parts[i] = encodeString(k) + ":" + jcs(t[k])
+		}
+		return "{" + join(parts) + "}"
+	}
+	panic("unsupported")
+}
+
+func join(parts []string) string {
+	var buf bytes.Buffer
+	for i, p := range parts {
+		if i > 0 {
+			buf.WriteByte(',')
+		}
+		buf.WriteString(p)
+	}
+	return buf.String()
+}
+
+func main() {
+	raw, _ := io.ReadAll(os.Stdin)
+	var in struct {
+		Tag string      `json:"tag"`
+		Obj interface{} `json:"obj"`
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	_ = dec.Decode(&in)
+	var obj interface{}
+	dec2 := json.NewDecoder(bytes.NewReader(raw))
+	_ = dec2.Decode(&obj)
+	obj = obj.(map[string]interface{})["obj"]
+	canonical := jcs(obj)
+	data := append([]byte(in.Tag), 0)
+	data = append(data, []byte(canonical)...)
+	sum := sha256.Sum256(data)
+	out, _ := json.Marshal(map[string]string{"jcs": canonical, "hex": hex.EncodeToString(data), "sha256": hex.EncodeToString(sum[:])})
+	os.Stdout.Write(out)
+	fmt.Fprint(os.Stdout, "")
+}
+"""
+
+
+class DomainSeparationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.bundle = load_bundle()
+        cls.rows = {row["id"]: row for row in cls.bundle["rows"]}
+        cls.receipts = cls.bundle["receipts"]
+        pending = cls.rows["hitl-domain-jcs-utf8-equivalent"]["inputs"]["pending_call"]
+        cls.tool = pending["tool"]
+        cls.args = pending["args"]
+        cls.handler = pending["resolved_handler"]
+        cls.obj = hitl.domain_action_object(cls.tool, cls.args, cls.handler)
+
+    def test_domain_tag_matches_core_kid_tag_layout(self):
+        self.assertEqual(hitl.DOMAIN_TAG, b"langchain-hitl-42463/action-digest/v1\x00")
+        self.assertTrue(botvow.KID_V2_TAG.endswith(b"\x00"))
+        data = hitl.domain_separated_bytes(self.tool, self.args, self.handler)
+        self.assertTrue(data.startswith(hitl.DOMAIN_TAG))
+        self.assertEqual(data[len(hitl.DOMAIN_TAG):], jcs_bytes(self.obj))
+        self.assertEqual(
+            hitl.action_digest_domain(self.tool, self.args, self.handler),
+            hashlib.sha256(hitl.DOMAIN_TAG + jcs_bytes(self.obj)).hexdigest(),
+        )
+
+    def test_domain_positive_row_covers_reorder_number_and_utf8(self):
+        row = self.rows["hitl-domain-jcs-utf8-equivalent"]
+        approval = row["inputs"]["approval"]
+        pending = row["inputs"]["pending_call"]
+        self.assertEqual(approval["canon"], hitl.CANON_DOMAIN)
+        self.assertNotEqual(list(approval["args"]), list(pending["args"]))
+        self.assertIsInstance(approval["args"]["amount"], int)
+        self.assertIsInstance(pending["args"]["amount"], float)
+        self.assertFalse(jcs_bytes(self.obj).isascii())
+        self.assertEqual(approval["action_digest"], pending["action_digest"])
+        if botvow.has_mldsa():
+            got = hitl.evaluate_row(row, receipts=self.receipts)
+            self.assertEqual(got["native_verdict"], "allow")
+
+    def test_cross_protocol_and_untagged_digests_differ(self):
+        good = hitl.action_digest_domain(self.tool, self.args, self.handler)
+        cross = hashlib.sha256(hitl.domain_separated_bytes(self.tool, self.args, self.handler, OTHER_PROTOCOL_TAG)).hexdigest()
+        bare = hashlib.sha256(jcs_bytes(self.obj)).hexdigest()
+        self.assertEqual(self.rows["hitl-domain-cross-protocol-replay"]["inputs"]["pending_call"]["action_digest"], cross)
+        self.assertEqual(self.rows["hitl-domain-untagged-jcs-replay"]["inputs"]["pending_call"]["action_digest"], bare)
+        self.assertEqual(len({good, cross, bare}), 3)
+        if botvow.has_mldsa():
+            for row_id in ("hitl-domain-cross-protocol-replay", "hitl-domain-untagged-jcs-replay"):
+                got = hitl.evaluate_row(self.rows[row_id], receipts=self.receipts)
+                self.assertEqual(got["native_verdict"], "approval_mismatch", row_id)
+                self.assertIn("presented_action_digest=", got["evidence"])
+
+    def _payload(self):
+        return json.dumps({"tag": hitl.DOMAIN_TAG[:-1].decode("ascii"), "obj": self.obj}, ensure_ascii=False)
+
+    def _expected(self):
+        data = hitl.domain_separated_bytes(self.tool, self.args, self.handler)
+        return {"jcs": jcs_bytes(self.obj).decode("utf-8"), "hex": data.hex(),
+                "sha256": hitl.action_digest_domain(self.tool, self.args, self.handler)}
+
+    def test_node_reproduces_domain_tagged_bytes(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node unavailable")
+        proc = subprocess.run([node, "--input-type=module", "-e", NODE_DOMAIN_DIGEST],
+                              input=self._payload(), capture_output=True, text=True, encoding="utf-8", timeout=60)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout), self._expected())
+
+    def test_go_reproduces_domain_tagged_bytes(self):
+        go = shutil.which("go")
+        if not go:
+            self.skipTest("go unavailable")
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "main.go"), "w", encoding="utf-8") as fh:
+                fh.write(GO_DOMAIN_DIGEST)
+            with open(os.path.join(tmp, "go.mod"), "w", encoding="utf-8") as fh:
+                fh.write("module hitldomain\n\ngo 1.21\n")
+            env = dict(os.environ, GOFLAGS="-mod=mod", GOPROXY="off")
+            proc = subprocess.run([go, "run", "."], cwd=tmp, input=self._payload(), capture_output=True,
+                                  text=True, encoding="utf-8", timeout=180, env=env)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout), self._expected())
 
 
 if __name__ == "__main__":

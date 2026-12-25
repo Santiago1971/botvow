@@ -10,6 +10,22 @@ action_digest = SHA-256(JCS({"tool": <tool name>, "args": <arguments>}))
 with digest_alg = "sha256" and canon = "jcs-rfc8785" (RFC 8785).
 The name "jcs-rfc8785" is not an alias of "hitl-json-v1".
 
+Optional profile canon = "jcs-rfc8785-domain-v1": the signed digest also
+binds the resolved handler/endpoint identity, and the hashed bytes carry an
+explicit domain-separation tag, aligned with the botvow/0.2 kid tag
+("botvow/0.2-kid" || 0x00):
+
+action_digest = SHA-256(
+    "langchain-hitl-42463/action-digest/v1" || 0x00
+    || UTF-8(JCS({"args": <arguments>, "resolved_handler": <identity>,
+                 "tool": <tool name>})))
+
+Under this profile the approval record and the pending call both carry
+resolved_handler, and the co-signed receipt also covers resolved_handler.
+A pending call may carry the action_digest it presents; it must equal the
+digest recomputed under the approval's profile. Records that use
+"jcs-rfc8785" keep the original rules unchanged.
+
 Each approval record is bound by a co-signed botvow/0.3 hybrid receipt
 (Ed25519 + ML-DSA-87) over approval_id, tool_call_id, decision, tool, args,
 action_digest, digest_alg, and canon. Receipts are reused by receipt_id.
@@ -36,7 +52,10 @@ from datetime import datetime, timezone
 SCHEMA = "langchain-hitl-42463/0.1"
 DIGEST_ALG = "sha256"
 CANON = "jcs-rfc8785"
-KNOWN_CANONS = {CANON}
+CANON_DOMAIN = "jcs-rfc8785-domain-v1"
+KNOWN_CANONS = {CANON, CANON_DOMAIN}
+DOMAIN_TAG = b"langchain-hitl-42463/action-digest/v1\x00"
+EXPECTED_ROWS = 26
 KNOWN_DIGEST_ALGS = {DIGEST_ALG}
 BINDING_FIELDS = (
     "approval_id",
@@ -80,8 +99,31 @@ def action_digest(tool, args):
     return sha256_hex(jcs_bytes({"tool": tool, "args": args}))
 
 
+def domain_action_object(tool, args, resolved_handler):
+    return {"args": args, "resolved_handler": resolved_handler, "tool": tool}
+
+
+def domain_separated_bytes(tool, args, resolved_handler, tag=DOMAIN_TAG):
+    """Domain tag (ASCII, NUL-terminated) followed by the UTF-8 RFC 8785 JCS bytes."""
+    return tag + jcs_bytes(domain_action_object(tool, args, resolved_handler))
+
+
+def action_digest_domain(tool, args, resolved_handler, tag=DOMAIN_TAG):
+    """SHA-256 of the domain-separated UTF-8 JCS bytes (canon jcs-rfc8785-domain-v1)."""
+    return sha256_hex(domain_separated_bytes(tool, args, resolved_handler, tag))
+
+
+def digest_for(canon, tool, args, resolved_handler=None):
+    if canon == CANON_DOMAIN:
+        return action_digest_domain(tool, args, resolved_handler)
+    return action_digest(tool, args)
+
+
 def binding_object(approval):
-    return {key: approval.get(key) for key in BINDING_FIELDS}
+    obj = {key: approval.get(key) for key in BINDING_FIELDS}
+    if approval.get("canon") == CANON_DOMAIN:
+        obj["resolved_handler"] = approval.get("resolved_handler")
+    return obj
 
 
 def binding_sha256(approval):
@@ -279,6 +321,15 @@ def evaluate_row(row, receipts=None):
 
     digest_alg = approval.get("digest_alg")
     canon = approval.get("canon")
+    domain_profile = canon == CANON_DOMAIN
+    if domain_profile and approval.get("resolved_handler") in (None, ""):
+        return emit(
+            "not_approved",
+            "fail",
+            "missing_binding",
+            False,
+            evidence="approval.missing=resolved_handler",
+        )
     if digest_alg not in KNOWN_DIGEST_ALGS or canon not in KNOWN_CANONS:
         return emit(
             "unknown_digest_scheme",
@@ -290,8 +341,9 @@ def evaluate_row(row, receipts=None):
 
     stored_tool = approval.get("tool")
     stored_args = approval.get("args")
+    stored_handler = approval.get("resolved_handler") if domain_profile else None
     try:
-        recomputed_stored = action_digest(stored_tool, stored_args)
+        recomputed_stored = digest_for(canon, stored_tool, stored_args, stored_handler)
     except (TypeError, ValueError) as exc:
         return emit(
             "approval_record_invalid",
@@ -334,8 +386,9 @@ def evaluate_row(row, receipts=None):
     pending_tool = pending.get("tool")
     pending_args = pending.get("args")
     pending_call_id = pending.get("tool_call_id")
+    pending_handler = pending.get("resolved_handler") if domain_profile else None
     try:
-        pending_digest = action_digest(pending_tool, pending_args)
+        pending_digest = digest_for(canon, pending_tool, pending_args, pending_handler)
     except (TypeError, ValueError) as exc:
         return emit(
             "approval_mismatch",
@@ -357,6 +410,15 @@ def evaluate_row(row, receipts=None):
     if pending_call_id and approved_call_id and pending_call_id != approved_call_id:
         mismatch_reasons.append(
             f"pending_call.tool_call_id={pending_call_id};approval.tool_call_id={approved_call_id}"
+        )
+    if domain_profile and pending_handler != stored_handler:
+        mismatch_reasons.append(
+            f"pending_call.resolved_handler={pending_handler};approval.resolved_handler={stored_handler}"
+        )
+    if "action_digest" in pending and pending.get("action_digest") != pending_digest:
+        mismatch_reasons.append(
+            f"pending_call.presented_action_digest={pending.get('action_digest')};"
+            f"recomputed_under_approval_profile={pending_digest}"
         )
     if mismatch_reasons:
         return emit(
@@ -448,7 +510,8 @@ def evaluate_row(row, receipts=None):
         f"pending_call.action_digest={pending_digest};"
         f"approval.digest_alg={digest_alg};"
         f"approval.canon={canon};"
-        f"ledger.status={ledger_status};"
+        + (f"approval.resolved_handler={stored_handler};" if domain_profile else "")
+        + f"ledger.status={ledger_status};"
         f"{receipt_evidence}"
     )
     return emit("allow", "pass", "valid", False, evidence=evidence)
@@ -550,8 +613,8 @@ def main(argv=None):
         for row_id, mismatches, _got in failures:
             print(f"FAIL {row_id}: " + "; ".join(mismatches), file=sys.stderr)
         return 1
-    if len(results) != 18:
-        print(f"FAIL expected 18 rows, got {len(results)}", file=sys.stderr)
+    if len(results) != EXPECTED_ROWS:
+        print(f"FAIL expected {EXPECTED_ROWS} rows, got {len(results)}", file=sys.stderr)
         return 1
     return 0
 
