@@ -32,9 +32,27 @@ the positive control.
   load-bearing. That case is held as `unknown_input`, because the
   discussion says "at minimum" an audit note and does not settle fresh
   approval.
-- An added optional field is held as `unknown_input`. It is listed among
-  changes that should not all produce the same outcome, and it is not
-  classified.
+- An added optional field splits in two, following the issue discussion.
+  This is not a maintainer decision.
+  - No `default`, and the field is absent from the approved arguments:
+    nothing the approval covered changes, so the approval still applies
+    (`added-optional-field-no-default`, formerly
+    `added-optional-field-unclassified`, which was held as `unknown_input`).
+  - A declared `default`, and the field is absent from the approved
+    arguments: the call that runs can change without changing the approved
+    arguments. `approval_applies` is held as unknown (`null`, `hold`,
+    `unknown_input`), and `approval_applies_reason` records the field name
+    and its default value, for example `default timeout_s=300`,
+    `default scope="write"` or
+    `default destination="https://fallback.example/webhook"`, so a default
+    is not a quiet route around approval. Whether the default alters
+    behaviour is not established offline, which is why the row is held
+    rather than graded as not applying. The rows are
+    `added-optional-field-default-timeout`,
+    `added-optional-field-default-scope` and
+    `added-optional-field-default-destination`.
+  - A changed `default` on an existing field stays `changed_default`: the
+    approval does not apply (`changed-default`).
 - RugSnare case 02: `list_events` gains a required `session`, and the
   original call already includes `session: {}`. The arguments still
   validate, and the approval does not apply.

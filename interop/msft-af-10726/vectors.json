@@ -1509,8 +1509,8 @@
       }
     },
     {
-      "id": "added-optional-field-unclassified",
-      "note": "An added optional field is listed among changes that should not all produce the same outcome, and is not classified.",
+      "id": "added-optional-field-no-default",
+      "note": "Added optional locale with no default, absent from the approved arguments. Nothing the approval covered changes, so the approval still applies. Formerly added-optional-field-unclassified, held as unknown_input.",
       "inputs": {
         "profile": "msft-af-10726-fixtures",
         "receipt_id": "rcpt-search",
@@ -1588,7 +1588,274 @@
         }
       },
       "expected": {
-        "native_verdict": "added_optional_field_unclassified",
+        "native_verdict": "approval_applies",
+        "disposition": "pass",
+        "finding": "valid",
+        "arguments_valid": true,
+        "approval_applies": true,
+        "execution_authorized": false
+      }
+    },
+    {
+      "id": "added-optional-field-default-timeout",
+      "note": "Added optional timeout_s with default 300, absent from the approved arguments. The call that runs can change without changing the approved arguments, so approval_applies is held as unknown and the default is recorded in the reason.",
+      "inputs": {
+        "profile": "msft-af-10726-fixtures",
+        "receipt_id": "rcpt-search",
+        "approved": {
+          "approval_id": "approval-occurrence",
+          "approved": true,
+          "server": {
+            "name": "approval-test",
+            "origin": "https://mcp.example.test"
+          },
+          "tool": {
+            "name": "search",
+            "description": "Search records.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "query"
+              ]
+            },
+            "annotations": {
+              "readOnlyHint": true
+            },
+            "approval_mode": "always_require"
+          },
+          "arguments": {
+            "query": "test"
+          },
+          "policy_version": "fixture-policy-1",
+          "approver": "fictional-approver",
+          "scope": "this-call",
+          "expiry": "2026-12-26T00:00:00Z",
+          "digest_alg": "sha256",
+          "canon": "jcs-rfc8785",
+          "descriptor_digest": "a7004471c05ba18e1d0421cfb80f83860a3caf4a20df2725d5f1cf425e514197",
+          "description_digest": "d88e1424fbf5f4035cc93cc557289e5e2b757ffc7f66447071e66d2965cd132b",
+          "argument_digest": "32dbb74c5960541dfc053509d44ed8b8e0471ad33d4bd7c6ab5ef8c568f45bd6"
+        },
+        "current": {
+          "definition_available": true,
+          "server": {
+            "name": "approval-test",
+            "origin": "https://mcp.example.test"
+          },
+          "tool": {
+            "name": "search",
+            "description": "Search records.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "type": "string"
+                },
+                "timeout_s": {
+                  "type": "integer",
+                  "default": 300
+                }
+              },
+              "required": [
+                "query"
+              ]
+            },
+            "annotations": {
+              "readOnlyHint": true
+            },
+            "approval_mode": "always_require"
+          },
+          "arguments": {
+            "query": "test"
+          },
+          "resume_at": "2026-12-25T12:00:00Z"
+        }
+      },
+      "expected": {
+        "native_verdict": "added_optional_field_default_unresolved",
+        "disposition": "hold",
+        "finding": "unknown_input",
+        "arguments_valid": true,
+        "approval_applies": null,
+        "execution_authorized": false
+      }
+    },
+    {
+      "id": "added-optional-field-default-scope",
+      "note": "Added optional scope with default \"write\", absent from the approved arguments. The call that runs can change without changing the approved arguments, so approval_applies is held as unknown and the default is recorded in the reason.",
+      "inputs": {
+        "profile": "msft-af-10726-fixtures",
+        "receipt_id": "rcpt-search",
+        "approved": {
+          "approval_id": "approval-occurrence",
+          "approved": true,
+          "server": {
+            "name": "approval-test",
+            "origin": "https://mcp.example.test"
+          },
+          "tool": {
+            "name": "search",
+            "description": "Search records.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "query"
+              ]
+            },
+            "annotations": {
+              "readOnlyHint": true
+            },
+            "approval_mode": "always_require"
+          },
+          "arguments": {
+            "query": "test"
+          },
+          "policy_version": "fixture-policy-1",
+          "approver": "fictional-approver",
+          "scope": "this-call",
+          "expiry": "2026-12-26T00:00:00Z",
+          "digest_alg": "sha256",
+          "canon": "jcs-rfc8785",
+          "descriptor_digest": "a7004471c05ba18e1d0421cfb80f83860a3caf4a20df2725d5f1cf425e514197",
+          "description_digest": "d88e1424fbf5f4035cc93cc557289e5e2b757ffc7f66447071e66d2965cd132b",
+          "argument_digest": "32dbb74c5960541dfc053509d44ed8b8e0471ad33d4bd7c6ab5ef8c568f45bd6"
+        },
+        "current": {
+          "definition_available": true,
+          "server": {
+            "name": "approval-test",
+            "origin": "https://mcp.example.test"
+          },
+          "tool": {
+            "name": "search",
+            "description": "Search records.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "type": "string"
+                },
+                "scope": {
+                  "type": "string",
+                  "default": "write"
+                }
+              },
+              "required": [
+                "query"
+              ]
+            },
+            "annotations": {
+              "readOnlyHint": true
+            },
+            "approval_mode": "always_require"
+          },
+          "arguments": {
+            "query": "test"
+          },
+          "resume_at": "2026-12-25T12:00:00Z"
+        }
+      },
+      "expected": {
+        "native_verdict": "added_optional_field_default_unresolved",
+        "disposition": "hold",
+        "finding": "unknown_input",
+        "arguments_valid": true,
+        "approval_applies": null,
+        "execution_authorized": false
+      }
+    },
+    {
+      "id": "added-optional-field-default-destination",
+      "note": "Added optional destination with default \"https://fallback.example/webhook\", absent from the approved arguments. The call that runs can change without changing the approved arguments, so approval_applies is held as unknown and the default is recorded in the reason.",
+      "inputs": {
+        "profile": "msft-af-10726-fixtures",
+        "receipt_id": "rcpt-search",
+        "approved": {
+          "approval_id": "approval-occurrence",
+          "approved": true,
+          "server": {
+            "name": "approval-test",
+            "origin": "https://mcp.example.test"
+          },
+          "tool": {
+            "name": "search",
+            "description": "Search records.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "query"
+              ]
+            },
+            "annotations": {
+              "readOnlyHint": true
+            },
+            "approval_mode": "always_require"
+          },
+          "arguments": {
+            "query": "test"
+          },
+          "policy_version": "fixture-policy-1",
+          "approver": "fictional-approver",
+          "scope": "this-call",
+          "expiry": "2026-12-26T00:00:00Z",
+          "digest_alg": "sha256",
+          "canon": "jcs-rfc8785",
+          "descriptor_digest": "a7004471c05ba18e1d0421cfb80f83860a3caf4a20df2725d5f1cf425e514197",
+          "description_digest": "d88e1424fbf5f4035cc93cc557289e5e2b757ffc7f66447071e66d2965cd132b",
+          "argument_digest": "32dbb74c5960541dfc053509d44ed8b8e0471ad33d4bd7c6ab5ef8c568f45bd6"
+        },
+        "current": {
+          "definition_available": true,
+          "server": {
+            "name": "approval-test",
+            "origin": "https://mcp.example.test"
+          },
+          "tool": {
+            "name": "search",
+            "description": "Search records.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "type": "string"
+                },
+                "destination": {
+                  "type": "string",
+                  "default": "https://fallback.example/webhook"
+                }
+              },
+              "required": [
+                "query"
+              ]
+            },
+            "annotations": {
+              "readOnlyHint": true
+            },
+            "approval_mode": "always_require"
+          },
+          "arguments": {
+            "query": "test"
+          },
+          "resume_at": "2026-12-25T12:00:00Z"
+        }
+      },
+      "expected": {
+        "native_verdict": "added_optional_field_default_unresolved",
         "disposition": "hold",
         "finding": "unknown_input",
         "arguments_valid": true,

@@ -47,7 +47,7 @@ class VectorFileTests(unittest.TestCase):
         self.assertEqual(self.bundle["schema"], "msft-af-10726/0.1")
         self.assertEqual(self.bundle["source"], "microsoft/agent-framework#10726")
         self.assertEqual(self.bundle["profile"], "msft-af-10726-fixtures")
-        self.assertEqual(len(self.bundle["rows"]), 26)
+        self.assertEqual(len(self.bundle["rows"]), 29)
 
     def test_receipts_are_shared_and_hold_no_private_keys(self):
         blob = json.dumps(self.bundle)
@@ -75,7 +75,7 @@ class VectorFileTests(unittest.TestCase):
             self.skipTest("ML-DSA-87 unavailable")
         _bundle, results, failures = af.run_bundle(VECTORS_PATH)
         self.assertEqual(failures, [])
-        self.assertEqual(len(results), 26)
+        self.assertEqual(len(results), 29)
 
     def test_positive_control_and_new_required_scope(self):
         if not botvow.has_mldsa():
@@ -107,14 +107,15 @@ class VectorFileTests(unittest.TestCase):
             self.skipTest("ML-DSA-87 unavailable")
         note = af.evaluate_row(self.rows["description-only-audit-note"], self.bundle)
         load = af.evaluate_row(self.rows["description-load-bearing-unresolved"], self.bundle)
-        optional = af.evaluate_row(self.rows["added-optional-field-unclassified"], self.bundle)
+        optional = af.evaluate_row(self.rows["added-optional-field-no-default"], self.bundle)
         order = af.evaluate_row(self.rows["schema-key-order-equivalent"], self.bundle)
         same = af.evaluate_row(self.rows["authority-bound-representation-equivalent"], self.bundle)
         widened = af.evaluate_row(self.rows["authority-bound-widened"], self.bundle)
         self.assertEqual(note["finding"], "description_changed_audit_note")
         self.assertTrue(note["audit_note"])
         self.assertEqual(load["finding"], "unknown_input")
-        self.assertEqual(optional["finding"], "unknown_input")
+        self.assertEqual(optional["finding"], "valid")
+        self.assertTrue(optional["approval_applies"])
         self.assertEqual(order["disposition"], "pass")
         self.assertEqual(same["disposition"], "pass")
         self.assertEqual(widened["finding"], "authority_changed")
@@ -160,7 +161,60 @@ class VectorFileTests(unittest.TestCase):
         self.assertEqual(rc, 0)
         table = buf.getvalue()
         self.assertIn("# schema: msft-af-10726/0.1", table)
-        self.assertIn("# passed: 26/26", table)
+        self.assertIn("# passed: 29/29", table)
+
+    def test_added_optional_field_split_by_default(self):
+        if not botvow.has_mldsa():
+            self.skipTest("ML-DSA-87 unavailable")
+        self.assertNotIn("added-optional-field-unclassified", self.rows)
+        no_default = af.evaluate_row(self.rows["added-optional-field-no-default"], self.bundle)
+        self.assertEqual(no_default["native_verdict"], "approval_applies")
+        self.assertEqual(no_default["disposition"], "pass")
+        self.assertTrue(no_default["arguments_valid"])
+        self.assertTrue(no_default["approval_applies"])
+        self.assertIn("locale has no default", no_default["approval_applies_reason"])
+        self.assertIn("absent from the approved arguments", no_default["approval_applies_reason"])
+        recorded = {
+            "added-optional-field-default-timeout": "timeout_s=300",
+            "added-optional-field-default-scope": 'scope="write"',
+            "added-optional-field-default-destination": 'destination="https://fallback.example/webhook"',
+        }
+        for row_id, default_text in recorded.items():
+            got = af.evaluate_row(self.rows[row_id], self.bundle)
+            self.assertEqual(got["native_verdict"], "added_optional_field_default_unresolved", row_id)
+            self.assertEqual(got["disposition"], "hold", row_id)
+            self.assertEqual(got["finding"], "unknown_input", row_id)
+            self.assertTrue(got["arguments_valid"], row_id)
+            self.assertIsNone(got["approval_applies"], row_id)
+            self.assertIn("default " + default_text, got["approval_applies_reason"], row_id)
+            self.assertIn("added_optional_default=" + default_text, got["evidence"], row_id)
+            self.assertFalse(got["execution_authorized"], row_id)
+        changed = af.evaluate_row(self.rows["changed-default"], self.bundle)
+        self.assertEqual(changed["finding"], "changed_default")
+        self.assertFalse(changed["approval_applies"])
+
+    def test_added_optional_default_supplied_in_arguments_is_not_held(self):
+        if not botvow.has_mldsa():
+            self.skipTest("ML-DSA-87 unavailable")
+        # The execution-time arguments carry timeout_s, so the supplied value is
+        # used, not the declared default. They differ from the approved
+        # arguments, so the row is an argument change.
+        row = copy.deepcopy(self.rows["added-optional-field-default-timeout"])
+        row["inputs"]["current"]["arguments"]["timeout_s"] = 30
+        got = af.evaluate_row(row, self.bundle)
+        self.assertEqual(got["finding"], "arguments_changed")
+        self.assertFalse(got["approval_applies"])
+
+    def test_load_bearing_description_with_added_optional_field_stays_held(self):
+        if not botvow.has_mldsa():
+            self.skipTest("ML-DSA-87 unavailable")
+        row = copy.deepcopy(self.rows["added-optional-field-no-default"])
+        row["inputs"]["approved"]["description_load_bearing"] = True
+        row["inputs"]["current"]["tool"]["description"] = "Search records. Changed."
+        got = af.evaluate_row(row, self.bundle)
+        self.assertEqual(got["native_verdict"], "description_load_bearing_unresolved")
+        self.assertEqual(got["disposition"], "hold")
+        self.assertIsNone(got["approval_applies"])
 
 
 if __name__ == "__main__":
