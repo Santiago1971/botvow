@@ -243,3 +243,86 @@ python3 -m unittest tests.test_ucp_1311_adapter
 ```
 
 The table runner exits 0 only when every row matches its expected verdict.
+
+## Scheme `network.luca.spr.intent-nonce.1` (S01-S19)
+
+@Qunlay1 published 19 test vectors for the scheme `network.luca.spr.intent-nonce.1`
+on [ucp#1311](https://github.com/Universal-Commerce-Protocol/ucp/issues/1311#issuecomment-8103667649).
+
+- Spec: <https://luca.network/ucp/schemes/spr-intent-nonce/>
+- Vectors: <https://luca.network/ucp/schemes/spr-intent-nonce/vectors.json>
+
+The vectors file is vendored byte for byte as
+[`luca-spr-intent-nonce-vectors.json`](luca-spr-intent-nonce-vectors.json),
+published by Luca under the Apache License 2.0. SHA-256:
+
+```
+1f76dc38cd3498f24237058c5aff70b5ff7bb30c02a4756353f70bc0e4d646d5
+```
+
+Anyone can compare it with the published file:
+
+```bash
+curl -s https://luca.network/ucp/schemes/spr-intent-nonce/vectors.json | sha256sum
+sha256sum interop/ucp-1311/luca-spr-intent-nonce-vectors.json
+```
+
+These 19 cases are **not** rows of `vectors.json`. That file keeps its 52
+fixture rows unchanged. The Luca cases use the scheme's own result names, and
+they carry no BotVow receipt: the sealed SPR intent is checked with the
+company's Ed25519 public key supplied in each case.
+
+For this scheme the value is the SPR intent nonce:
+
+```
+value = "0x" + SHA-256("luca.intent-nonce/1:" + intent payload hash + ":" + seq)
+```
+
+The intent payload hash is the SHA-256 of the intent's RFC 8785 canonical JSON,
+in lower-case hexadecimal. `seq` is decimal. The value is `0x` followed by
+exactly 64 lower-case hexadecimal characters.
+
+Each case reports three results:
+
+- `reference_check`: `matched`, `malformed`, `mismatch`, `seal_invalid`,
+  `not_the_companys_key`, `key_unavailable`, `intent_invalid`, `seq_missing`,
+  `record_not_produced`, `scheme_not_this`.
+- `in_force_check`, only when the reference matched: `in_force`,
+  `not_yet_declared`, `expired`, `withdrawn`, `outside_mandate_period`,
+  `unresolved`. Declaration allows 120 seconds of clock difference. A withdrawal
+  counts only when the company sealed it, and only when it is not after completion.
+- `coverage_check`, only when the reference matched: `within_limits`,
+  `currency_differs`, `over_cap`, `payee_differs`, `unresolved`.
+
+When the reference does not match, the other two results are `not_evaluated`.
+
+The checker reads `id` and `input` only. It never reads `expect`.
+
+Replay result: 19/19 match the published `expect` values.
+
+| check | results |
+|---|---|
+| `reference_check` | 10 `matched`, 2 `malformed`, 2 `mismatch`, 1 `seal_invalid`, 1 `not_the_companys_key`, 1 `scheme_not_this`, 1 `record_not_produced`, 1 `seq_missing` |
+| `in_force_check` | 7 `in_force`, 1 `expired`, 1 `withdrawn`, 1 `unresolved`, 9 `not_evaluated` |
+| `coverage_check` | 7 `within_limits`, 1 `over_cap`, 1 `currency_differs`, 1 `payee_differs`, 9 `not_evaluated` |
+
+Two cases are worth naming:
+
+- S07 changes the intent after sealing and carries the nonce of the changed
+  payload. The result is `seal_invalid`, so the seal is checked before the nonce.
+- S19 gives no completion time and no order payee, while the intent names a
+  payee. `in_force_check` is `unresolved` and `coverage_check` is `within_limits`.
+
+The total of purchases under one standing intent and the reuse of one nonce are
+outside these vectors; the scheme checks them against the company's full set of
+records.
+
+```bash
+python3 scripts/run_ucp_1311_vectors.py --table
+python3 scripts/run_ucp_1311_vectors.py --luca-only --table
+python3 scripts/run_ucp_1311_vectors.py --no-luca --table
+```
+
+`--table` prints the 52 fixture rows, then the 19 Luca cases, and ends with
+`# passed: 52/52`, `# luca passed: 19/19` and `# total passed: 71/71`.
+`--json` keeps `count` at 52 and adds `luca`, `total_passed` and `total_count`.
