@@ -4,7 +4,7 @@
   "profile": "msft-af-10726-fixtures",
   "digest_alg": "sha256",
   "canon": "jcs-rfc8785",
-  "notes": "Offline replay of a pending MCP tool approval against a supplied execution-time tool definition snapshot. Fixture field names are not proposed wire fields. The materiality split follows the issue discussion and is not a maintainer decision. Snapshots do not prove what an external MCP server executes, whether behavior changed behind unchanged schema or metadata, or live tools/list freshness.",
+  "notes": "Offline replay of a pending MCP tool approval against a supplied execution-time tool definition snapshot. Fixture field names are not proposed wire fields. The materiality split follows the issue discussion and is not a maintainer decision. Added optional fields with a declared default are split by what the default changes, following the thread discussion by @eshaanjain26 and @VoiceScapee, not a maintainer decision: a behaviour default (timeout_s=300) may or may not change the outcome and stays held as unknown; an authority-bearing default (scope=\"write\", fallback destination) changes authority on the face of the snapshot and grades approval_applies false. Snapshots do not prove what an external MCP server executes, whether behavior changed behind unchanged schema or metadata, or live tools/list freshness.",
   "receipts": {
     "rcpt-search": [
       {
@@ -1598,7 +1598,7 @@
     },
     {
       "id": "added-optional-field-default-timeout",
-      "note": "Added optional timeout_s with default 300, absent from the approved arguments. The call that runs can change without changing the approved arguments, so approval_applies is held as unknown and the default is recorded in the reason.",
+      "note": "Added optional timeout_s with default 300, absent from the approved arguments. A timeout default changes behaviour and might or might not change the outcome, so approval_applies is held as unknown and the default is recorded in the reason. This grading follows the thread discussion by @eshaanjain26 and @VoiceScapee and is not a maintainer decision.",
       "inputs": {
         "profile": "msft-af-10726-fixtures",
         "receipt_id": "rcpt-search",
@@ -1687,7 +1687,7 @@
     },
     {
       "id": "added-optional-field-default-scope",
-      "note": "Added optional scope with default \"write\", absent from the approved arguments. The call that runs can change without changing the approved arguments, so approval_applies is held as unknown and the default is recorded in the reason.",
+      "note": "Added optional scope with default \"write\", absent from the approved arguments. The default changes authority on the face of the snapshot, with no extra runtime evidence needed, so the approval does not apply (approval_applies false) and the default is recorded in the reason. This grading follows the thread discussion by @eshaanjain26 and @VoiceScapee and is not a maintainer decision. Previously held as unknown_input.",
       "inputs": {
         "profile": "msft-af-10726-fixtures",
         "receipt_id": "rcpt-search",
@@ -1766,17 +1766,17 @@
         }
       },
       "expected": {
-        "native_verdict": "added_optional_field_default_unresolved",
-        "disposition": "hold",
-        "finding": "unknown_input",
+        "native_verdict": "approval_does_not_apply",
+        "disposition": "fail",
+        "finding": "added_optional_field_default_authority",
         "arguments_valid": true,
-        "approval_applies": null,
+        "approval_applies": false,
         "execution_authorized": false
       }
     },
     {
       "id": "added-optional-field-default-destination",
-      "note": "Added optional destination with default \"https://fallback.example/webhook\", absent from the approved arguments. The call that runs can change without changing the approved arguments, so approval_applies is held as unknown and the default is recorded in the reason.",
+      "note": "Added optional destination with default \"https://fallback.example/webhook\", absent from the approved arguments. The default changes authority on the face of the snapshot, with no extra runtime evidence needed, so the approval does not apply (approval_applies false) and the default is recorded in the reason. This grading follows the thread discussion by @eshaanjain26 and @VoiceScapee and is not a maintainer decision. Previously held as unknown_input.",
       "inputs": {
         "profile": "msft-af-10726-fixtures",
         "receipt_id": "rcpt-search",
@@ -1855,11 +1855,11 @@
         }
       },
       "expected": {
-        "native_verdict": "added_optional_field_default_unresolved",
-        "disposition": "hold",
-        "finding": "unknown_input",
+        "native_verdict": "approval_does_not_apply",
+        "disposition": "fail",
+        "finding": "added_optional_field_default_authority",
         "arguments_valid": true,
-        "approval_applies": null,
+        "approval_applies": false,
         "execution_authorized": false
       }
     },
