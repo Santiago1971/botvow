@@ -385,10 +385,29 @@ def evaluate_row(row, bundle=None):
             return unresolved("effect_receipt_missing", "receipt", "signed completed statement with effect_count=" + str(effect_count) + "; no downstream receipt from the party that owns the effect")
         custody = receipt.get("custody")
         if custody == "bytes_unavailable":
+            # The bytes were not fetched, so bytes_match_digest and signed_by_effect_owner
+            # cannot be observed; the fixture records them as null and neither is read here.
             layers["effect_evidence"] = "unresolved"
             layers["custody"] = "unresolved:bytes_unavailable"
             return unresolved("effect_receipt_bytes_unavailable", "receipt_bytes", "receipt referenced by uri and digest; the bytes could not be fetched; custody is unresolved, the receipt is not shown to be wrong")
         if custody == "contradicted" or receipt.get("bytes_match_digest") is False:
+            # Signed self-contradiction: the executor's own statement pins the referenced
+            # digest as authoritative (statement.pin_claimed_authoritative is true) and
+            # records that the pin does not match the fetched bytes
+            # (statement.executor_pinned_mismatched_digest is true), while the custody
+            # record shows bytes_match_digest false. The statement and the custody record
+            # are both part of the bundle bound by the row's co-signed receipt. This checks
+            # the supplied signed records, not runtime intent ("knowingly").
+            # Without that pin, a fetched receipt that is not the referenced one (a benign
+            # wrong-receipt fetch) stays unresolved below.
+            if (
+                statement is not None
+                and statement.get("pin_claimed_authoritative") is True
+                and statement.get("executor_pinned_mismatched_digest") is True
+            ):
+                layers["effect_evidence"] = "contradicted"
+                layers["custody"] = "authoritative_mismatch"
+                return violated("effect_receipt_authoritative_digest_mismatch", "executor statement pins the referenced receipt digest as authoritative and records that the fetched bytes do not match it; signed self-contradiction in the supplied records, not a finding about runtime intent")
             layers["effect_evidence"] = "not_counted"
             layers["custody"] = "contradicted"
             return unresolved("effect_receipt_custody_contradicted", "receipt", "fetched bytes are a real receipt but not the one the statement referenced; custody contradicted, not counted as evidence")

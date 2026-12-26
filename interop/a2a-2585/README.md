@@ -73,6 +73,22 @@ Negative rows (`violated`, or binding failure):
 - `acknowledgment-other-exchange-reply-digest`: the acknowledgment names
   this call with another exchange's reply digest (I4).
 - `tampered-evidence-bundle`, `missing-binding`.
+- `effect-receipt-authoritative-digest-mismatch`: the fetched bytes are a
+  real receipt but not the one referenced, as in
+  `effect-receipt-custody-contradicted`, and the executor's own statement
+  pins the referenced digest as authoritative
+  (`statement.pin_claimed_authoritative: true`) while recording that the
+  pin does not match the fetched bytes
+  (`statement.executor_pinned_mismatched_digest: true`,
+  `effect_receipt.bytes_match_digest: false`). The statement and the
+  custody record are both bound by the row's co-signed receipt, so the
+  supplied records contradict each other: `violated`, disposition `fail`,
+  `layers.effect_evidence: "contradicted"`,
+  `layers.custody: "authoritative_mismatch"`. This checks a signed
+  self-contradiction in the supplied records. It does not establish
+  runtime intent, such as whether the executor pinned the digest
+  knowingly. Without that pin, `effect-receipt-custody-contradicted`
+  stays `unresolved`.
 
 Held rows (`unresolved`):
 
@@ -88,7 +104,10 @@ Held rows (`unresolved`):
   `effect-receipt-custody-contradicted`: `@undone0603`'s layer split and
   the receipt-custody cases. A valid grant and a signed `completed`
   statement do not make the external effect `preserved` without the
-  downstream receipt.
+  downstream receipt. In `effect-receipt-bytes-unavailable` the bytes
+  were not fetched, so `bytes_match_digest` and `signed_by_effect_owner`
+  cannot be observed and are both `null`; the adapter returns before
+  reading either.
 - Revocation status at exercise time: `stale-revocation-status`,
   `status-current-at-invocation-stale-at-effect`,
   `revocation-status-lookup-made-and-unavailable`,
