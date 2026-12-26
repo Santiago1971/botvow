@@ -167,31 +167,82 @@ class VectorFileTests(unittest.TestCase):
         if not botvow.has_mldsa():
             self.skipTest("ML-DSA-87 unavailable")
         self.assertNotIn("added-optional-field-unclassified", self.rows)
+        self.assertEqual(len(self.bundle["rows"]), 29)
         no_default = af.evaluate_row(self.rows["added-optional-field-no-default"], self.bundle)
         self.assertEqual(no_default["native_verdict"], "approval_applies")
         self.assertEqual(no_default["disposition"], "pass")
+        self.assertEqual(no_default["finding"], "valid")
         self.assertTrue(no_default["arguments_valid"])
         self.assertTrue(no_default["approval_applies"])
         self.assertIn("locale has no default", no_default["approval_applies_reason"])
         self.assertIn("absent from the approved arguments", no_default["approval_applies_reason"])
-        recorded = {
-            "added-optional-field-default-timeout": "timeout_s=300",
+
+        # Behaviour default: might or might not change the outcome, so held unknown.
+        timeout = af.evaluate_row(self.rows["added-optional-field-default-timeout"], self.bundle)
+        self.assertEqual(timeout["native_verdict"], "added_optional_field_default_unresolved")
+        self.assertEqual(timeout["disposition"], "hold")
+        self.assertEqual(timeout["finding"], "unknown_input")
+        self.assertTrue(timeout["arguments_valid"])
+        self.assertIsNone(timeout["approval_applies"])
+        self.assertIn("default timeout_s=300", timeout["approval_applies_reason"])
+        self.assertIn("added_optional_default=timeout_s=300", timeout["evidence"])
+        self.assertFalse(timeout["execution_authorized"])
+        self.assertIsNone(self.rows["added-optional-field-default-timeout"]["expected"]["approval_applies"])
+
+        # Authority-bearing defaults: authority changes on the face of the
+        # snapshot, so the approval does not apply outright.
+        authority = {
             "added-optional-field-default-scope": 'scope="write"',
             "added-optional-field-default-destination": 'destination="https://fallback.example/webhook"',
         }
-        for row_id, default_text in recorded.items():
+        for row_id, default_text in authority.items():
             got = af.evaluate_row(self.rows[row_id], self.bundle)
-            self.assertEqual(got["native_verdict"], "added_optional_field_default_unresolved", row_id)
-            self.assertEqual(got["disposition"], "hold", row_id)
-            self.assertEqual(got["finding"], "unknown_input", row_id)
+            self.assertEqual(got["native_verdict"], "approval_does_not_apply", row_id)
+            self.assertEqual(got["disposition"], "fail", row_id)
+            self.assertEqual(got["finding"], "added_optional_field_default_authority", row_id)
             self.assertTrue(got["arguments_valid"], row_id)
-            self.assertIsNone(got["approval_applies"], row_id)
+            self.assertIs(got["approval_applies"], False, row_id)
             self.assertIn("default " + default_text, got["approval_applies_reason"], row_id)
-            self.assertIn("added_optional_default=" + default_text, got["evidence"], row_id)
+            self.assertIn("changes authority on the face of the snapshot", got["approval_applies_reason"], row_id)
+            self.assertIn("approval_applies=false", got["evidence"], row_id)
+            self.assertIn("added_optional_default_authority=" + default_text, got["evidence"], row_id)
             self.assertFalse(got["execution_authorized"], row_id)
+            expected = self.rows[row_id]["expected"]
+            self.assertEqual(expected["native_verdict"], "approval_does_not_apply", row_id)
+            self.assertIs(expected["approval_applies"], False, row_id)
+
+        # The behaviour default and the authority defaults are graded differently.
+        self.assertNotEqual(timeout["approval_applies"], False)
+        self.assertNotEqual(
+            timeout["native_verdict"],
+            af.evaluate_row(self.rows["added-optional-field-default-scope"], self.bundle)["native_verdict"],
+        )
+
         changed = af.evaluate_row(self.rows["changed-default"], self.bundle)
+        self.assertEqual(changed["native_verdict"], "approval_does_not_apply")
         self.assertEqual(changed["finding"], "changed_default")
         self.assertFalse(changed["approval_applies"])
+
+    def test_authority_default_supplied_in_arguments_is_an_argument_change(self):
+        if not botvow.has_mldsa():
+            self.skipTest("ML-DSA-87 unavailable")
+        # scope is supplied in the execution-time arguments, so the declared
+        # default is not used. The arguments differ from the approved ones.
+        row = copy.deepcopy(self.rows["added-optional-field-default-scope"])
+        row["inputs"]["current"]["arguments"]["scope"] = "read"
+        got = af.evaluate_row(row, self.bundle)
+        self.assertEqual(got["finding"], "arguments_changed")
+        self.assertFalse(got["approval_applies"])
+
+    def test_kit_notes_attribute_the_default_split_to_the_thread(self):
+        self.assertIn("@eshaanjain26", self.bundle["notes"])
+        self.assertIn("@VoiceScapee", self.bundle["notes"])
+        self.assertIn("not a maintainer decision", self.bundle["notes"])
+        with open(README_PATH, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("@eshaanjain26", text)
+        self.assertIn("@VoiceScapee", text)
+        self.assertIn("added_optional_field_default_authority", text)
 
     def test_added_optional_default_supplied_in_arguments_is_not_held(self):
         if not botvow.has_mldsa():

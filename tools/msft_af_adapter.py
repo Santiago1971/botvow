@@ -324,6 +324,11 @@ def _added_optional_defaults(schema, names, arguments):
     return without_default, with_default
 
 
+# Added optional fields whose declared default changes authority on the face of
+# the snapshot (issue discussion, not a maintainer decision).
+AUTHORITY_BEARING_DEFAULT_FIELDS = frozenset({"scope", "destination"})
+
+
 def _format_default(name, value):
     return name + "=" + jcs_bytes(value).decode("utf-8")
 
@@ -490,12 +495,19 @@ def evaluate_row(row, bundle=None):
             audit_note=audit_note,
         )
 
-    # Added optional fields split in two (issue discussion, not a maintainer decision):
+    # Added optional fields split by declared default (issue discussion, not a
+    # maintainer decision):
     # no default and absent from the arguments: nothing the approval covered changes,
     # so evaluation falls through and the approval still applies;
-    # a declared default and absent from the arguments: the call that runs can change
-    # without changing the approved arguments, so hold and record the default.
+    # a declared default and absent from the arguments, split by what the default changes:
+    #   authority-bearing default (scope, destination): the default changes authority
+    #   on the face of the snapshot, so the approval does not apply and the default
+    #   is recorded;
+    #   behaviour default (for example timeout_s): the default may or may not change
+    #   the outcome, so hold and record the default.
     optional_without_default = []
+    authority_default_recorded = None
+    other_default_recorded = ""
     if only_optional and not material:
         if description_changed and approved.get("description_load_bearing") is True:
             return emit(
@@ -512,7 +524,28 @@ def evaluate_row(row, bundle=None):
         optional_without_default, optional_with_default = _added_optional_defaults(
             current_tool.get("inputSchema"), added_optional, current_arguments
         )
-        if optional_with_default:
+        authority_defaults = [
+            (name, value) for name, value in optional_with_default
+            if name in AUTHORITY_BEARING_DEFAULT_FIELDS
+        ]
+        behaviour_defaults = [
+            (name, value) for name, value in optional_with_default
+            if name not in AUTHORITY_BEARING_DEFAULT_FIELDS
+        ]
+        if authority_defaults:
+            # Authority-bearing defaults refuse the approval outright. Any other
+            # default added alongside is recorded in the reason as well.
+            authority_default_recorded = ",".join(
+                _format_default(name, value) for name, value in authority_defaults
+            )
+            other_default_recorded = ",".join(
+                _format_default(name, value) for name, value in behaviour_defaults
+            )
+            material.extend(
+                "added_optional_field_default_authority:" + name for name, _value in authority_defaults
+            )
+        elif behaviour_defaults:
+            optional_with_default = behaviour_defaults
             recorded = ",".join(_format_default(name, value) for name, value in optional_with_default)
             fields = ",".join(name for name, _value in optional_with_default)
             reason = (
@@ -551,6 +584,19 @@ def evaluate_row(row, bundle=None):
                     "; added optional field " + ",".join(optional_without_default)
                     + " has no default and is absent from the approved arguments"
                 )
+    elif authority_default_recorded is not None:
+        fields = ",".join(item.split("=", 1)[0] for item in authority_default_recorded.split(","))
+        approval_reason = (
+            "added optional field " + fields + " declares a default and is absent from the approved arguments"
+            + "; default " + authority_default_recorded
+            + "; the default changes authority on the face of the snapshot, with no extra runtime evidence needed"
+            + "; the approval does not apply"
+        )
+        if other_default_recorded:
+            approval_reason += "; other added optional default " + other_default_recorded
+        others = [item for item in material if not item.startswith("added_optional_field_default_authority:")]
+        if others:
+            approval_reason += ";" + ",".join(others)
     else:
         approval_reason = ",".join(material)
 
@@ -571,6 +617,14 @@ def evaluate_row(row, bundle=None):
         + ";" + receipt_evidence
         + ";execution_authorized=false"
     )
+    if authority_default_recorded is not None:
+        evidence = (
+            "arguments_valid=" + str(valid).lower()
+            + ";approval_applies=" + str(approval_applies).lower()
+            + ";added_optional_default_authority=" + authority_default_recorded
+            + ";" + receipt_evidence
+            + ";execution_authorized=false"
+        )
     return emit(
         native,
         disposition,
