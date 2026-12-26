@@ -76,6 +76,32 @@ approval-does-not-carry-over, not as pending and not as deny. That outcome label
 is not a fixture reason, so the row is held. An `origin` other than
 `person`, `policy` or `unstated` is held the same way.
 
+## Authority status: paired controls
+
+The kit has 59 rows: the 56 earlier rows plus three paired controls on the
+`case-2` approval (Bob, `AUTH-BOB`, check at 10:10). The controls separate a
+missing status map from a dated status map that does not list the authority:
+
+- `status-control-a-explicit-valid`: the map is `{"AUTH-BOB": "valid", "issued_at": "10:10"}`.
+  Result: `executed` / `pass`.
+- `status-control-b-missing-map`: the check has no `authority_status`.
+  Result: `pending` / `hold`, `authority_status_undated`, as before.
+- `status-control-c-dated-map-omits-authority`: the map is `{"issued_at": "10:10"}`,
+  fresh, but with no `AUTH-BOB` entry. Result: `pending` / `hold`,
+  `authority_status_missing_entry`.
+
+Before this change, control C was accepted and executed, because only
+`revoked` and `not_yet_valid` were rejected. The adapter now requires an
+explicit status entry for the authority in a present map. A present map that
+omits the authority, or whose entry is `null` or has no `status`, is
+`authority_status_missing_entry`. An entry whose value is not `valid`,
+`revoked` or `not_yet_valid` is `authority_status_unknown`. Both are held,
+like `authority_status_undated` and `authority_revoked_before_dispatch`, and
+both are rechecked if a later snapshot lists the authority as `valid`.
+Freshness is still checked first, so an undated, stale or expired map keeps
+its existing reason. The three controls reuse the `case-2` hybrid receipt
+(`rcpt-89a4b71fdcb5`), since the approval record is unchanged.
+
 ## Run
 
 ```bash

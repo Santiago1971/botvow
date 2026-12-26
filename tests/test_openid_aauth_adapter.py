@@ -155,5 +155,83 @@ class VectorFileTests(unittest.TestCase):
         self.assertIn("# passed: %d/%d" % (len(self.bundle["rows"]), len(self.bundle["rows"])), table)
 
 
+class AuthorityStatusPairedControlTests(unittest.TestCase):
+    """openid/aauth#8: a dated status map that omits the authority must not pass."""
+
+    def setUp(self):
+        self.bundle = load_bundle()
+        self.rows = {row["id"]: row for row in self.bundle["rows"]}
+
+    def variant(self, status, drop=False):
+        row = copy.deepcopy(self.rows["case-2"])
+        check = row["inputs"]["steps"][0]["check"]
+        if drop:
+            check.pop("authority_status", None)
+        else:
+            check["authority_status"] = status
+        return aa.evaluate_row(row, self.bundle)
+
+    def need_mldsa(self):
+        if not botvow.has_mldsa():
+            self.skipTest("ML-DSA-87 unavailable")
+
+    def test_control_a_explicit_valid_entry_passes(self):
+        self.need_mldsa()
+        got = self.variant({"AUTH-BOB": "valid", "issued_at": "10:10"})
+        self.assertEqual((got["native_verdict"], got["disposition"], got["finding"]), ("executed", "pass", "executed"))
+        row = aa.evaluate_row(self.rows["status-control-a-explicit-valid"], self.bundle)
+        self.assertEqual(row["disposition"], "pass")
+
+    def test_control_b_missing_map_is_undated_hold(self):
+        self.need_mldsa()
+        for got in (self.variant(None, drop=True), self.variant(None), self.variant({})):
+            self.assertEqual(got["native_verdict"], "pending")
+            self.assertEqual(got["disposition"], "hold")
+            self.assertEqual(got["finding"], "authority_status_undated")
+        row = aa.evaluate_row(self.rows["status-control-b-missing-map"], self.bundle)
+        self.assertEqual((row["disposition"], row["finding"]), ("hold", "authority_status_undated"))
+
+    def test_control_c_dated_map_omitting_authority_holds(self):
+        self.need_mldsa()
+        for status in (
+            {"issued_at": "10:10"},
+            {"AUTH-CAROL": "valid", "issued_at": "10:10"},
+            {"AUTH-BOB": None, "issued_at": "10:10"},
+            {"AUTH-BOB": {"issued_at": "10:10"}},
+        ):
+            got = self.variant(status)
+            self.assertEqual(got["native_verdict"], "pending", status)
+            self.assertEqual(got["disposition"], "hold", status)
+            self.assertEqual(got["finding"], "authority_status_missing_entry", status)
+            self.assertEqual(got["steps"][0]["evidence"]["result"], "rejected", status)
+        row = aa.evaluate_row(self.rows["status-control-c-dated-map-omits-authority"], self.bundle)
+        self.assertEqual((row["disposition"], row["finding"]), ("hold", "authority_status_missing_entry"))
+
+    def test_unrecognized_status_value_holds(self):
+        self.need_mldsa()
+        for value in ("suspended", "VALID", "", 1, True, ["valid"]):
+            got = self.variant({"AUTH-BOB": value, "issued_at": "10:10"})
+            self.assertEqual(got["disposition"], "hold", value)
+            self.assertEqual(got["finding"], "authority_status_unknown", value)
+
+    def test_known_status_values_keep_their_reasons(self):
+        self.need_mldsa()
+        revoked = self.variant({"AUTH-BOB": "revoked", "issued_at": "10:10"})
+        self.assertEqual((revoked["disposition"], revoked["finding"]), ("hold", "authority_revoked_before_dispatch"))
+        undated = self.variant({"AUTH-BOB": "valid"})
+        self.assertEqual((undated["disposition"], undated["finding"]), ("hold", "authority_status_undated"))
+
+    def test_missing_entry_is_rechecked_when_a_later_map_lists_it(self):
+        self.need_mldsa()
+        row = copy.deepcopy(self.rows["case-2"])
+        row["inputs"]["steps"][0]["check"]["authority_status"] = {"issued_at": "10:10"}
+        row["inputs"]["steps"].append(
+            {"execute": {"time": "10:12"}, "check": {"time": "10:12", "authority_status": {"AUTH-BOB": "valid", "issued_at": "10:12"}}}
+        )
+        got = aa.evaluate_row(row, self.bundle)
+        self.assertEqual(got["steps"][0]["evidence"]["reason"], "authority_status_missing_entry")
+        self.assertEqual((got["native_verdict"], got["disposition"]), ("executed", "pass"))
+
+
 if __name__ == "__main__":
     unittest.main()

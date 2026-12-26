@@ -62,7 +62,10 @@ STATUS_NOT_FINAL = {
     "authority_status_stale",
     "authority_status_undated",
     "authority_status_expired",
+    "authority_status_missing_entry",
+    "authority_status_unknown",
 }
+KNOWN_STATUS_VALUES = {"valid", "revoked", "not_yet_valid"}
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
@@ -255,6 +258,23 @@ def status_freshness(check, name, policy, t):
     return None
 
 
+def status_entry_reason(check, name, value):
+    """Fail closed unless the present status map has an explicit known entry.
+
+    A present map that omits the authority, or whose entry is null or has no
+    status, is authority_status_missing_entry. A value outside valid, revoked
+    and not_yet_valid is authority_status_unknown. Only "valid" can pass.
+    """
+    status = check.get("authority_status") if isinstance(check, dict) else None
+    if not isinstance(status, dict) or name not in status or status.get(name) is None:
+        return "authority_status_missing_entry"
+    if value is None:
+        return "authority_status_missing_entry"
+    if not isinstance(value, str) or value not in KNOWN_STATUS_VALUES:
+        return "authority_status_unknown"
+    return None
+
+
 def link_identifiers(link):
     pairs = []
     for item in link.get("same_person") or []:
@@ -370,6 +390,10 @@ def evaluate_authority(common, proposals, authorities, links, ap, check, policy,
         if value == "revoked":
             reasons.append("authority_revoked_before_dispatch")
             continue
+        entry_reason = status_entry_reason(check, name, value)
+        if entry_reason:
+            reasons.append(entry_reason)
+            continue
         if value == "not_yet_valid" or ap.not_yet_valid:
             reasons.append("authority_not_yet_valid_at_approval")
             continue
@@ -388,6 +412,8 @@ def evaluate_authority(common, proposals, authorities, links, ap, check, policy,
         "authority_status_expired",
         "authority_status_stale",
         "authority_revoked_before_dispatch",
+        "authority_status_missing_entry",
+        "authority_status_unknown",
         "authority_not_yet_valid_at_approval",
         "payee_outside_scope",
         "amount_outside_scope",
