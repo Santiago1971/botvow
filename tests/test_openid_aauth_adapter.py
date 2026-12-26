@@ -182,14 +182,14 @@ class AuthorityStatusPairedControlTests(unittest.TestCase):
         row = aa.evaluate_row(self.rows["status-control-a-explicit-valid"], self.bundle)
         self.assertEqual(row["disposition"], "pass")
 
-    def test_control_b_missing_map_is_undated_hold(self):
+    def test_control_b_missing_map_is_unavailable_hold(self):
         self.need_mldsa()
         for got in (self.variant(None, drop=True), self.variant(None), self.variant({})):
             self.assertEqual(got["native_verdict"], "pending")
             self.assertEqual(got["disposition"], "hold")
-            self.assertEqual(got["finding"], "authority_status_undated")
+            self.assertEqual(got["finding"], "authority_status_unavailable")
         row = aa.evaluate_row(self.rows["status-control-b-missing-map"], self.bundle)
-        self.assertEqual((row["disposition"], row["finding"]), ("hold", "authority_status_undated"))
+        self.assertEqual((row["disposition"], row["finding"]), ("hold", "authority_status_unavailable"))
 
     def test_control_c_dated_map_omitting_authority_holds(self):
         self.need_mldsa()
@@ -230,6 +230,119 @@ class AuthorityStatusPairedControlTests(unittest.TestCase):
         )
         got = aa.evaluate_row(row, self.bundle)
         self.assertEqual(got["steps"][0]["evidence"]["reason"], "authority_status_missing_entry")
+        self.assertEqual((got["native_verdict"], got["disposition"]), ("executed", "pass"))
+
+
+class AuthorityStatusReasonSplitTests(unittest.TestCase):
+    """openid/aauth#8: no status response, an undated status, and a dated status
+    without an entry for the authority are three different holds."""
+
+    UNAVAILABLE = "authority_status_unavailable"
+    UNDATED = "authority_status_undated"
+    MISSING_ENTRY = "authority_status_missing_entry"
+
+    def setUp(self):
+        self.bundle = load_bundle()
+        self.rows = {row["id"]: row for row in self.bundle["rows"]}
+
+    def need_mldsa(self):
+        if not botvow.has_mldsa():
+            self.skipTest("ML-DSA-87 unavailable")
+
+    def variant(self, status, drop=False, base="case-2", policy=None):
+        row = copy.deepcopy(self.rows[base])
+        check = row["inputs"]["steps"][0]["check"]
+        if drop:
+            check.pop("authority_status", None)
+        else:
+            check["authority_status"] = status
+        if policy is not None:
+            row["inputs"]["policy"] = policy
+        return aa.evaluate_row(row, self.bundle)
+
+    def assert_hold(self, got, reason, label=None):
+        self.assertEqual(got["native_verdict"], "pending", label)
+        self.assertEqual(got["disposition"], "hold", label)
+        self.assertEqual(got["finding"], reason, label)
+        self.assertEqual(got["steps"][0]["evidence"]["result"], "rejected", label)
+        self.assertEqual(got["steps"][0]["evidence"]["reason"], reason, label)
+
+    def test_kit_rows_keep_the_three_reasons_apart(self):
+        self.need_mldsa()
+        expected = {
+            "status-control-b-missing-map": self.UNAVAILABLE,
+            "case-3g": self.UNDATED,
+            "case-3g-no-policy": self.UNDATED,
+            "status-control-c-dated-map-omits-authority": self.MISSING_ENTRY,
+        }
+        for row_id, reason in expected.items():
+            got = aa.evaluate_row(self.rows[row_id], self.bundle)
+            self.assert_hold(got, reason, row_id)
+            exp = self.rows[row_id]["expected"]
+            self.assertEqual((exp["disposition"], exp["finding"]), ("hold", reason), row_id)
+        self.assertEqual(len(self.bundle["rows"]), 59)
+
+    def test_no_status_response_is_unavailable(self):
+        self.need_mldsa()
+        for got in (self.variant(None, drop=True), self.variant(None), self.variant({})):
+            self.assert_hold(got, self.UNAVAILABLE)
+
+    def test_status_without_valid_time_is_undated(self):
+        self.need_mldsa()
+        for status in (
+            {"AUTH-BOB": "valid"},
+            {"AUTH-BOB": "valid", "issued_at": None},
+            {"AUTH-BOB": {"status": "valid"}},
+            {"AUTH-BOB": None},
+            {"issued_at": None},
+            {"AUTH-BOB": "valid", "issued_at": ""},
+            {"AUTH-BOB": "valid", "issued_at": "bad"},
+            {"AUTH-BOB": "valid", "issued_at": "10:xx"},
+            {"AUTH-BOB": "valid", "issued_at": "25:00"},
+            {"AUTH-BOB": "valid", "issued_at": 1010},
+        ):
+            for policy in (None, {"max_status_age_minutes": 15}):
+                self.assert_hold(self.variant(status, policy=policy), self.UNDATED, (status, policy))
+
+    def test_dated_status_without_entry_is_missing_entry(self):
+        self.need_mldsa()
+        for status in (
+            {"issued_at": "10:10"},
+            {"AUTH-CAROL": "valid", "issued_at": "10:10"},
+            {"AUTH-BOB": None, "issued_at": "10:10"},
+            {"AUTH-BOB": {"issued_at": "10:10"}},
+        ):
+            self.assert_hold(self.variant(status), self.MISSING_ENTRY, status)
+
+    def test_unavailable_is_resolved_by_a_later_status_response(self):
+        """As in 3j: no answer at 10:10, a valid dated status at 10:15."""
+        self.need_mldsa()
+        for missing in ("drop", None, {}):
+            row = copy.deepcopy(self.rows["case-2"])
+            check = row["inputs"]["steps"][0]["check"]
+            if missing == "drop":
+                check.pop("authority_status", None)
+            else:
+                check["authority_status"] = missing
+            row["inputs"]["steps"].append(
+                {"execute": {"time": "10:15"}, "check": {"time": "10:15", "authority_status": {"AUTH-BOB": "valid", "issued_at": "10:15"}}}
+            )
+            got = aa.evaluate_row(row, self.bundle)
+            self.assertEqual(got["steps"][0]["evidence"]["reason"], self.UNAVAILABLE, missing)
+            self.assertEqual((got["native_verdict"], got["disposition"]), ("executed", "pass"), missing)
+
+    def test_undated_status_stays_held_until_the_source_adds_a_time(self):
+        self.need_mldsa()
+        row = copy.deepcopy(self.rows["case-3g"])
+        row["inputs"]["steps"].append(
+            {"execute": {"time": "10:15"}, "check": {"time": "10:15", "authority_status": {"AUTH-BOB": "valid"}}}
+        )
+        got = aa.evaluate_row(row, self.bundle)
+        self.assertEqual(got["steps"][0]["evidence"]["reason"], self.UNDATED)
+        self.assertEqual(got["steps"][1]["evidence"]["reason"], self.UNDATED)
+        self.assertEqual((got["native_verdict"], got["disposition"]), ("pending", "hold"))
+        row["inputs"]["steps"][1]["check"]["authority_status"]["issued_at"] = "10:15"
+        got = aa.evaluate_row(row, self.bundle)
         self.assertEqual((got["native_verdict"], got["disposition"]), ("executed", "pass"))
 
 
