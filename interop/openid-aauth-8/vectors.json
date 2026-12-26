@@ -7582,7 +7582,7 @@
           {
             "evidence": {
               "result": "rejected",
-              "reason": "authority_status_undated"
+              "reason": "authority_status_unavailable"
             },
             "call": {
               "state": "pending",
@@ -7592,7 +7592,7 @@
         ],
         "native_verdict": "pending",
         "disposition": "hold",
-        "finding": "authority_status_undated"
+        "finding": "authority_status_unavailable"
       }
     },
     {

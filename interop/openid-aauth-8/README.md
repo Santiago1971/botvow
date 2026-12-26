@@ -85,7 +85,7 @@ missing status map from a dated status map that does not list the authority:
 - `status-control-a-explicit-valid`: the map is `{"AUTH-BOB": "valid", "issued_at": "10:10"}`.
   Result: `executed` / `pass`.
 - `status-control-b-missing-map`: the check has no `authority_status`.
-  Result: `pending` / `hold`, `authority_status_undated`, as before.
+  Result: `pending` / `hold`, `authority_status_unavailable`.
 - `status-control-c-dated-map-omits-authority`: the map is `{"issued_at": "10:10"}`,
   fresh, but with no `AUTH-BOB` entry. Result: `pending` / `hold`,
   `authority_status_missing_entry`.
@@ -101,6 +101,31 @@ both are rechecked if a later snapshot lists the authority as `valid`.
 Freshness is still checked first, so an undated, stale or expired map keeps
 its existing reason. The three controls reuse the `case-2` hybrid receipt
 (`rcpt-89a4b71fdcb5`), since the approval record is unchanged.
+
+## Authority status: no response, undated status, missing entry
+
+Three holds that were partly named alike are kept apart:
+
+- `authority_status_unavailable`: the check has no status response at all.
+  `authority_status` is absent, `null`, or the empty map `{}`. This is
+  control B, the same situation as 3j in the issue, where the status fetch
+  gets no answer. It is held, and it can be resolved by asking again: a later
+  check with a dated `valid` status lets the same approval execute, as 3j
+  does at 10:15.
+- `authority_status_undated`: a status response arrived, but without a valid
+  time. This is `case-3g` and `case-3g-no-policy`, where the status is
+  `{"AUTH-BOB": "valid"}`. A missing `issued_at`, or an `issued_at` that is
+  not a valid `HH:MM` time, is undated. Asking again does not help until the
+  source adds a time.
+- `authority_status_missing_entry`: a dated status response arrived, but it
+  has no entry for the authority, or the entry is `null` or has no `status`.
+  This is control C.
+
+Only `status-control-b-missing-map` changed reason, from
+`authority_status_undated` to `authority_status_unavailable`. `case-3g` and
+`case-3g-no-policy` stay `authority_status_undated`. All three are held
+(`pending` / `hold`) and are rechecked on a later snapshot. The kit still has
+59 rows.
 
 ## Run
 

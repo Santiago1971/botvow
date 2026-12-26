@@ -61,6 +61,7 @@ KNOWN_ORIGINS = {"person", "policy", "unstated"}
 STATUS_NOT_FINAL = {
     "authority_status_stale",
     "authority_status_undated",
+    "authority_status_unavailable",
     "authority_status_expired",
     "authority_status_missing_entry",
     "authority_status_unknown",
@@ -246,9 +247,36 @@ def status_entry(check, name):
     return value, issued, valid_until
 
 
+def status_response_missing(check):
+    """True when the check carries no status response at all.
+
+    No authority_status, authority_status null, or an empty map {} is no
+    status response (control B, and 3j in the issue). It is held as
+    authority_status_unavailable, which a later fetch can resolve.
+    """
+    if not isinstance(check, dict) or "authority_status" not in check:
+        return True
+    status = check.get("authority_status")
+    if status is None:
+        return True
+    return isinstance(status, dict) and not status
+
+
+def status_time_valid(value):
+    """True for a fixture clock time "HH:MM" that can be compared."""
+    if not isinstance(value, str):
+        return False
+    parts = value.split(":")
+    if len(parts) != 2 or not all(p.isascii() and p.isdigit() for p in parts):
+        return False
+    return 0 <= int(parts[0]) <= 23 and 0 <= int(parts[1]) <= 59
+
+
 def status_freshness(check, name, policy, t):
+    if status_response_missing(check):
+        return "authority_status_unavailable"
     _value, issued, valid_until = status_entry(check, name)
-    if issued is None:
+    if not status_time_valid(issued):
         return "authority_status_undated"
     if valid_until is not None and t > minutes(valid_until):
         return "authority_status_expired"
@@ -408,6 +436,7 @@ def evaluate_authority(common, proposals, authorities, links, ap, check, policy,
             continue
         return True, None, name
     order = [
+        "authority_status_unavailable",
         "authority_status_undated",
         "authority_status_expired",
         "authority_status_stale",
