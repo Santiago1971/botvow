@@ -280,7 +280,7 @@ class AuthorityStatusReasonSplitTests(unittest.TestCase):
             self.assert_hold(got, reason, row_id)
             exp = self.rows[row_id]["expected"]
             self.assertEqual((exp["disposition"], exp["finding"]), ("hold", reason), row_id)
-        self.assertEqual(len(self.bundle["rows"]), 59)
+        self.assertEqual(len(self.bundle["rows"]), 72)
 
     def test_no_status_response_is_unavailable(self):
         self.need_mldsa()
@@ -344,6 +344,125 @@ class AuthorityStatusReasonSplitTests(unittest.TestCase):
         row["inputs"]["steps"][1]["check"]["authority_status"]["issued_at"] = "10:15"
         got = aa.evaluate_row(row, self.bundle)
         self.assertEqual((got["native_verdict"], got["disposition"]), ("executed", "pass"))
+
+
+class DecisionEndBoundaryTests(unittest.TestCase):
+    """openid/aauth#8: a held request must not execute for the first time at or
+    after the exclusive decision end, on deferred execution or on presentation."""
+
+    BOUNDARY = (("before", "10:14"), ("at-end", "10:15"), ("after", "10:16"))
+
+    def setUp(self):
+        self.bundle = load_bundle()
+        self.rows = {row["id"]: row for row in self.bundle["rows"]}
+
+    def need_mldsa(self):
+        if not botvow.has_mldsa():
+            self.skipTest("ML-DSA-87 unavailable")
+
+    def assert_first_execution(self, got, label):
+        last = got["steps"][-1]
+        if label == "before":
+            self.assertEqual((got["native_verdict"], got["disposition"]), ("executed", "pass"))
+            self.assertEqual(last["call"]["state"], "executed")
+            self.assertEqual((last["executions"], last["result"]), (1, "R1"))
+        else:
+            self.assertEqual((got["native_verdict"], got["disposition"], got["finding"]), ("pending", "hold", "decision_ended"))
+            self.assertEqual(last["evidence"], {"result": "rejected", "reason": "decision_ended"})
+            self.assertEqual(last["call"]["state"], "pending")
+            self.assertEqual(last["executions"], 0)
+        for step in got["steps"][:-1]:
+            self.assertEqual(step["call"]["state"], "pending")
+            self.assertEqual(step["executions"], 0)
+
+    def test_control_rows_are_present(self):
+        ids = [row["id"] for row in self.bundle["rows"]]
+        self.assertEqual(len(ids), 72)
+        self.assertEqual(len(set(ids)), 72)
+        for init in ("unavailable", "valid"):
+            for path in ("deferred", "present"):
+                for label, _t in self.BOUNDARY:
+                    self.assertIn("decision-end-%s-%s-%s" % (init, path, label), self.rows)
+        self.assertIn("decision-end-11g-deferred-retained", self.rows)
+        for row_id in ids:
+            if row_id.startswith("decision-end-"):
+                row = self.rows[row_id]
+                self.assertEqual(row["inputs"]["approval_receipts"], ["rcpt-6e84724d844e"], row_id)
+                approve = row["inputs"]["steps"][0]["approve"]
+                self.assertEqual(approve["decision_end"], "10:15", row_id)
+                self.assertEqual((approve["token"], approve["decision"]), ("T1", "D1"), row_id)
+
+    def test_fixture_controls_match_on_both_paths(self):
+        self.need_mldsa()
+        for init in ("unavailable", "valid"):
+            for path in ("deferred", "present"):
+                for label, _t in self.BOUNDARY:
+                    row_id = "decision-end-%s-%s-%s" % (init, path, label)
+                    with self.subTest(row=row_id):
+                        row = self.rows[row_id]
+                        got = aa.evaluate_row(row, self.bundle)
+                        self.assertEqual(aa.compare_row(got, row["expected"]), [])
+                        self.assert_first_execution(got, label)
+
+    def boundary_row(self, init, path, t):
+        """Same construction as the fixture controls, at an arbitrary time."""
+        row = copy.deepcopy(self.rows["decision-end-%s-%s-before" % (init, path)])
+        last = row["inputs"]["steps"][-1]
+        if path == "deferred":
+            last["execute"]["time"] = t
+        else:
+            last["present"]["time"] = t
+        last["check"] = {"time": t, "authority_status": {"AUTH-BOB": "valid", "issued_at": t}}
+        return row
+
+    def test_boundaries_on_both_paths_and_initial_status(self):
+        self.need_mldsa()
+        for init in ("unavailable", "valid"):
+            for path in ("deferred", "present"):
+                for label, t in self.BOUNDARY:
+                    with self.subTest(init=init, path=path, time=t):
+                        got = aa.evaluate_row(self.boundary_row(init, path, t), self.bundle)
+                        self.assert_first_execution(got, label)
+
+    def test_deferred_execution_stays_refused_after_the_end(self):
+        self.need_mldsa()
+        for init in ("unavailable", "valid"):
+            row = self.boundary_row(init, "deferred", "10:15")
+            row["inputs"]["steps"].append(
+                {"present": {"token": "T1", "time": "10:20"}, "check": {"time": "10:20", "authority_status": {"AUTH-BOB": "valid", "issued_at": "10:20"}}}
+            )
+            got = aa.evaluate_row(row, self.bundle)
+            self.assertEqual(got["finding"], "decision_ended", init)
+            self.assertEqual(got["steps"][-1]["executions"], 0, init)
+            self.assertEqual(got["steps"][-1]["evidence"]["reason"], "decision_ended", init)
+
+    def test_case_11g_retained_result_after_decision_end(self):
+        self.need_mldsa()
+        for row_id in ("case-11g", "decision-end-11g-deferred-retained"):
+            got = aa.evaluate_row(self.rows[row_id], self.bundle)
+            self.assertEqual((got["native_verdict"], got["disposition"]), ("executed", "pass"), row_id)
+            last = got["steps"][-1]
+            self.assertEqual(last["call"]["state"], "executed", row_id)
+            self.assertEqual((last["executions"], last["result"]), (1, "R1"), row_id)
+
+    def test_committed_deferred_result_is_returned_by_later_presentation(self):
+        self.need_mldsa()
+        row = copy.deepcopy(self.rows["decision-end-11g-deferred-retained"])
+        row["inputs"]["steps"][2] = {
+            "present": {"token": "T1", "time": "10:40"},
+            "check": {"time": "10:40", "authority_status": {"AUTH-BOB": "valid", "issued_at": "10:40"}},
+        }
+        got = aa.evaluate_row(row, self.bundle)
+        self.assertEqual((got["native_verdict"], got["steps"][-1]["executions"], got["steps"][-1]["result"]), ("executed", 1, "R1"))
+
+    def test_expired_hold_still_ends_as_hold_expired(self):
+        self.need_mldsa()
+        row = self.boundary_row("unavailable", "deferred", "11:05")
+        got = aa.evaluate_row(row, self.bundle)
+        self.assertEqual((got["native_verdict"], got["finding"]), ("ended", "hold_expired"))
+        self.assertEqual(got["steps"][-1]["call"], {"hold": "H1", "state": "ended", "reason": "hold_expired"})
+        self.assertIsNone(got["steps"][-1]["evidence"])
+        self.assertEqual(got["steps"][-1]["executions"], 0)
 
 
 if __name__ == "__main__":
