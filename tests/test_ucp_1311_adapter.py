@@ -483,5 +483,149 @@ class VectorFileTests(unittest.TestCase):
         self.assertTrue(all(r["execution_authorized"] is False for r in payload["rows"]))
 
 
+LUCA_VECTORS_PATH = os.path.join(ROOT, "interop", "ucp-1311", "luca-spr-intent-nonce-vectors.json")
+LUCA_VECTORS_SHA256 = "1f76dc38cd3498f24237058c5aff70b5ff7bb30c02a4756353f70bc0e4d646d5"
+
+
+class ForbiddenExpect(dict):
+    """Raises if the Luca checker reads the upstream "expect" (or "expected") member."""
+
+    def _guard(self, key):
+        if key in ("expect", "expected"):
+            raise AssertionError("checker read " + key)
+
+    def get(self, key, default=None):
+        self._guard(key)
+        return super().get(key, default)
+
+    def __getitem__(self, key):
+        self._guard(key)
+        return super().__getitem__(key)
+
+    def __contains__(self, key):
+        self._guard(key)
+        return super().__contains__(key)
+
+
+def load_luca():
+    with open(LUCA_VECTORS_PATH, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+class LucaSprIntentNonceTests(unittest.TestCase):
+    def setUp(self):
+        self.luca = load_luca()
+        self.vectors = {v["id"]: v for v in self.luca["vectors"]}
+
+    def test_vendored_file_is_the_published_file(self):
+        import hashlib
+
+        with open(LUCA_VECTORS_PATH, "rb") as fh:
+            self.assertEqual(hashlib.sha256(fh.read()).hexdigest(), LUCA_VECTORS_SHA256)
+        self.assertEqual(self.luca["scheme"], "network.luca.spr.intent-nonce.1")
+        self.assertEqual([v["id"] for v in self.luca["vectors"]], ["S%02d" % i for i in range(1, 20)])
+
+    def test_fixture_file_still_has_52_rows(self):
+        bundle = load_bundle()
+        self.assertEqual(len(bundle["rows"]), 52)
+        self.assertNotIn("luca", json.dumps(bundle))
+
+    def test_all_19_match_upstream_expect(self):
+        _b, results, failures = ad.run_luca_vectors()
+        self.assertEqual(len(results), 19)
+        self.assertEqual(failures, [])
+
+    def test_checker_never_reads_expect(self):
+        for vector in self.luca["vectors"]:
+            wrapped = ForbiddenExpect(copy.deepcopy(vector))
+            got = ad.evaluate_luca_vector(wrapped)
+            self.assertEqual(got["id"], vector["id"])
+            self.assertEqual(
+                {k: got[k] for k in ("reference_check", "in_force_check", "coverage_check")},
+                vector["expect"],
+            )
+
+    def test_changing_expect_does_not_change_the_result(self):
+        vector = copy.deepcopy(self.vectors["S01"])
+        before = ad.evaluate_luca_vector(vector)
+        vector["expect"] = {"reference_check": "mismatch", "in_force_check": "expired", "coverage_check": "over_cap"}
+        self.assertEqual(ad.evaluate_luca_vector(vector), before)
+
+    def test_check_counts(self):
+        _b, results, _f = ad.run_luca_vectors()
+        from collections import Counter
+
+        ref = Counter(r["reference_check"] for r in results)
+        self.assertEqual(
+            dict(ref),
+            {
+                "matched": 10,
+                "malformed": 2,
+                "mismatch": 2,
+                "seal_invalid": 1,
+                "not_the_companys_key": 1,
+                "scheme_not_this": 1,
+                "record_not_produced": 1,
+                "seq_missing": 1,
+            },
+        )
+        force = Counter(r["in_force_check"] for r in results)
+        self.assertEqual(dict(force), {"in_force": 7, "not_evaluated": 9, "expired": 1, "withdrawn": 1, "unresolved": 1})
+        cover = Counter(r["coverage_check"] for r in results)
+        self.assertEqual(
+            dict(cover),
+            {"within_limits": 7, "not_evaluated": 9, "over_cap": 1, "currency_differs": 1, "payee_differs": 1},
+        )
+
+    def test_s07_nonce_of_changed_payload_is_still_seal_invalid(self):
+        # The reference equals the nonce of the altered payload; the seal decides first.
+        got = ad.evaluate_luca_vector(self.vectors["S07"])
+        self.assertEqual(got["reference_check"], "seal_invalid")
+
+    def test_s19_missing_order_payee_stays_within_limits(self):
+        vector = self.vectors["S19"]
+        self.assertNotIn("payee", vector["input"]["order"])
+        self.assertNotIn("completed_at", vector["input"]["order"])
+        got = ad.evaluate_luca_vector(vector)
+        self.assertEqual(got["in_force_check"], "unresolved")
+        self.assertEqual(got["coverage_check"], "within_limits")
+
+    def test_withdrawal_after_completion_and_foreign_withdrawal(self):
+        self.assertEqual(ad.evaluate_luca_vector(self.vectors["S14"])["in_force_check"], "in_force")
+        self.assertEqual(ad.evaluate_luca_vector(self.vectors["S15"])["in_force_check"], "in_force")
+        self.assertEqual(ad.evaluate_luca_vector(self.vectors["S13"])["in_force_check"], "withdrawn")
+
+    def test_sequence_two_nonce(self):
+        self.assertEqual(ad.evaluate_luca_vector(self.vectors["S02"])["reference_check"], "matched")
+        self.assertEqual(ad.evaluate_luca_vector(self.vectors["S05"])["reference_check"], "mismatch")
+
+    def test_cli_reports_52_plus_19(self):
+        if not botvow.has_mldsa():
+            self.skipTest("ML-DSA-87 unavailable")
+        proc = subprocess.run([sys.executable, RUNNER, "--table"], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("# passed: 52/52", proc.stdout)
+        self.assertIn("# luca passed: 19/19", proc.stdout)
+        self.assertIn("# total passed: 71/71", proc.stdout)
+        proc = subprocess.run([sys.executable, RUNNER, "--json"], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload["count"], 52)
+        self.assertEqual(payload["luca"]["count"], 19)
+        self.assertEqual(payload["total_count"], 71)
+        self.assertEqual(payload["total_passed"], 71)
+        proc = subprocess.run([sys.executable, RUNNER, "--luca-only", "--table"], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("# luca passed: 19/19", proc.stdout)
+        self.assertNotIn("# passed: 52/52", proc.stdout)
+
+    def test_readme_documents_luca_scheme(self):
+        with open(README_PATH, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("network.luca.spr.intent-nonce.1", text)
+        self.assertIn("luca-spr-intent-nonce-vectors.json", text)
+        self.assertIn(LUCA_VECTORS_SHA256, text)
+
+
 if __name__ == "__main__":
     unittest.main()

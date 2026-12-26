@@ -672,12 +672,361 @@ def run_bundle(path=DEFAULT_VECTORS):
     return bundle, results, failures
 
 
+
+# ---------------------------------------------------------------------------
+# Scheme network.luca.spr.intent-nonce.1 (published by Luca, Apache-2.0)
+# Spec: https://luca.network/ucp/schemes/spr-intent-nonce/
+# Vectors: https://luca.network/ucp/schemes/spr-intent-nonce/vectors.json
+#
+# The upstream file is vendored byte for byte as
+# interop/ucp-1311/luca-spr-intent-nonce-vectors.json. Its 19 cases (S01-S19)
+# are graded with the scheme's own three results, not with the ucp-1311/0.1
+# fixture verdicts, and they are not rows of interop/ucp-1311/vectors.json.
+#
+#   value = "0x" + SHA-256("luca.intent-nonce/1:" + intent payload hash + ":" + seq)
+#
+# reference_check: scheme is this scheme; value is 0x + 64 lower-case hex; the
+#   record was produced; the company's key is supplied; the seal checks (payload
+#   hash and Ed25519 signature over the RFC 8785 canonical JSON, SPR sections 1-3);
+#   the seal names the company's key; the intent has SPR's core fields; seq is
+#   given; the value equals the nonce for that seq.
+# in_force_check (only when matched): completion time known; declared before
+#   completion allowing 120 s (C1); not expired (C2); no earlier withdrawal sealed
+#   by the company (C3); inside mandate dates where named (C9).
+# coverage_check (only when matched): currency (C4), cap (C4), payee where the
+#   intent names one and the order names one (C5).
+# The checker never reads "expect".
+# ---------------------------------------------------------------------------
+
+LUCA_SCHEME = "network.luca.spr.intent-nonce.1"
+DEFAULT_LUCA_VECTORS = os.path.join(ROOT, "interop", "ucp-1311", "luca-spr-intent-nonce-vectors.json")
+LUCA_VALUE_RE = re.compile(r"^0x[0-9a-f]{64}$")
+LUCA_CLOCK_SKEW_SECONDS = 120
+LUCA_NOT_EVALUATED = "not_evaluated"
+LUCA_INTENT_CORE_FIELDS = (
+    "schema",
+    "intent_id",
+    "purpose",
+    "declared_at",
+    "expires_at",
+    "max_amount_minor",
+    "currency",
+)
+
+
+def _luca_instant(value):
+    if not isinstance(value, str):
+        return None
+    text = value[:-1] + "+00:00" if value.endswith("Z") else value
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed
+
+
+def _luca_key_id(public_key):
+    from cryptography.hazmat.primitives import serialization
+
+    der = public_key.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+    b64 = base64.b64encode(der).decode("ascii")
+    return "ed25519:" + hashlib.sha256(b64.encode("ascii")).hexdigest()[:16]
+
+
+def _luca_load_key(pem):
+    if not isinstance(pem, str) or not pem.strip():
+        return None
+    try:
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        from cryptography.hazmat.primitives.serialization import load_pem_public_key
+
+        key = load_pem_public_key(pem.encode("ascii"))
+    except Exception:
+        return None
+    return key if isinstance(key, Ed25519PublicKey) else None
+
+
+def _luca_seal_state(sealed, key):
+    """'ok', 'hash_mismatch', 'bad_signature' or 'unknown_algorithm' for one sealed object."""
+    if not isinstance(sealed, dict) or not isinstance(sealed.get("payload"), dict):
+        return "hash_mismatch"
+    seal = sealed.get("seal")
+    if not isinstance(seal, dict):
+        return "bad_signature"
+    try:
+        canonical = jcs_bytes(sealed["payload"])
+    except (TypeError, ValueError):
+        return "hash_mismatch"
+    digest = sha256_hex(canonical)
+    if seal.get("payload_sha256") != digest:
+        return "hash_mismatch"
+    algorithm = seal.get("algorithm", "ed25519")
+    if algorithm == "ed25519":
+        message = canonical
+    elif algorithm == "ed25519-digest":
+        message = ("luca.seal/1:" + digest).encode("utf-8")
+    else:
+        return "unknown_algorithm"
+    try:
+        signature = base64.b64decode(seal.get("signature"), validate=True)
+        key.verify(signature, message)
+    except Exception:
+        return "bad_signature"
+    return "ok"
+
+
+def _luca_intent_core_ok(payload):
+    if not isinstance(payload, dict):
+        return False
+    for field in LUCA_INTENT_CORE_FIELDS:
+        if field not in payload:
+            return False
+    schema = payload.get("schema")
+    if not isinstance(schema, str) or not schema.startswith("luca.intent/"):
+        return False
+    if not isinstance(payload.get("intent_id"), str) or not payload["intent_id"]:
+        return False
+    if not isinstance(payload.get("purpose"), str):
+        return False
+    if _luca_instant(payload.get("declared_at")) is None or _luca_instant(payload.get("expires_at")) is None:
+        return False
+    cap = payload.get("max_amount_minor")
+    if cap is not None and (not isinstance(cap, int) or isinstance(cap, bool) or cap <= 0):
+        return False
+    currency = payload.get("currency")
+    if currency is not None and not isinstance(currency, str):
+        return False
+    return True
+
+
+def _luca_nonce(payload_hash, seq):
+    return "0x" + sha256_hex("luca.intent-nonce/1:" + payload_hash + ":" + str(seq))
+
+
+def _luca_reference_check(reference, evidence):
+    """Returns (reference_check, context). context is set only when matched."""
+    reference = reference if isinstance(reference, dict) else {}
+    if reference.get("scheme") != LUCA_SCHEME:
+        return "scheme_not_this", None
+    value = reference.get("value")
+    if not isinstance(value, str) or not LUCA_VALUE_RE.match(value):
+        return "malformed", None
+    if not isinstance(evidence, dict) or not isinstance(evidence.get("intent"), dict):
+        return "record_not_produced", None
+    key = _luca_load_key(evidence.get("key_pem"))
+    if key is None:
+        return "key_unavailable", None
+    intent = evidence["intent"]
+    seal = intent.get("seal") if isinstance(intent.get("seal"), dict) else {}
+    state = _luca_seal_state(intent, key)
+    if state == "hash_mismatch":
+        return "seal_invalid", None
+    if seal.get("key_id") != _luca_key_id(key):
+        return "not_the_companys_key", None
+    if state != "ok":
+        return "seal_invalid", None
+    payload = intent.get("payload")
+    if not _luca_intent_core_ok(payload):
+        return "intent_invalid", None
+    seq = evidence.get("seq")
+    if not isinstance(seq, int) or isinstance(seq, bool) or seq < 0:
+        return "seq_missing", None
+    if value != _luca_nonce(seal.get("payload_sha256"), seq):
+        return "mismatch", None
+    return "matched", {"payload": payload, "key": key, "key_id": _luca_key_id(key), "payload_sha256": seal.get("payload_sha256")}
+
+
+def _luca_company_withdrawal_times(evidence, context):
+    times = []
+    withdrawals = evidence.get("withdrawals")
+    if not isinstance(withdrawals, list):
+        return times
+    payload = context["payload"]
+    for item in withdrawals:
+        if not isinstance(item, dict):
+            continue
+        seal = item.get("seal") if isinstance(item.get("seal"), dict) else {}
+        # Only a withdrawal sealed by the company counts (S15).
+        if seal.get("key_id") != context["key_id"]:
+            continue
+        if _luca_seal_state(item, context["key"]) != "ok":
+            continue
+        wp = item.get("payload") if isinstance(item.get("payload"), dict) else {}
+        if wp.get("intent_id") != payload.get("intent_id"):
+            continue
+        if wp.get("intent_payload_sha256") not in (None, context["payload_sha256"]):
+            continue
+        when = _luca_instant(wp.get("cancelled_at"))
+        if when is not None:
+            times.append(when)
+    return times
+
+
+def _luca_in_force_check(evidence, order, context):
+    from datetime import timedelta
+
+    completed = _luca_instant(order.get("completed_at"))
+    if completed is None:
+        return "unresolved"
+    payload = context["payload"]
+    declared = _luca_instant(payload.get("declared_at"))
+    expires = _luca_instant(payload.get("expires_at"))
+    if completed + timedelta(seconds=LUCA_CLOCK_SKEW_SECONDS) < declared:
+        return "not_yet_declared"
+    if completed > expires:
+        return "expired"
+    for when in _luca_company_withdrawal_times(evidence, context):
+        if when <= completed:
+            return "withdrawn"
+    mandate = payload.get("mandate")
+    if isinstance(mandate, dict):
+        start = _luca_instant(mandate.get("valid_from")) if mandate.get("valid_from") is not None else None
+        end = _luca_instant(mandate.get("valid_until")) if mandate.get("valid_until") is not None else None
+        if (start is not None and completed < start) or (end is not None and completed > end):
+            return "outside_mandate_period"
+    return "in_force"
+
+
+def _luca_payee_text(payee):
+    if isinstance(payee, dict) and isinstance(payee.get("scheme"), str) and isinstance(payee.get("value"), str):
+        return payee["scheme"] + ":" + payee["value"]
+    if isinstance(payee, str):
+        return payee
+    return None
+
+
+def _luca_coverage_check(order, context):
+    payload = context["payload"]
+    amount = order.get("amount_minor")
+    currency = order.get("currency")
+    if not isinstance(amount, int) or isinstance(amount, bool) or not isinstance(currency, str):
+        return "unresolved"
+    intent_currency = payload.get("currency")
+    if isinstance(intent_currency, str) and currency != intent_currency:
+        return "currency_differs"
+    cap = payload.get("max_amount_minor")
+    if isinstance(cap, int) and not isinstance(cap, bool) and amount > cap:
+        return "over_cap"
+    intent_payee = _luca_payee_text(payload.get("payee"))
+    order_payee = _luca_payee_text(order.get("payee"))
+    # S19: the order names no payee and coverage is still within_limits.
+    if intent_payee is not None and order_payee is not None and intent_payee.casefold() != order_payee.casefold():
+        return "payee_differs"
+    return "within_limits"
+
+
+def evaluate_luca_vector(vector):
+    """Grade one network.luca.spr.intent-nonce.1 vector from id and input only. Never reads expect."""
+    vector = vector if isinstance(vector, dict) else {}
+    inp = vector.get("input") if isinstance(vector.get("input"), dict) else {}
+    evidence = inp.get("evidence")
+    order = inp.get("order") if isinstance(inp.get("order"), dict) else {}
+    reference_check, context = _luca_reference_check(inp.get("reference"), evidence)
+    if reference_check != "matched":
+        in_force_check = LUCA_NOT_EVALUATED
+        coverage_check = LUCA_NOT_EVALUATED
+    else:
+        in_force_check = _luca_in_force_check(evidence, order, context)
+        coverage_check = _luca_coverage_check(order, context)
+    return {
+        "id": vector.get("id"),
+        "reference_check": reference_check,
+        "in_force_check": in_force_check,
+        "coverage_check": coverage_check,
+    }
+
+
+def compare_luca_vector(got, expect):
+    if not isinstance(expect, dict):
+        return ["expect missing"]
+    return [
+        "%s: got %r expected %r" % (key, got.get(key), expect.get(key))
+        for key in ("reference_check", "in_force_check", "coverage_check")
+        if got.get(key) != expect.get(key)
+    ]
+
+
+def run_luca_vectors(path=DEFAULT_LUCA_VECTORS):
+    bundle = load_json(path)
+    vectors = bundle.get("vectors") if isinstance(bundle.get("vectors"), list) else []
+    results = [evaluate_luca_vector(v) for v in vectors]
+    expect_by_id = {v.get("id"): v.get("expect") for v in vectors if isinstance(v, dict)}
+    failures = []
+    for got in results:
+        mismatches = compare_luca_vector(got, expect_by_id.get(got.get("id")))
+        if mismatches:
+            failures.append((got.get("id"), mismatches, got))
+    return bundle, results, failures
+
+
+def format_luca_table(results, failures):
+    failed_ids = {f[0] for f in failures}
+    lines = [
+        "# scheme: " + LUCA_SCHEME,
+        "\t".join(["id", "reference_check", "in_force_check", "coverage_check", "match"]),
+    ]
+    for got in results:
+        lines.append(
+            "\t".join(
+                [
+                    str(got.get("id")),
+                    got["reference_check"],
+                    got["in_force_check"],
+                    got["coverage_check"],
+                    "FAIL" if got.get("id") in failed_ids else "ok",
+                ]
+            )
+        )
+    return "\n".join(lines)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Evaluate ucp-1311/0.1 offline intent-reference vectors")
     parser.add_argument("--vectors", default=DEFAULT_VECTORS)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--table", action="store_true")
+    parser.add_argument("--luca-vectors", default=DEFAULT_LUCA_VECTORS)
+    parser.add_argument(
+        "--luca-only",
+        action="store_true",
+        help="evaluate only the 19 network.luca.spr.intent-nonce.1 vectors (S01-S19)",
+    )
+    parser.add_argument(
+        "--no-luca",
+        action="store_true",
+        help="evaluate only the ucp-1311/0.1 fixture rows",
+    )
     args = parser.parse_args(argv)
+    as_json = args.json or not args.table
+
+    luca_results, luca_failures = [], []
+    run_luca = not args.no_luca and (
+        args.luca_only
+        or os.path.abspath(args.vectors) == os.path.abspath(DEFAULT_VECTORS)
+        or args.luca_vectors != DEFAULT_LUCA_VECTORS
+    )
+    if run_luca:
+        _lb, luca_results, luca_failures = run_luca_vectors(args.luca_vectors)
+    luca_passed = len(luca_results) - len(luca_failures)
+
+    if args.luca_only:
+        if as_json:
+            print(json.dumps({
+                "scheme": LUCA_SCHEME,
+                "vectors": luca_results,
+                "passed": luca_passed,
+                "failed": len(luca_failures),
+                "count": len(luca_results),
+            }, indent=2))
+        if args.table:
+            print(format_luca_table(luca_results, luca_failures))
+            print("# luca passed: %d/%d" % (luca_passed, len(luca_results)))
+        for row_id, mismatches, _got in luca_failures:
+            print("FAIL " + str(row_id) + ": " + "; ".join(mismatches), file=sys.stderr)
+        return 1 if luca_failures else 0
+
     bundle, results, failures = run_bundle(args.vectors)
     payload = {
         "schema": SCHEMA,
@@ -701,13 +1050,30 @@ def main(argv=None):
         "failed": len(failures),
         "count": len(results),
     }
-    if args.json or not args.table:
+    if run_luca:
+        payload["luca"] = {
+            "scheme": LUCA_SCHEME,
+            "vectors": luca_results,
+            "passed": luca_passed,
+            "failed": len(luca_failures),
+            "count": len(luca_results),
+        }
+        payload["total_passed"] = payload["passed"] + luca_passed
+        payload["total_count"] = payload["count"] + len(luca_results)
+    if as_json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     if args.table:
         print(format_table(results))
         print("# passed: %d/%d" % (payload["passed"], payload["count"]))
-    if failures:
+        if run_luca:
+            print()
+            print(format_luca_table(luca_results, luca_failures))
+            print("# luca passed: %d/%d" % (luca_passed, len(luca_results)))
+            print("# total passed: %d/%d" % (payload["total_passed"], payload["total_count"]))
+    if failures or luca_failures:
         for row_id, mismatches, _got in failures:
+            print("FAIL " + str(row_id) + ": " + "; ".join(mismatches), file=sys.stderr)
+        for row_id, mismatches, _got in luca_failures:
             print("FAIL " + str(row_id) + ": " + "; ".join(mismatches), file=sys.stderr)
         return 1
     return 0
