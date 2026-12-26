@@ -47,8 +47,8 @@ class VectorFileTests(unittest.TestCase):
         self.assertEqual(self.bundle["schema"], "a2a-2585/0.1")
         self.assertEqual(self.bundle["source"], "a2aproject/A2A#2585")
         self.assertEqual(self.bundle["profile"], "a2a-2585-fixtures")
-        self.assertEqual(len(self.bundle["rows"]), 36)
-        self.assertEqual(len(self.rows), 36)
+        self.assertEqual(len(self.bundle["rows"]), 37)
+        self.assertEqual(len(self.rows), 37)
 
     def test_receipts_are_shared_and_hold_no_private_keys(self):
         blob = json.dumps(self.bundle)
@@ -76,13 +76,13 @@ class VectorFileTests(unittest.TestCase):
             self.skipTest("ML-DSA-87 unavailable")
         _bundle, results, failures = ad.run_bundle(VECTORS_PATH)
         self.assertEqual(failures, [])
-        self.assertEqual(len(results), 36)
+        self.assertEqual(len(results), 37)
 
     def test_category_breakdown(self):
         counts = {}
         for row in self.bundle["rows"]:
             counts[row["category"]] = counts.get(row["category"], 0) + 1
-        self.assertEqual(counts, {"positive": 6, "negative": 13, "hold": 17})
+        self.assertEqual(counts, {"positive": 6, "negative": 14, "hold": 17})
 
     def test_open_task_pair_and_executor_statement(self):
         if not botvow.has_mldsa():
@@ -153,6 +153,69 @@ class VectorFileTests(unittest.TestCase):
         self.assertEqual(unavailable["gap"], "receipt_bytes")
         self.assertEqual(unavailable["layers"]["custody"], "unresolved:bytes_unavailable")
         self.assertEqual(contradicted["layers"]["custody"], "contradicted")
+
+    def test_bytes_unavailable_records_unobservable_signer_as_null(self):
+        receipt = self.rows["effect-receipt-bytes-unavailable"]["inputs"]["effect_receipt"]
+        self.assertEqual(receipt["custody"], "bytes_unavailable")
+        self.assertIsNone(receipt["bytes_match_digest"])
+        self.assertIn("signed_by_effect_owner", receipt)
+        self.assertIsNone(receipt["signed_by_effect_owner"])
+        if not botvow.has_mldsa():
+            self.skipTest("ML-DSA-87 unavailable")
+        got = ad.evaluate_row(self.rows["effect-receipt-bytes-unavailable"], self.bundle)
+        self.assertEqual(got["layers"]["binding"], "verified")
+        self.assertEqual((got["native_verdict"], got["disposition"]), ("unresolved", "hold"))
+        self.assertEqual(got["finding"], "effect_receipt_bytes_unavailable")
+        self.assertEqual(got["gap"], "receipt_bytes")
+        self.assertEqual(got["layers"]["effect_evidence"], "unresolved")
+        self.assertEqual(got["layers"]["custody"], "unresolved:bytes_unavailable")
+
+    def test_no_unobservable_effect_receipt_flag_is_true(self):
+        for row in self.bundle["rows"]:
+            receipt = row["inputs"].get("effect_receipt")
+            if isinstance(receipt, dict) and receipt.get("custody") == "bytes_unavailable":
+                self.assertIsNone(receipt.get("bytes_match_digest"), row["id"])
+                self.assertIsNone(receipt.get("signed_by_effect_owner"), row["id"])
+
+    def test_custody_contradicted_stays_unresolved_without_authoritative_pin(self):
+        inputs = self.rows["effect-receipt-custody-contradicted"]["inputs"]
+        self.assertIs(inputs["effect_receipt"]["bytes_match_digest"], False)
+        self.assertNotIn("pin_claimed_authoritative", inputs["statement"])
+        self.assertNotIn("executor_pinned_mismatched_digest", inputs["statement"])
+        if not botvow.has_mldsa():
+            self.skipTest("ML-DSA-87 unavailable")
+        got = ad.evaluate_row(self.rows["effect-receipt-custody-contradicted"], self.bundle)
+        self.assertEqual((got["native_verdict"], got["disposition"]), ("unresolved", "hold"))
+        self.assertEqual(got["finding"], "effect_receipt_custody_contradicted")
+        self.assertEqual(got["gap"], "receipt")
+        self.assertEqual(got["layers"]["effect_evidence"], "not_counted")
+        self.assertEqual(got["layers"]["custody"], "contradicted")
+
+    def test_authoritative_digest_mismatch_is_signed_self_contradiction(self):
+        row = self.rows["effect-receipt-authoritative-digest-mismatch"]
+        self.assertEqual(row["category"], "negative")
+        statement = row["inputs"]["statement"]
+        receipt = row["inputs"]["effect_receipt"]
+        self.assertEqual(statement["signer_role"], "executor")
+        self.assertIs(statement["pin_claimed_authoritative"], True)
+        self.assertIs(statement["executor_pinned_mismatched_digest"], True)
+        self.assertIs(receipt["bytes_match_digest"], False)
+        base = self.rows["effect-receipt-custody-contradicted"]["inputs"]
+        self.assertEqual(receipt, base["effect_receipt"])
+        if not botvow.has_mldsa():
+            self.skipTest("ML-DSA-87 unavailable")
+        bound = self.bundle["receipts"][row["inputs"]["receipt_id"]]
+        self.assertEqual(bound[0]["spec"], "botvow/0.3")
+        self.assertEqual(botvow.verify(bound), [])
+        got = ad.evaluate_row(row, self.bundle)
+        self.assertEqual(got["layers"]["binding"], "verified")
+        self.assertEqual((got["native_verdict"], got["disposition"]), ("violated", "fail"))
+        self.assertEqual(got["finding"], "effect_receipt_authoritative_digest_mismatch")
+        self.assertIsNone(got["gap"])
+        self.assertEqual(got["layers"]["effect_evidence"], "contradicted")
+        self.assertEqual(got["layers"]["custody"], "authoritative_mismatch")
+        self.assertFalse(got["execution_authorized"])
+
 
     def test_unresolved_is_never_preserved(self):
         if not botvow.has_mldsa():
