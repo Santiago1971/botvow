@@ -99,12 +99,92 @@ An undated map is `authorization_status_undated`. A stale map is
 `withdrawn`, `revoked` or `not_yet_valid` is `authorization_status_unknown`.
 None of these pass.
 
-### Open question
+### Cleared-reference provenance
+
+@VoiceScapee noted that the row cleared by an update and correctly absent from
+the Order deserves its mirror: absence after an explicit clear and absence
+because nothing was ever attached leave the same empty field, but a dispute
+reader needs the clearing event behind it (who cleared it, when, and whether
+the buyer saw the cleared state before completion).
+
+When the Order has no `intent_reference` and none is in effect at completion,
+the verdict is unchanged: `unresolved` / `hold`, `intent_reference_absent`.
+An empty Order reference never proves authorization either way. Next to that
+verdict, the row now reports `reference_absence_kind`:
+
+- `never_attached`: no update cleared a held reference. `clearing_provenance` is `null`.
+- `cleared_by_update`: an `update_checkout` cleared a held reference. The
+  clearing update may carry a fixture record `clearing_provenance` with
+  `cleared_by`, `cleared_at` (RFC 3339 UTC, not after completion) and
+  `buyer_saw_cleared_state` (`true`, `false`, or `null` when unknown).
+  `clearing_provenance.status` is:
+  - `recorded`: who and when are present, and the record says the buyer saw the cleared state.
+  - `buyer_unaware`: who and when are present, and the record says the buyer did not see it.
+  - `incomplete`: who or when is missing or invalid, or the buyer observation is unknown.
+    `missing_fields` names what is missing.
+
+The paired rows, all `unresolved` / `hold`:
+
+- `cleared-reference-provenance-never-attached`: `never_attached`, `clearing_provenance` `null`.
+- `cleared-reference-provenance-recorded`: `cleared_by_update`, status `recorded`, `buyer_saw_cleared_state` `true`.
+- `cleared-reference-provenance-incomplete`: `cleared_by_update`, status `incomplete` (`cleared_by` missing, `buyer_saw_cleared_state` `null`).
+- `cleared-reference-provenance-buyer-unaware`: `cleared_by_update`, status `buyer_unaware`, `buyer_saw_cleared_state` `false`.
+
+The earlier rows report the same fields: `order-has-no-intent-reference` is
+`never_attached`, and `reference-cleared-by-update-and-absent-on-order`, which
+supplies no clearing record, is `cleared_by_update` with status `incomplete`.
+Their expected results are unchanged. The kit has 52 rows.
+
+`clearing_provenance` sits inside `checkout_events`, so it is part of the
+evidence bundle bound by the row's receipt. Changing it after signing is
+`tampered_binding` / `fail`.
+
+Offline replay proves that the supplied clearing-event record is bound by the
+receipt, and it grades the provenance fields that record carries. It does not
+prove runtime UI visibility or live checkout state: `buyer_saw_cleared_state`
+is what the supplied record says, not an observation of the buyer's screen.
+It does not decide the dispute.
+
+### AP2 boundary
 
 @maximusrufus asked whether, when the scheme is AP2 mandates, `value` carries
 the hash of the closed Checkout Mandate or points only at the buyer's own
-approval. The row `ap2-scheme-value-meaning-open` leaves that open:
-`unresolved` / `hold`, `ap2_value_meaning_unresolved`.
+approval.
+
+@Qunlay1, the issue author, answered on ucp#1311: the closed Checkout Mandate
+hash stays with the AP2 Mandates extension, which delivers the signed mandate to
+the Business at completion. `intent_reference` is for an authorization the
+Business does not receive, such as a standing spending limit or an approval kept
+in the buyer's own tools, so its `value` points at that record. A Platform
+using both sends the mandate through AP2 and a reference to the broader
+authorization here. This extension defines no scheme, for AP2 or any other
+format; a scheme for AP2 records would be defined by AP2 under its own
+namespace. The in-force and coverage checks are made from the record and its
+status under each scheme's rules, which the extension leaves to the scheme.
+
+@VoiceScapee noted that `ap2-scheme-value-meaning-open` should stay
+unresolved. It does: `org.example.ap2-mandates` is a fixture placeholder, not a
+scheme defined by AP2, so the row stays `unresolved` / `hold`,
+`ap2_value_meaning_unresolved`. Only its note was updated.
+
+The paired boundary rows use a fixture field, `policy.ap2_mandates_extension`,
+for the closed Checkout Mandate delivered through AP2. It is reported as
+`ap2_mandates_extension` and is not graded by this kit; it never changes the
+`intent_reference` verdict.
+
+- `ap2-ucp-coexistence-standing-authorization-referenced`: the AP2 extension
+  delivers the closed Checkout Mandate, and `intent_reference` points at the
+  broader buyer-held standing authorization under the defined fixture scheme
+  `org.botvow.fixture.intent-record`. Graded under that scheme's rules:
+  `reference_check` matched, `in_force_check` in force, `coverage_check`
+  within limits. Result: `supported` / `pass`.
+- `ap2-closed-checkout-mandate-hash-without-scheme-rule`: the closed Checkout
+  Mandate hash is placed in `intent_reference` under
+  `org.example.ap2.checkout-mandate`, an AP2-looking scheme string that AP2 has
+  not defined. Result: `unresolved` / `hold`, `scheme_unrecognized`.
+
+`policy.ap2_mandates_extension` is inside `policy`, so it is bound by the
+row's receipt. Offline replay does not check the AP2 mandate itself.
 
 ## Mapping to BotVow `purchase_mandate` / `check-mandate`
 

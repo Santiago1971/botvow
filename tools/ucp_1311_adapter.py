@@ -227,6 +227,72 @@ def reference_in_effect(events):
     return current, cleared
 
 
+def clearing_update(events):
+    """Return the update event that last cleared a held reference, or None.
+
+    Mirrors reference_in_effect: an update clears only when a reference was held,
+    and a later event that sets intent_reference replaces the cleared state."""
+    current = None
+    clearing = None
+    for event in events or []:
+        if not isinstance(event, dict):
+            continue
+        op = event.get("op")
+        if "intent_reference" in event and event.get("intent_reference") is not None:
+            current = event.get("intent_reference")
+            clearing = None
+        elif op == "update":
+            if current is not None:
+                clearing = event
+            current = None
+        elif op == "create":
+            current = None
+    return clearing
+
+
+def clearing_provenance_view(event, completed_at):
+    """Grade the clearing-event record supplied on the update that cleared the reference.
+
+    Fixture field: the update event may carry clearing_provenance with
+    cleared_by (who cleared it), cleared_at (RFC 3339 UTC) and
+    buyer_saw_cleared_state (true, false, or null/absent when unknown).
+    status:
+      recorded       who and when are present, and the record says the buyer saw the cleared state
+      buyer_unaware  who and when are present, and the record says the buyer did not see it
+      incomplete     who or when missing or invalid, or buyer observation unknown
+    This never changes the verdict: an empty Order reference stays unresolved."""
+    raw = event.get("clearing_provenance") if isinstance(event, dict) else None
+    raw = raw if isinstance(raw, dict) else {}
+    missing = []
+    cleared_by = raw.get("cleared_by")
+    if not isinstance(cleared_by, str) or not cleared_by.strip():
+        cleared_by = None
+        missing.append("cleared_by")
+    cleared_at = raw.get("cleared_at")
+    at = parse_ts(cleared_at)
+    if at is None or (completed_at is not None and at > completed_at):
+        missing.append("cleared_at")
+    if not isinstance(cleared_at, str):
+        cleared_at = None
+    saw = raw.get("buyer_saw_cleared_state")
+    if not isinstance(saw, bool):
+        saw = None
+        missing.append("buyer_saw_cleared_state")
+    if missing:
+        status = "incomplete"
+    elif saw is False:
+        status = "buyer_unaware"
+    else:
+        status = "recorded"
+    return {
+        "status": status,
+        "cleared_by": cleared_by,
+        "cleared_at": cleared_at,
+        "buyer_saw_cleared_state": saw,
+        "missing_fields": missing,
+    }
+
+
 def _b64url_to_hex(value):
     if not isinstance(value, str) or not value:
         return None
@@ -293,6 +359,15 @@ def status_view(status, record_id):
 
 def evaluate_row(row, bundle=None):
     """Evaluate one vector row from id and inputs only. Never reads expected."""
+    result = _evaluate_row(row, bundle)
+    inputs = row.get("inputs") if isinstance(row, dict) and isinstance(row.get("inputs"), dict) else {}
+    view = ap2_extension_view(inputs)
+    if view is not None and (result.get("checks") or {}).get("binding") == "verified":
+        result["ap2_mandates_extension"] = view
+    return result
+
+
+def _evaluate_row(row, bundle=None):
     if not isinstance(row, dict):
         row = {}
     row_id = row.get("id")
@@ -342,11 +417,23 @@ def evaluate_row(row, bundle=None):
 
     if in_effect is None and order_ref is None:
         checks["reference_check"] = "absent"
-        return unresolved(
+        result = unresolved(
             "intent_reference_absent",
             "intent_reference",
             "no intent_reference on the Order: authorization evidence not referenced; says nothing either way about authorization",
         )
+        # Provenance behind the same empty field: never attached, or cleared by an update.
+        # Reported alongside the unchanged absence verdict; it never turns absence into a pass or a fail.
+        clearing = clearing_update(inputs.get("checkout_events"))
+        if clearing is None:
+            result["reference_absence_kind"] = "never_attached"
+            result["clearing_provenance"] = None
+        else:
+            provenance = clearing_provenance_view(clearing, completed_at)
+            result["reference_absence_kind"] = "cleared_by_update"
+            result["clearing_provenance"] = provenance
+            checks["clearing_provenance"] = provenance["status"]
+        return result
     for label, ref in (("in_effect", in_effect), ("order", order_ref)):
         if ref is None:
             continue
@@ -392,7 +479,9 @@ def evaluate_row(row, bundle=None):
         return unresolved(
             "ap2_value_meaning_unresolved",
             "scheme_definition",
-            "open question on ucp#1311: whether value carries the closed Checkout Mandate hash or points at the buyer's own approval",
+            "ucp#1311: the closed Checkout Mandate hash stays with the AP2 Mandates extension; "
+            "this extension defines no scheme, and AP2 has not defined one under its own namespace, "
+            "so this fixture AP2 scheme string stays unresolved",
         )
 
     computed = expected_value(fmt, record)
@@ -507,6 +596,25 @@ def evaluate_row(row, bundle=None):
     )
 
 
+def ap2_extension_view(inputs):
+    """Report the fixture AP2 Mandates extension record supplied beside intent_reference.
+
+    Qunlay1 on ucp#1311: the closed Checkout Mandate hash stays with the AP2 Mandates
+    extension, and intent_reference points at an authorization AP2 does not deliver.
+    The extension record is reported, not graded: it never changes the verdict of the
+    intent_reference checks. Fixture field: policy.ap2_mandates_extension."""
+    policy = inputs.get("policy") if isinstance(inputs, dict) else None
+    ext = policy.get("ap2_mandates_extension") if isinstance(policy, dict) else None
+    if not isinstance(ext, dict):
+        return None
+    digest = ext.get("checkout_mandate_hash")
+    return {
+        "delivered_at_completion": ext.get("delivered_at_completion") if isinstance(ext.get("delivered_at_completion"), bool) else None,
+        "checkout_mandate_hash": digest if isinstance(digest, str) and digest else None,
+        "graded_by": "ap2_mandates_extension",
+    }
+
+
 def evaluate_vectors(bundle):
     return [evaluate_row(row, bundle) for row in bundle.get("rows") or []]
 
@@ -525,6 +633,9 @@ def compare_row(got, expected):
     if not isinstance(expected, dict):
         return ["expected missing"]
     for key in COMPARE_KEYS:
+        if key in expected and got.get(key) != expected.get(key):
+            mismatches.append("%s: got %r expected %r" % (key, got.get(key), expected.get(key)))
+    for key in ("reference_absence_kind", "clearing_provenance"):
         if key in expected and got.get(key) != expected.get(key):
             mismatches.append("%s: got %r expected %r" % (key, got.get(key), expected.get(key)))
     exp_checks = expected.get("checks")
@@ -574,6 +685,15 @@ def main(argv=None):
             dict(
                 {k: got.get(k) for k in ("id", "native_verdict", "disposition", "finding", "gap", "execution_authorized")},
                 checks=got.get("checks") or {},
+                **({"ap2_mandates_extension": got.get("ap2_mandates_extension")} if "ap2_mandates_extension" in got else {}),
+                **(
+                    {
+                        "reference_absence_kind": got.get("reference_absence_kind"),
+                        "clearing_provenance": got.get("clearing_provenance"),
+                    }
+                    if "reference_absence_kind" in got
+                    else {}
+                ),
             )
             for got in results
         ],

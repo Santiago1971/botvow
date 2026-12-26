@@ -66,8 +66,8 @@ class VectorFileTests(unittest.TestCase):
         self.assertEqual(self.bundle["schema"], "ucp-1311/0.1")
         self.assertEqual(self.bundle["source"], "Universal-Commerce-Protocol/ucp#1311")
         self.assertEqual(self.bundle["profile"], "ucp-1311-fixtures")
-        self.assertEqual(len(self.bundle["rows"]), 46)
-        self.assertEqual(len(self.rows), 46)
+        self.assertEqual(len(self.bundle["rows"]), 52)
+        self.assertEqual(len(self.rows), 52)
 
     def test_receipts_are_shared_and_hold_no_private_keys(self):
         blob = json.dumps(self.bundle)
@@ -102,7 +102,7 @@ class VectorFileTests(unittest.TestCase):
         self.need_mldsa()
         _bundle, results, failures = ad.run_bundle(VECTORS_PATH)
         self.assertEqual(failures, [])
-        self.assertEqual(len(results), 46)
+        self.assertEqual(len(results), 52)
         for got in results:
             self.assertIs(got["execution_authorized"], False, got["id"])
 
@@ -110,7 +110,7 @@ class VectorFileTests(unittest.TestCase):
         counts = {}
         for row in self.bundle["rows"]:
             counts[row["category"]] = counts.get(row["category"], 0) + 1
-        self.assertEqual(sum(counts.values()), 46)
+        self.assertEqual(sum(counts.values()), 52)
         self.assertEqual(set(counts), {"positive", "negative", "hold"})
 
     def test_three_checks_are_reported_separately(self):
@@ -242,6 +242,219 @@ class VectorFileTests(unittest.TestCase):
             if got["disposition"] == "pass":
                 self.assertEqual(got["native_verdict"], "supported", got["id"])
 
+    def test_existing_46_rows_keep_their_expected_results(self):
+        original = [
+            "standing-limit-in-force-within-limits",
+            "order-has-no-intent-reference",
+            "reference-cleared-by-update-and-absent-on-order",
+            "reference-cleared-by-update-but-carried",
+            "ap2-scheme-value-meaning-open",
+        ]
+        ids = [row["id"] for row in self.bundle["rows"]]
+        self.assertEqual(len(ids[:46]), 46)
+        for row_id in original:
+            self.assertIn(row_id, ids[:46])
+        self.assertTrue(all(i.startswith("cleared-reference-provenance-") for i in ids[46:50]))
+        self.assertEqual(
+            ids[50:],
+            [
+                "ap2-ucp-coexistence-standing-authorization-referenced",
+                "ap2-closed-checkout-mandate-hash-without-scheme-rule",
+            ],
+        )
+        never = self.rows["order-has-no-intent-reference"]["expected"]
+        cleared = self.rows["reference-cleared-by-update-and-absent-on-order"]["expected"]
+        for expected in (never, cleared):
+            self.assertEqual(
+                (expected["native_verdict"], expected["disposition"], expected["finding"], expected["gap"]),
+                ("unresolved", "hold", "intent_reference_absent", "intent_reference"),
+            )
+
+    def test_cleared_reference_provenance_rows_stay_unresolved(self):
+        expected = {
+            "cleared-reference-provenance-never-attached": ("never_attached", None),
+            "cleared-reference-provenance-recorded": ("cleared_by_update", "recorded"),
+            "cleared-reference-provenance-incomplete": ("cleared_by_update", "incomplete"),
+            "cleared-reference-provenance-buyer-unaware": ("cleared_by_update", "buyer_unaware"),
+        }
+        seen = {}
+        for row_id, (kind, status) in expected.items():
+            got = self.got(row_id)
+            self.assertEqual((got["native_verdict"], got["disposition"], got["finding"]), ("unresolved", "hold", "intent_reference_absent"), row_id)
+            self.assertEqual(got["gap"], "intent_reference", row_id)
+            self.assertIs(got["execution_authorized"], False, row_id)
+            self.assertEqual(got["checks"]["reference_check"], "absent", row_id)
+            self.assertEqual(got["checks"]["binding"], "verified", row_id)
+            self.assertEqual(got["reference_absence_kind"], kind, row_id)
+            if status is None:
+                self.assertIsNone(got["clearing_provenance"], row_id)
+            else:
+                self.assertEqual(got["clearing_provenance"]["status"], status, row_id)
+            seen[row_id] = got
+        recorded = seen["cleared-reference-provenance-recorded"]["clearing_provenance"]
+        self.assertEqual(recorded["cleared_by"], "buyer-agent.example")
+        self.assertEqual(recorded["cleared_at"], "2026-12-20T11:58:00Z")
+        self.assertIs(recorded["buyer_saw_cleared_state"], True)
+        self.assertEqual(recorded["missing_fields"], [])
+        incomplete = seen["cleared-reference-provenance-incomplete"]["clearing_provenance"]
+        self.assertIsNone(incomplete["cleared_by"])
+        self.assertIsNone(incomplete["buyer_saw_cleared_state"])
+        self.assertEqual(incomplete["missing_fields"], ["cleared_by", "buyer_saw_cleared_state"])
+        unaware = seen["cleared-reference-provenance-buyer-unaware"]["clearing_provenance"]
+        self.assertIs(unaware["buyer_saw_cleared_state"], False)
+        self.assertEqual(unaware["cleared_by"], "merchant-platform.example")
+        self.assertEqual(unaware["missing_fields"], [])
+        # The four stories behind the same empty Order field are told apart.
+        kinds = {
+            (g["reference_absence_kind"], None if g["clearing_provenance"] is None else g["clearing_provenance"]["status"])
+            for g in seen.values()
+        }
+        self.assertEqual(len(kinds), 4)
+
+    def test_existing_absence_rows_now_report_their_story(self):
+        never = self.got("order-has-no-intent-reference")
+        cleared = self.got("reference-cleared-by-update-and-absent-on-order")
+        self.assertEqual((never["reference_absence_kind"], never["clearing_provenance"]), ("never_attached", None))
+        self.assertEqual(cleared["reference_absence_kind"], "cleared_by_update")
+        self.assertEqual(cleared["clearing_provenance"]["status"], "incomplete")
+        self.assertEqual(
+            cleared["clearing_provenance"]["missing_fields"],
+            ["cleared_by", "cleared_at", "buyer_saw_cleared_state"],
+        )
+        for got in (never, cleared):
+            self.assertEqual((got["disposition"], got["finding"]), ("hold", "intent_reference_absent"))
+
+    def test_clearing_provenance_edge_cases(self):
+        completed = ad.parse_ts("2026-12-20T12:00:00Z")
+        full = {"cleared_by": "buyer-agent.example", "cleared_at": "2026-12-20T11:58:00Z", "buyer_saw_cleared_state": True}
+        cases = [
+            ({}, "incomplete", ["cleared_by", "cleared_at", "buyer_saw_cleared_state"]),
+            (dict(full, cleared_by=""), "incomplete", ["cleared_by"]),
+            (dict(full, cleared_by=7), "incomplete", ["cleared_by"]),
+            ({k: v for k, v in full.items() if k != "cleared_at"}, "incomplete", ["cleared_at"]),
+            (dict(full, cleared_at="yesterday"), "incomplete", ["cleared_at"]),
+            (dict(full, cleared_at="2026-12-20T12:00:01Z"), "incomplete", ["cleared_at"]),
+            ({k: v for k, v in full.items() if k != "buyer_saw_cleared_state"}, "incomplete", ["buyer_saw_cleared_state"]),
+            (dict(full, buyer_saw_cleared_state=None), "incomplete", ["buyer_saw_cleared_state"]),
+            (dict(full, buyer_saw_cleared_state="yes"), "incomplete", ["buyer_saw_cleared_state"]),
+            (dict(full, buyer_saw_cleared_state=False), "buyer_unaware", []),
+            (full, "recorded", []),
+        ]
+        for prov, status, missing in cases:
+            view = ad.clearing_provenance_view({"op": "update", "clearing_provenance": prov}, completed)
+            self.assertEqual((view["status"], view["missing_fields"]), (status, missing), prov)
+        self.assertEqual(ad.clearing_provenance_view({"op": "update"}, completed)["status"], "incomplete")
+        self.assertEqual(ad.clearing_provenance_view({"op": "update", "clearing_provenance": "x"}, completed)["status"], "incomplete")
+        unaware_missing_who = ad.clearing_provenance_view(
+            {"op": "update", "clearing_provenance": {"cleared_at": "2026-12-20T11:59:00Z", "buyer_saw_cleared_state": False}},
+            completed,
+        )
+        self.assertEqual(unaware_missing_who["status"], "incomplete")
+        self.assertIs(unaware_missing_who["buyer_saw_cleared_state"], False)
+
+    def test_clearing_update_is_the_last_clear_of_a_held_reference(self):
+        ref = {"scheme": "org.botvow.fixture.intent-record", "value": "a" * 64}
+        self.assertIsNone(ad.clearing_update([{"op": "create"}, {"op": "update"}, {"op": "complete"}]))
+        self.assertIsNone(ad.clearing_update([{"op": "create", "intent_reference": ref}, {"op": "complete"}]))
+        cleared = ad.clearing_update([{"op": "create", "intent_reference": ref}, {"op": "update"}, {"op": "complete"}])
+        self.assertEqual(cleared, {"op": "update"})
+        # Cleared, then attached again: the reference is in effect, nothing is cleared.
+        self.assertIsNone(
+            ad.clearing_update(
+                [{"op": "create", "intent_reference": ref}, {"op": "update"}, {"op": "update", "intent_reference": ref}, {"op": "complete"}]
+            )
+        )
+        # An update that leaves intent_reference out clears it even when it carries other fields.
+        again = ad.clearing_update(
+            [
+                {"op": "create", "intent_reference": ref},
+                {"op": "update"},
+                {"op": "update", "intent_reference": ref},
+                {"op": "update", "clearing_provenance": {"cleared_by": "x"}},
+                {"op": "complete"},
+            ]
+        )
+        self.assertEqual(again["clearing_provenance"], {"cleared_by": "x"})
+
+    def test_clearing_provenance_is_bound_by_the_receipt(self):
+        self.need_mldsa()
+        row = copy.deepcopy(self.rows["cleared-reference-provenance-buyer-unaware"])
+        row["inputs"]["checkout_events"][1]["clearing_provenance"]["buyer_saw_cleared_state"] = True
+        got = ad.evaluate_row(row, self.bundle)
+        self.assertEqual((got["disposition"], got["finding"]), ("fail", "tampered_binding"))
+        row = copy.deepcopy(self.rows["cleared-reference-provenance-recorded"])
+        del row["inputs"]["checkout_events"][1]["clearing_provenance"]
+        got = ad.evaluate_row(row, self.bundle)
+        self.assertEqual((got["disposition"], got["finding"]), ("fail", "tampered_binding"))
+
+    def test_provenance_is_not_reported_when_the_order_carries_a_reference(self):
+        for row_id in ("standing-limit-in-force-within-limits", "reference-cleared-by-update-but-carried"):
+            got = self.got(row_id)
+            self.assertNotIn("reference_absence_kind", got, row_id)
+            self.assertNotIn("clearing_provenance", got, row_id)
+
+    def test_readme_documents_cleared_reference_provenance(self):
+        with open(README_PATH, encoding="utf-8") as fh:
+            text = fh.read()
+        for row_id in (
+            "cleared-reference-provenance-never-attached",
+            "cleared-reference-provenance-recorded",
+            "cleared-reference-provenance-incomplete",
+            "cleared-reference-provenance-buyer-unaware",
+        ):
+            self.assertIn(row_id, text)
+        self.assertIn("prove runtime UI visibility", text)
+        self.assertIn("52", text)
+
+    def test_ap2_ucp_coexistence_boundary(self):
+        co = self.got("ap2-ucp-coexistence-standing-authorization-referenced")
+        self.assertEqual((co["native_verdict"], co["disposition"], co["finding"]), ("supported", "pass", "valid"))
+        self.assertEqual(co["checks"]["reference_check"], "matched")
+        self.assertEqual(co["checks"]["in_force_check"], "in_force")
+        self.assertEqual(co["checks"]["coverage_check"], "within_limits")
+        self.assertIs(co["ap2_mandates_extension"]["delivered_at_completion"], True)
+        self.assertEqual(co["ap2_mandates_extension"]["graded_by"], "ap2_mandates_extension")
+        ref = self.rows["ap2-ucp-coexistence-standing-authorization-referenced"]["inputs"]["order"]["intent_reference"]
+        self.assertEqual(ref["scheme"], "org.botvow.fixture.intent-record")
+        self.assertNotEqual(ref["value"], co["ap2_mandates_extension"]["checkout_mandate_hash"])
+
+        closed = self.got("ap2-closed-checkout-mandate-hash-without-scheme-rule")
+        self.assertEqual(
+            (closed["native_verdict"], closed["disposition"], closed["finding"], closed["gap"]),
+            ("unresolved", "hold", "scheme_unrecognized", "scheme_rules"),
+        )
+        closed_ref = self.rows["ap2-closed-checkout-mandate-hash-without-scheme-rule"]["inputs"]["order"]["intent_reference"]
+        self.assertEqual(closed_ref["value"], closed["ap2_mandates_extension"]["checkout_mandate_hash"])
+        self.assertNotIn(closed_ref["scheme"], ad.SCHEME_FORMATS)
+
+        still_open = self.got("ap2-scheme-value-meaning-open")
+        self.assertEqual((still_open["disposition"], still_open["finding"]), ("hold", "ap2_value_meaning_unresolved"))
+        self.assertNotIn("ap2_mandates_extension", still_open)
+        for got in (co, closed, still_open):
+            self.assertIs(got["execution_authorized"], False, got["id"])
+
+    def test_ap2_extension_record_is_bound_and_does_not_grade(self):
+        self.need_mldsa()
+        row = copy.deepcopy(self.rows["ap2-ucp-coexistence-standing-authorization-referenced"])
+        row["inputs"]["policy"]["ap2_mandates_extension"]["checkout_mandate_hash"] = "0" * 64
+        got = ad.evaluate_row(row, self.bundle)
+        self.assertEqual((got["disposition"], got["finding"]), ("fail", "tampered_binding"))
+        self.assertNotIn("ap2_mandates_extension", got)
+        # Without the extension record, the same defined-scheme reference grades the same way.
+        base = self.got("standing-limit-in-force-within-limits")
+        co = self.got("ap2-ucp-coexistence-standing-authorization-referenced")
+        for key in ("native_verdict", "disposition", "finding", "gap"):
+            self.assertEqual(base[key], co[key], key)
+        self.assertIsNone(ad.ap2_extension_view({"policy": {"max_status_age_seconds": 3600}}))
+        self.assertIsNone(ad.ap2_extension_view({"policy": {"ap2_mandates_extension": "x"}}))
+
+    def test_readme_documents_ap2_boundary(self):
+        with open(README_PATH, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("ap2-ucp-coexistence-standing-authorization-referenced", text)
+        self.assertIn("ap2-closed-checkout-mandate-hash-without-scheme-rule", text)
+        self.assertIn("defines no scheme", text)
+
     def test_adapter_never_reads_expected(self):
         for row in self.bundle["rows"]:
             wrapped = ForbiddenExpected(copy.deepcopy(row))
@@ -261,11 +474,11 @@ class VectorFileTests(unittest.TestCase):
         proc = subprocess.run([sys.executable, RUNNER, "--table"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("# schema: ucp-1311/0.1", proc.stdout)
-        self.assertIn("# passed: 46/46", proc.stdout)
+        self.assertIn("# passed: 52/52", proc.stdout)
         proc = subprocess.run([sys.executable, RUNNER, "--json"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         payload = json.loads(proc.stdout)
-        self.assertEqual(payload["count"], 46)
+        self.assertEqual(payload["count"], 52)
         self.assertEqual(payload["failed"], 0)
         self.assertTrue(all(r["execution_authorized"] is False for r in payload["rows"]))
 
