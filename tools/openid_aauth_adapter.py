@@ -781,6 +781,19 @@ def evaluate_sequence(bundle, inputs):
             t = minutes(step["execute"]["time"])
             apply_changes(hold, t)
             focus = hold.approvals[-1] if hold.approvals else None
+            # A deferred first execution enforces the exclusive decision end,
+            # as approval presentation does. An already executed hold keeps
+            # returning its committed result (case 11g).
+            if (
+                hold.state == "pending"
+                and t < hold.expires
+                and focus is not None
+                and focus.decision_end not in (None, "none")
+                and t >= minutes(focus.decision_end)
+            ):
+                res["evidence"] = {"result": "rejected", "reason": "decision_ended"}
+                outputs.append(finish(hold, t, check, res, attempt=False, focus=focus))
+                continue
             outputs.append(finish(hold, t, check, res, attempt=True, focus=focus, report_focus=True))
             continue
 

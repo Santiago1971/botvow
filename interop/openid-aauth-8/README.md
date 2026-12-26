@@ -127,6 +127,46 @@ Only `status-control-b-missing-map` changed reason, from
 (`pending` / `hold`) and are rechecked on a later snapshot. The kit still has
 59 rows.
 
+## Decision end: first execution on both paths
+
+Following the boundary report on
+[openid/aauth#8](https://github.com/openid/aauth/issues/8#issuecomment-8105576984),
+the kit adds 13 controls on the `case-11g` approval record (Bob, token `T1`,
+decision `D1`, `decision_end` `10:15`, receipt `rcpt-6e84724d844e`). The
+approval is at 10:10 and the hold stays pending, so the first execution is
+attempted later, at 10:14 (immediately before the exclusive end), 10:15
+(exactly at it) or 10:16 (immediately after it).
+
+- `decision-end-unavailable-deferred-{before,at-end,after}`: no status response
+  at approval (`authority_status_unavailable`); a deferred `execute` with a
+  dated `valid` status at the boundary time.
+- `decision-end-unavailable-present-{before,at-end,after}`: same hold, first
+  execution by `present` of `T1`.
+- `decision-end-valid-deferred-{before,at-end,after}`: status `valid` at
+  approval; the approval is deferred because the next step is `execute`.
+- `decision-end-valid-present-{before,at-end,after}`: status `valid` at
+  approval, deferred the same way; a deferred `execute` at 10:12 with a stale
+  status (`authority_status_stale`, `max_status_age_minutes` 15) keeps the hold
+  pending, then `present` of `T1` at the boundary time.
+- `decision-end-11g-deferred-retained`: the deferred counterpart of `case-11g`.
+  The deferred `execute` at 10:12 commits `R1`; a later `execute` at 10:40,
+  after the decision end, returns `R1` with `executions` 1.
+
+Expected: before the exclusive end, both paths execute once. At and after it,
+both paths return `decision_ended`, the hold stays `pending`, and `executions`
+is 0, whether the authority status was initially unavailable or `valid`.
+
+Before this change, the `present` path already applied the exclusive decision
+end, but the deferred `execute` path did not check `decision_end`, so the four
+rows at and after the end on the deferred path executed once. The deferred
+path now applies the same exclusive end to a first execution. A hold that has
+already executed still returns its committed result after the decision end
+(`case-11g` and `decision-end-11g-deferred-retained`), and an expired hold
+still ends as `hold_expired`. Recovering authority status resolves uncertainty
+about that authority; it does not renew an ended decision.
+
+The kit now has 72 rows: the 59 earlier rows, unchanged, plus these 13.
+
 ## Run
 
 ```bash
