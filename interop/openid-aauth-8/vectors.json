@@ -7510,6 +7510,134 @@
         "disposition": "fail",
         "finding": "approval_record_invalid"
       }
+    },
+    {
+      "id": "status-control-a-explicit-valid",
+      "inputs": {
+        "profile": "openid-aauth-8-fixtures",
+        "authority": [
+          "AUTH-BOB"
+        ],
+        "steps": [
+          {
+            "approve": {
+              "by": "bob",
+              "proposal": "P1",
+              "approval_time": "10:10"
+            },
+            "check": {
+              "time": "10:10",
+              "authority_status": {
+                "AUTH-BOB": "valid",
+                "issued_at": "10:10"
+              }
+            }
+          }
+        ],
+        "approval_receipts": [
+          "rcpt-89a4b71fdcb5"
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "evidence": {
+              "result": "accepted"
+            },
+            "call": {
+              "state": "executed"
+            }
+          }
+        ],
+        "native_verdict": "executed",
+        "disposition": "pass",
+        "finding": "executed"
+      }
+    },
+    {
+      "id": "status-control-b-missing-map",
+      "inputs": {
+        "profile": "openid-aauth-8-fixtures",
+        "authority": [
+          "AUTH-BOB"
+        ],
+        "steps": [
+          {
+            "approve": {
+              "by": "bob",
+              "proposal": "P1",
+              "approval_time": "10:10"
+            },
+            "check": {
+              "time": "10:10"
+            }
+          }
+        ],
+        "approval_receipts": [
+          "rcpt-89a4b71fdcb5"
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "evidence": {
+              "result": "rejected",
+              "reason": "authority_status_undated"
+            },
+            "call": {
+              "state": "pending",
+              "reason": "awaiting_authorised_approver"
+            }
+          }
+        ],
+        "native_verdict": "pending",
+        "disposition": "hold",
+        "finding": "authority_status_undated"
+      }
+    },
+    {
+      "id": "status-control-c-dated-map-omits-authority",
+      "inputs": {
+        "profile": "openid-aauth-8-fixtures",
+        "authority": [
+          "AUTH-BOB"
+        ],
+        "steps": [
+          {
+            "approve": {
+              "by": "bob",
+              "proposal": "P1",
+              "approval_time": "10:10"
+            },
+            "check": {
+              "time": "10:10",
+              "authority_status": {
+                "issued_at": "10:10"
+              }
+            }
+          }
+        ],
+        "approval_receipts": [
+          "rcpt-89a4b71fdcb5"
+        ]
+      },
+      "expected": {
+        "steps": [
+          {
+            "evidence": {
+              "result": "rejected",
+              "reason": "authority_status_missing_entry"
+            },
+            "call": {
+              "state": "pending",
+              "reason": "awaiting_authorised_approver"
+            }
+          }
+        ],
+        "native_verdict": "pending",
+        "disposition": "hold",
+        "finding": "authority_status_missing_entry"
+      }
     }
   ]
 }
