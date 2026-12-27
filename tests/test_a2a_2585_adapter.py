@@ -18,6 +18,10 @@ import a2a_2585_adapter as ad
 import botvow
 
 VECTORS_PATH = os.path.join(ROOT, "interop", "a2a-2585", "vectors.json")
+UNDONE_VECTORS_PATH = os.path.join(ROOT, "interop", "a2a-2585", "undone0603-conformance-fixture.json")
+RUNNER = os.path.join(ROOT, "scripts", "run_a2a_2585_vectors.py")
+UNDONE_SHA256 = "9554528db78ccf3ab32b1c085f5d6dd64874e393d4892ab53d8f3f083efd48d5"
+CANONICAL_SHA256 = "4de8d17f0b549cd9e27c5a957220118d53960310e9bce2585dd692fce50517a9"
 README_PATH = os.path.join(ROOT, "interop", "a2a-2585", "README.md")
 
 
@@ -239,6 +243,283 @@ class VectorFileTests(unittest.TestCase):
             got = ad.evaluate_row(row, self.bundle)
         self.assertEqual(got["finding"], "check_not_run")
         self.assertEqual(got["disposition"], "hold")
+
+
+class ForbiddenUndoneExpected(dict):
+    """Raises if the @undone0603 checker reads "expected" (or "expect")."""
+
+    def _guard(self, key):
+        if key in ("expected", "expect"):
+            raise AssertionError("checker read " + key)
+
+    def get(self, key, default=None):
+        self._guard(key)
+        return super().get(key, default)
+
+    def __getitem__(self, key):
+        self._guard(key)
+        return super().__getitem__(key)
+
+    def __contains__(self, key):
+        self._guard(key)
+        return super().__contains__(key)
+
+
+def load_undone():
+    with open(UNDONE_VECTORS_PATH, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def _b64u_encode(data):
+    import base64
+
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def _b64u_decode(text):
+    import base64
+
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+class Undone0603ConformanceFixtureTests(unittest.TestCase):
+    def setUp(self):
+        self.fixture = load_undone()
+        self.vectors = {v["id"]: v for v in self.fixture["vectors"]}
+        self.jwks = self.fixture["jwks"]
+
+    def grade(self, vector, jwks=None):
+        return ad.evaluate_undone_vector(vector, self.jwks if jwks is None else jwks)
+
+    def test_vendored_file_is_the_published_file(self):
+        import hashlib
+
+        with open(UNDONE_VECTORS_PATH, "rb") as fh:
+            self.assertEqual(hashlib.sha256(fh.read()).hexdigest(), UNDONE_SHA256)
+        self.assertEqual(
+            [v["id"] for v in self.fixture["vectors"]],
+            ["V1_valid_k1", "V1b_rotated_k2", "V2_tampered_artifact", "V3_unknown_kid", "V4_unavailable_evidence"],
+        )
+
+    def test_canonical_artifact_sha256(self):
+        import hashlib
+
+        canonical = self.fixture["detached_evidence_artifact_canonical"]
+        self.assertEqual(hashlib.sha256(canonical.encode("utf-8")).hexdigest(), CANONICAL_SHA256)
+        self.assertEqual(self.fixture["detached_evidence_sha256"], CANONICAL_SHA256)
+        self.assertEqual(ad.canonical_json_bytes(json.loads(canonical)).decode("utf-8"), canonical)
+        for vector_id in ("V1_valid_k1", "V1b_rotated_k2", "V3_unknown_kid"):
+            self.assertEqual(ad.canonical_json_bytes(self.vectors[vector_id]["artifact"]).decode("utf-8"), canonical)
+        self.assertNotEqual(
+            hashlib.sha256(ad.canonical_json_bytes(self.vectors["V2_tampered_artifact"]["artifact"])).hexdigest(),
+            CANONICAL_SHA256,
+        )
+
+    def test_jwks_holds_only_ephemeral_public_test_keys(self):
+        keys = self.jwks["keys"]
+        self.assertEqual([k["kid"] for k in keys], ["test-ed25519-2026-k1", "test-ed25519-2026-k2", "test-ed25519-2026-k3"])
+        for key in keys:
+            self.assertEqual((key["kty"], key["crv"]), ("OKP", "Ed25519"))
+            self.assertNotIn("d", key)
+            self.assertEqual(len(_b64u_decode(key["x"])), 32)
+        blob = json.dumps(self.fixture)
+        for marker in ("privkey", "pq_privkey", "PRIVATE KEY", "seed"):
+            self.assertNotIn(marker, blob)
+
+    def test_signed_payloads_are_blockchain_free(self):
+        for vector in self.fixture["vectors"]:
+            payload = json.loads(_b64u_decode(vector["jws"].split(".")[1]))
+            self.assertIsNone(payload["blockchain_anchor"], vector["id"])
+            self.assertIsNone(payload["rfc3161_tsr_optional"], vector["id"])
+            self.assertEqual(payload["evidence_sha256"], CANONICAL_SHA256, vector["id"])
+
+    def test_all_5_match_published_expected(self):
+        _b, results, failures = ad.run_undone_vectors()
+        self.assertEqual(len(results), 5)
+        self.assertEqual(failures, [])
+        got = {r["id"]: (r["native_verdict"], r["finding"]) for r in results}
+        self.assertEqual(
+            got,
+            {
+                "V1_valid_k1": ("preserved", "valid"),
+                "V1b_rotated_k2": ("preserved", "valid"),
+                "V2_tampered_artifact": ("violated", "detached_artifact_sha256_mismatch"),
+                "V3_unknown_kid": ("binding_invalid", "unknown_kid_not_in_jwks"),
+                "V4_unavailable_evidence": ("unresolved", "detached_evidence_bytes_unavailable_offline"),
+            },
+        )
+        for r in results:
+            self.assertFalse(r["execution_authorized"])
+
+    def test_signatures_verify_independently_with_cryptography(self):
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+        pubs = {k["kid"]: Ed25519PublicKey.from_public_bytes(_b64u_decode(k["x"])) for k in self.jwks["keys"]}
+        for vector in self.fixture["vectors"]:
+            protected, payload, signature = vector["jws"].split(".")
+            kid = json.loads(_b64u_decode(protected))["kid"]
+            message = (protected + "." + payload).encode("ascii")
+            if kid not in pubs:
+                self.assertEqual(vector["id"], "V3_unknown_kid")
+                for pub in pubs.values():
+                    with self.assertRaises(InvalidSignature):
+                        pub.verify(_b64u_decode(signature), message)
+                continue
+            pubs[kid].verify(_b64u_decode(signature), message)
+        # k1 signature does not verify under k2, and k2 signature does not verify under k1.
+        p1, y1, s1 = self.vectors["V1_valid_k1"]["jws"].split(".")
+        with self.assertRaises(InvalidSignature):
+            pubs["test-ed25519-2026-k2"].verify(_b64u_decode(s1), (p1 + "." + y1).encode("ascii"))
+        p2, y2, s2 = self.vectors["V1b_rotated_k2"]["jws"].split(".")
+        with self.assertRaises(InvalidSignature):
+            pubs["test-ed25519-2026-k1"].verify(_b64u_decode(s2), (p2 + "." + y2).encode("ascii"))
+
+    def test_checker_never_reads_expected(self):
+        for vector in self.fixture["vectors"]:
+            wrapped = ForbiddenUndoneExpected(copy.deepcopy(vector))
+            got = self.grade(wrapped)
+            self.assertEqual(got["id"], vector["id"])
+            self.assertEqual(got["native_verdict"], vector["expected"])
+
+    def test_changing_expected_does_not_change_the_result(self):
+        for vector in self.fixture["vectors"]:
+            changed = copy.deepcopy(vector)
+            before = self.grade(changed)
+            changed["expected"] = "something-else"
+            self.assertEqual(self.grade(changed), before)
+            del changed["expected"]
+            self.assertEqual(self.grade(changed), before)
+
+    def test_tampered_signature_is_binding_invalid(self):
+        vector = copy.deepcopy(self.vectors["V1_valid_k1"])
+        protected, payload, signature = vector["jws"].split(".")
+        raw = bytearray(_b64u_decode(signature))
+        raw[0] ^= 0x01
+        vector["jws"] = ".".join([protected, payload, _b64u_encode(bytes(raw))])
+        got = self.grade(vector)
+        self.assertEqual((got["native_verdict"], got["finding"]), ("binding_invalid", "signature_invalid"))
+
+    def test_tampered_signed_payload_is_binding_invalid(self):
+        vector = copy.deepcopy(self.vectors["V1_valid_k1"])
+        protected, payload, signature = vector["jws"].split(".")
+        body = json.loads(_b64u_decode(payload))
+        body["evidence_sha256"] = "0" * 64
+        vector["jws"] = ".".join([protected, _b64u_encode(json.dumps(body, separators=(",", ":")).encode()), signature])
+        got = self.grade(vector)
+        self.assertEqual((got["native_verdict"], got["finding"]), ("binding_invalid", "signature_invalid"))
+
+    def test_signature_under_wrong_rotated_key_is_binding_invalid(self):
+        # Claim k2 in the protected header of the k1 signature: the header is signed, so it fails.
+        vector = copy.deepcopy(self.vectors["V1_valid_k1"])
+        protected, payload, signature = vector["jws"].split(".")
+        header = json.loads(_b64u_decode(protected))
+        header["kid"] = "test-ed25519-2026-k2"
+        vector["jws"] = ".".join([_b64u_encode(json.dumps(header, separators=(",", ":")).encode()), payload, signature])
+        got = self.grade(vector)
+        self.assertEqual((got["native_verdict"], got["finding"]), ("binding_invalid", "signature_invalid"))
+
+    def test_unknown_kid_is_binding_invalid(self):
+        got = self.grade(self.vectors["V3_unknown_kid"])
+        self.assertEqual((got["native_verdict"], got["finding"]), ("binding_invalid", "unknown_kid_not_in_jwks"))
+        # Removing k1 from the JWKS makes the valid k1 vector unknown too.
+        jwks = {"keys": [k for k in self.jwks["keys"] if k["kid"] != "test-ed25519-2026-k1"]}
+        got = self.grade(self.vectors["V1_valid_k1"], jwks)
+        self.assertEqual((got["native_verdict"], got["finding"]), ("binding_invalid", "unknown_kid_not_in_jwks"))
+
+    def test_key_rotation_k1_to_k2(self):
+        v1 = self.grade(self.vectors["V1_valid_k1"])
+        v1b = self.grade(self.vectors["V1b_rotated_k2"])
+        self.assertEqual((v1["kid"], v1b["kid"]), ("test-ed25519-2026-k1", "test-ed25519-2026-k2"))
+        self.assertEqual(v1["native_verdict"], "preserved")
+        self.assertEqual(v1b["native_verdict"], "preserved")
+        self.assertEqual(v1["artifact_sha256"], v1b["artifact_sha256"])
+        self.assertEqual(v1b["artifact_sha256"], CANONICAL_SHA256)
+        # Rotation keeps the same digest binding: the tampered artifact stays violated under k2.
+        rotated_tampered = copy.deepcopy(self.vectors["V1b_rotated_k2"])
+        rotated_tampered["artifact"] = copy.deepcopy(self.vectors["V2_tampered_artifact"]["artifact"])
+        got = self.grade(rotated_tampered)
+        self.assertEqual((got["native_verdict"], got["finding"]), ("violated", "detached_artifact_sha256_mismatch"))
+
+    def test_tampered_artifact_is_violated(self):
+        got = self.grade(self.vectors["V2_tampered_artifact"])
+        self.assertEqual((got["native_verdict"], got["finding"]), ("violated", "detached_artifact_sha256_mismatch"))
+        # Any change to the artifact, including key order-independent content, is detected.
+        vector = copy.deepcopy(self.vectors["V1_valid_k1"])
+        vector["artifact"]["recorded_at"] = "2026-12-26T20:00:01Z"
+        self.assertEqual(self.grade(vector)["finding"], "detached_artifact_sha256_mismatch")
+        # Reordering keys does not change the canonical form.
+        reordered = copy.deepcopy(self.vectors["V1_valid_k1"])
+        reordered["artifact"] = dict(reversed(list(reordered["artifact"].items())))
+        self.assertEqual(self.grade(reordered)["native_verdict"], "preserved")
+
+    def test_unavailable_artifact_is_unresolved_without_network(self):
+        import socket
+        import urllib.request
+
+        def refuse(*_a, **_k):
+            raise AssertionError("network access attempted")
+
+        vector = self.vectors["V4_unavailable_evidence"]
+        self.assertNotIn("artifact", vector)
+        self.assertIn("artifact_url", vector)
+        with patch.object(socket, "socket", refuse), patch.object(socket, "create_connection", refuse), \
+                patch.object(socket, "getaddrinfo", refuse), patch.object(urllib.request, "urlopen", refuse):
+            got = self.grade(vector)
+            _b, results, failures = ad.run_undone_vectors()
+        self.assertEqual((got["native_verdict"], got["finding"]), ("unresolved", "detached_evidence_bytes_unavailable_offline"))
+        self.assertEqual(failures, [])
+        self.assertEqual(len(results), 5)
+        # A null artifact is also unavailable offline.
+        null_artifact = copy.deepcopy(vector)
+        null_artifact["artifact"] = None
+        self.assertEqual(self.grade(null_artifact)["native_verdict"], "unresolved")
+
+    def test_blockchain_anchor_is_never_accepted(self):
+        vector = copy.deepcopy(self.vectors["V1_valid_k1"])
+        protected, payload, signature = vector["jws"].split(".")
+        body = json.loads(_b64u_decode(payload))
+        body["blockchain_anchor"] = "example"
+        # Re-signing is impossible without the private key, so an altered anchor breaks the signature first.
+        vector["jws"] = ".".join([protected, _b64u_encode(json.dumps(body, separators=(",", ":")).encode()), signature])
+        self.assertEqual(self.grade(vector)["native_verdict"], "binding_invalid")
+
+    def test_fixture_rows_still_37(self):
+        bundle = load_bundle()
+        self.assertEqual(len(bundle["rows"]), 37)
+
+    def test_cli_reports_37_plus_5(self):
+        import subprocess
+
+        if not botvow.has_mldsa():
+            self.skipTest("ML-DSA-87 unavailable")
+        proc = subprocess.run([sys.executable, RUNNER, "--table"], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("# passed: 37/37", proc.stdout)
+        self.assertIn("# undone0603 passed: 5/5", proc.stdout)
+        self.assertIn("# total passed: 42/42", proc.stdout)
+        proc = subprocess.run([sys.executable, RUNNER, "--json"], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload["count"], 37)
+        self.assertEqual(payload["undone0603"]["count"], 5)
+        self.assertEqual(payload["total_passed"], 42)
+        proc = subprocess.run([sys.executable, RUNNER, "--undone-only", "--table"], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("# undone0603 passed: 5/5", proc.stdout)
+        self.assertNotIn("# passed: 37/37", proc.stdout)
+        proc = subprocess.run([sys.executable, RUNNER, "--no-undone", "--table"], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("# passed: 37/37", proc.stdout)
+        self.assertNotIn("undone0603", proc.stdout)
+
+    def test_readme_documents_undone_fixture(self):
+        with open(README_PATH, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("undone0603-conformance-fixture.json", text)
+        self.assertIn(UNDONE_SHA256, text)
+        self.assertIn(CANONICAL_SHA256, text)
+
 
 
 if __name__ == "__main__":

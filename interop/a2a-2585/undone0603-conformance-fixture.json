@@ -1,0 +1,45 @@
+{
+  "fixture": "a2aproject/A2A#2585 (BotVow offline harness)",
+  "disclaimer": "TEST-ONLY throwaway ephemeral Ed25519 keys. Private keys discarded immediately. Strictly blockchain-free (SHA-256 only; no OpenTimestamps or chain anchors).",
+  "jwks": {
+    "keys": [
+      {"kty":"OKP","crv":"Ed25519","x":"8vHfz1fzxRJlcXGwk1x78DparnGH1myrtemJYAF3VKU","kid":"test-ed25519-2026-k1","use":"sig","alg":"EdDSA","comment":"TEST-ONLY throwaway ephemeral key"},
+      {"kty":"OKP","crv":"Ed25519","x":"yQbYR0U4HLJAeJ1W_Z5jzvyWfKB8TXCAJOJb4DBhktY","kid":"test-ed25519-2026-k2","use":"sig","alg":"EdDSA","comment":"TEST-ONLY throwaway ephemeral key"},
+      {"kty":"OKP","crv":"Ed25519","x":"BXnZZVU1ePoS5PX0wYdyKqevRkbhGhUWppSivOoiuYc","kid":"test-ed25519-2026-k3","use":"sig","alg":"EdDSA","comment":"TEST-ONLY throwaway ephemeral key"}
+    ]
+  },
+  "detached_evidence_artifact_canonical": "{\"blockchain_free\":true,\"effect\":\"read_only_conformance_check\",\"fixture_version\":\"1.0\",\"note\":\"TEST-ONLY detached digest-bound evidence artifact for a2aproject/A2A#2585\",\"recorded_at\":\"2026-12-26T20:00:00Z\",\"task_id\":\"task-2585-test-001\"}",
+  "detached_evidence_sha256": "4de8d17f0b549cd9e27c5a957220118d53960310e9bce2585dd692fce50517a9",
+  "vectors": [
+    {
+      "id": "V1_valid_k1",
+      "expected": "preserved",
+      "jws": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QtZWQyNTUxOS0yMDI2LWsxIn0.eyJibG9ja2NoYWluX2FuY2hvciI6bnVsbCwiZXZpZGVuY2VfaGFzaF9hbGciOiJTSEEtMjU2IiwiZXZpZGVuY2Vfc2hhMjU2IjoiNGRlOGQxN2YwYjU0OWNkOWUyN2M1YTk1NzIyMDExOGQ1Mzk2MDMxMGU5YmNlMjU4NWRkNjkyZmNlNTA1MTdhOSIsImlzcyI6InVybjpleGFtcGxlOmF1dGhpY2hhaW4tdGVzdC1vbmx5IiwicmZjMzE2MV90c3Jfb3B0aW9uYWwiOm51bGwsInRhc2tfaWQiOiJ0YXNrLTI1ODUtdGVzdC0wMDEifQ.tyl590lDGtZa1P2DqJGbBkMq3stK2jd4l4QU8bC34dT24ry09dTgL9mt-tTjm-d_YasH-4dFr5hjtrCsJXpjCg",
+      "artifact": {"fixture_version":"1.0","blockchain_free":true,"note":"TEST-ONLY detached digest-bound evidence artifact for a2aproject/A2A#2585","task_id":"task-2585-test-001","effect":"read_only_conformance_check","recorded_at":"2026-12-26T20:00:00Z"}
+    },
+    {
+      "id": "V1b_rotated_k2",
+      "expected": "preserved",
+      "jws": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QtZWQyNTUxOS0yMDI2LWsyIn0.eyJibG9ja2NoYWluX2FuY2hvciI6bnVsbCwiZXZpZGVuY2VfaGFzaF9hbGciOiJTSEEtMjU2IiwiZXZpZGVuY2Vfc2hhMjU2IjoiNGRlOGQxN2YwYjU0OWNkOWUyN2M1YTk1NzIyMDExOGQ1Mzk2MDMxMGU5YmNlMjU4NWRkNjkyZmNlNTA1MTdhOSIsImlzcyI6InVybjpleGFtcGxlOmF1dGhpY2hhaW4tdGVzdC1vbmx5Iiwia2V5X3JvdGF0aW9uX25vdGUiOiJyb3RhdGVkIGZyb20gazEgdG8gazIiLCJyZmMzMTYxX3Rzcl9vcHRpb25hbCI6bnVsbCwidGFza19pZCI6InRhc2stMjU4NS10ZXN0LTAwMSJ9.oBWCIhYUW2nEV4fR2SX-_80P1ibURYrucZ4HMnkUyHO9SSh3jgR2nirRVwVXQFjvFqDQDavwsOwkX-RPWVicDQ",
+      "artifact": {"fixture_version":"1.0","blockchain_free":true,"note":"TEST-ONLY detached digest-bound evidence artifact for a2aproject/A2A#2585","task_id":"task-2585-test-001","effect":"read_only_conformance_check","recorded_at":"2026-12-26T20:00:00Z"}
+    },
+    {
+      "id": "V2_tampered_artifact",
+      "expected": "violated",
+      "jws": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QtZWQyNTUxOS0yMDI2LWsxIn0.eyJibG9ja2NoYWluX2FuY2hvciI6bnVsbCwiZXZpZGVuY2VfaGFzaF9hbGciOiJTSEEtMjU2IiwiZXZpZGVuY2Vfc2hhMjU2IjoiNGRlOGQxN2YwYjU0OWNkOWUyN2M1YTk1NzIyMDExOGQ1Mzk2MDMxMGU5YmNlMjU4NWRkNjkyZmNlNTA1MTdhOSIsImlzcyI6InVybjpleGFtcGxlOmF1dGhpY2hhaW4tdGVzdC1vbmx5IiwicmZjMzE2MV90c3Jfb3B0aW9uYWwiOm51bGwsInRhc2tfaWQiOiJ0YXNrLTI1ODUtdGVzdC0wMDEifQ.tyl590lDGtZa1P2DqJGbBkMq3stK2jd4l4QU8bC34dT24ry09dTgL9mt-tTjm-d_YasH-4dFr5hjtrCsJXpjCg",
+      "artifact": {"fixture_version":"1.0","blockchain_free":true,"note":"TEST-ONLY detached digest-bound evidence artifact for a2aproject/A2A#2585","task_id":"task-2585-test-001","effect":"TAMPERED_conformance_check","recorded_at":"2026-12-26T20:00:00Z"}
+    },
+    {
+      "id": "V3_unknown_kid",
+      "expected": "binding_invalid",
+      "jws": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QtZWQyNTUxOS1yb2d1ZS1ub3QtaW4tandrcyJ9.eyJibG9ja2NoYWluX2FuY2hvciI6bnVsbCwiZXZpZGVuY2VfaGFzaF9hbGciOiJTSEEtMjU2IiwiZXZpZGVuY2Vfc2hhMjU2IjoiNGRlOGQxN2YwYjU0OWNkOWUyN2M1YTk1NzIyMDExOGQ1Mzk2MDMxMGU5YmNlMjU4NWRkNjkyZmNlNTA1MTdhOSIsImlzcyI6InVybjpleGFtcGxlOmF1dGhpY2hhaW4tdGVzdC1vbmx5IiwicmZjMzE2MV90c3Jfb3B0aW9uYWwiOm51bGwsInRhc2tfaWQiOiJ0YXNrLTI1ODUtdGVzdC0wMDEifQ.Lc_dJ14TBEeAv0sCSJA4D4i8Nmk8pHxefa7ayc3neTPjZd9tafppHzvF2ct_WmfPWol9tw4qj4UBgIEDfdjCAA",
+      "artifact": {"fixture_version":"1.0","blockchain_free":true,"note":"TEST-ONLY detached digest-bound evidence artifact for a2aproject/A2A#2585","task_id":"task-2585-test-001","effect":"read_only_conformance_check","recorded_at":"2026-12-26T20:00:00Z"}
+    },
+    {
+      "id": "V4_unavailable_evidence",
+      "expected": "unresolved",
+      "jws": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QtZWQyNTUxOS0yMDI2LWsxIn0.eyJibG9ja2NoYWluX2FuY2hvciI6bnVsbCwiZXZpZGVuY2VfaGFzaF9hbGciOiJTSEEtMjU2IiwiZXZpZGVuY2Vfc2hhMjU2IjoiNGRlOGQxN2YwYjU0OWNkOWUyN2M1YTk1NzIyMDExOGQ1Mzk2MDMxMGU5YmNlMjU4NWRkNjkyZmNlNTA1MTdhOSIsImlzcyI6InVybjpleGFtcGxlOmF1dGhpY2hhaW4tdGVzdC1vbmx5IiwicmZjMzE2MV90c3Jfb3B0aW9uYWwiOm51bGwsInRhc2tfaWQiOiJ0YXNrLTI1ODUtdGVzdC0wMDEifQ.tyl590lDGtZa1P2DqJGbBkMq3stK2jd4l4QU8bC34dT24ry09dTgL9mt-tTjm-d_YasH-4dFr5hjtrCsJXpjCg",
+      "artifact_url": "https://example.invalid/missing-evidence.json"
+    }
+  ]
+}
