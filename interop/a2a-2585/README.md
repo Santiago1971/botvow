@@ -177,3 +177,67 @@ python3 scripts/run_a2a_2585_vectors.py --table
 python3 -m pytest tests/test_a2a_2585_adapter.py
 python3 -m unittest tests.test_a2a_2585_adapter
 ```
+
+## Conformance fixture published by @undone0603 (V1, V1b, V2, V3, V4)
+
+@undone0603 published a conformance fixture on
+[a2aproject/A2A#2585](https://github.com/a2aproject/A2A/issues/2585#issuecomment-8108021482).
+It is vendored byte for byte as
+[`undone0603-conformance-fixture.json`](undone0603-conformance-fixture.json).
+SHA-256:
+
+```
+9554528db78ccf3ab32b1c085f5d6dd64874e393d4892ab53d8f3f083efd48d5
+```
+
+These 5 vectors are **not** rows of `vectors.json`. That file keeps its 37
+fixture rows unchanged. The published vectors carry no BotVow receipt: each
+one is a compact JWS (`alg` `EdDSA`, Ed25519) whose signed payload names
+`evidence_sha256`, checked against a detached evidence artifact supplied
+offline. The JWKS holds three throwaway test keys, `test-ed25519-2026-k1`,
+`k2` and `k3`, as public keys only (`x`, no `d`).
+
+The detached artifact is canonicalised as
+`json.dumps(artifact, sort_keys=True, separators=(",", ":"), ensure_ascii=False)`
+in UTF-8, and its SHA-256 is compared with the signed `evidence_sha256`.
+`detached_evidence_artifact_canonical` has SHA-256:
+
+```
+4de8d17f0b549cd9e27c5a957220118d53960310e9bce2585dd692fce50517a9
+```
+
+The checker, in this order:
+
+1. Reads the `kid` from the protected header. A `kid` that is not in the
+   JWKS is `binding_invalid` (`unknown_kid_not_in_jwks`). A signature that
+   does not verify under that key is `binding_invalid` (`signature_invalid`).
+2. Requires `blockchain_anchor` to be `null` or absent. A payload that
+   carries an anchor is `violated` (`blockchain_anchor_present`).
+3. If the artifact bytes are not supplied offline (for example only
+   `artifact_url` is given), the result is `unresolved`
+   (`detached_evidence_bytes_unavailable_offline`). `artifact_url` is never
+   fetched.
+4. If the artifact is supplied, a matching SHA-256 is `preserved`; a
+   different one is `violated` (`detached_artifact_sha256_mismatch`).
+
+The checker reads `jws`, `artifact` and `artifact_url` only. It never reads
+`expected`, and it makes no network request.
+
+Replay result: 5/5 match the published `expected` values.
+
+| id | kid | result | finding |
+| --- | --- | --- | --- |
+| `V1_valid_k1` | `test-ed25519-2026-k1` | `preserved` | `valid` |
+| `V1b_rotated_k2` | `test-ed25519-2026-k2` | `preserved` | `valid` |
+| `V2_tampered_artifact` | `test-ed25519-2026-k1` | `violated` | `detached_artifact_sha256_mismatch` |
+| `V3_unknown_kid` | `test-ed25519-rogue-not-in-jwks` | `binding_invalid` | `unknown_kid_not_in_jwks` |
+| `V4_unavailable_evidence` | `test-ed25519-2026-k1` | `unresolved` | `detached_evidence_bytes_unavailable_offline` |
+
+`V1b_rotated_k2` shows that rotating the signing key from `k1` to `k2`
+keeps the same digest binding. This replay checks the supplied records
+offline. It is not a maintainer decision.
+
+```bash
+python3 scripts/run_a2a_2585_vectors.py --table          # 37 rows + 5 vectors
+python3 scripts/run_a2a_2585_vectors.py --undone-only --table
+```

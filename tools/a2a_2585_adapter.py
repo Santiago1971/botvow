@@ -491,12 +491,239 @@ def run_bundle(path=DEFAULT_VECTORS):
     return bundle, results, failures
 
 
+# ---------------------------------------------------------------------------
+# Conformance fixture published by @undone0603 on a2aproject/A2A#2585
+# https://github.com/a2aproject/A2A/issues/2585#issuecomment-8108021482
+#
+# Vendored byte for byte as interop/a2a-2585/undone0603-conformance-fixture.json.
+# Five vectors: a compact JWS (EdDSA / Ed25519) whose payload carries
+# evidence_sha256, checked against a detached evidence artifact supplied
+# offline. The JWKS holds three throwaway test public keys (k1, k2, k3).
+#
+#   binding_invalid  kid not in the JWKS, or the signature does not verify
+#   violated         blockchain_anchor is not null, or the canonical artifact
+#                    SHA-256 differs from the signed evidence_sha256
+#   unresolved       the detached artifact bytes are not supplied offline
+#                    (artifact_url is never fetched)
+#   preserved        signature valid and canonical artifact SHA-256 matches
+#
+# The checker reads jws, artifact and artifact_url only. It never reads
+# expected. No network.
+# ---------------------------------------------------------------------------
+
+UNDONE_FIXTURE = "@undone0603 conformance fixture (a2aproject/A2A#2585)"
+DEFAULT_UNDONE_VECTORS = os.path.join(ROOT, "interop", "a2a-2585", "undone0603-conformance-fixture.json")
+UNDONE_VECTORS_SHA256 = "9554528db78ccf3ab32b1c085f5d6dd64874e393d4892ab53d8f3f083efd48d5"
+UNDONE_CANONICAL_ARTIFACT_SHA256 = "4de8d17f0b549cd9e27c5a957220118d53960310e9bce2585dd692fce50517a9"
+
+
+def canonical_json_bytes(value):
+    """Deterministic JSON: sorted keys, no whitespace, UTF-8, non-ASCII kept."""
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+def _b64url_decode(text):
+    import base64
+
+    if not isinstance(text, str):
+        raise ValueError("not a string")
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def _undone_jwks_index(jwks):
+    keys = {}
+    jwks = jwks if isinstance(jwks, dict) else {}
+    for key in jwks.get("keys") or []:
+        if isinstance(key, dict) and isinstance(key.get("kid"), str):
+            keys.setdefault(key["kid"], key)
+    return keys
+
+
+def _undone_result(vector_id, verdict, finding, kid=None, artifact_sha256=None, evidence=""):
+    disposition = {"preserved": "pass", "violated": "fail", "binding_invalid": "fail", "unresolved": "hold"}[verdict]
+    return {
+        "id": vector_id,
+        "native_verdict": verdict,
+        "disposition": disposition,
+        "finding": finding,
+        "kid": kid,
+        "artifact_sha256": artifact_sha256,
+        "execution_authorized": False,
+        "evidence": evidence,
+    }
+
+
+def evaluate_undone_vector(vector, jwks):
+    """Grade one @undone0603 vector from jws, artifact and artifact_url only. Never reads expected. No network."""
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+    vector = vector if isinstance(vector, dict) else {}
+    vector_id = vector.get("id")
+    keys = _undone_jwks_index(jwks)
+
+    def invalid(finding, kid=None, evidence=""):
+        return _undone_result(vector_id, "binding_invalid", finding, kid, None, evidence)
+
+    # 1. Parse the compact JWS.
+    jws = vector.get("jws")
+    parts = jws.split(".") if isinstance(jws, str) else []
+    if len(parts) != 3:
+        return invalid("malformed_jws")
+    protected, payload_b64, signature_b64 = parts
+    try:
+        header = json.loads(_b64url_decode(protected))
+        payload = json.loads(_b64url_decode(payload_b64))
+        signature = _b64url_decode(signature_b64)
+    except (ValueError, TypeError):
+        return invalid("malformed_jws")
+    if not isinstance(header, dict) or not isinstance(payload, dict):
+        return invalid("malformed_jws")
+    if header.get("alg") != "EdDSA":
+        return invalid("unsupported_alg", header.get("kid"), "alg=" + str(header.get("alg")))
+
+    # 2. Resolve the kid in the supplied JWKS and verify the Ed25519 signature.
+    kid = header.get("kid")
+    if not isinstance(kid, str) or kid not in keys:
+        return invalid("unknown_kid_not_in_jwks", kid, "kid=" + str(kid) + " not in jwks")
+    key = keys[kid]
+    if key.get("kty") != "OKP" or key.get("crv") != "Ed25519":
+        return invalid("unsupported_key_type", kid)
+    try:
+        public_key = Ed25519PublicKey.from_public_bytes(_b64url_decode(key.get("x")))
+        public_key.verify(signature, (protected + "." + payload_b64).encode("ascii"))
+    except (InvalidSignature, ValueError, TypeError):
+        return invalid("signature_invalid", kid, "kid=" + kid + "; Ed25519 signature does not verify")
+
+    # 3. Zero blockchain: the signed payload must not carry an anchor.
+    if payload.get("blockchain_anchor") is not None:
+        return _undone_result(vector_id, "violated", "blockchain_anchor_present", kid, None, "blockchain_anchor is not null")
+    if payload.get("evidence_hash_alg") != "SHA-256":
+        return invalid("unsupported_evidence_hash_alg", kid)
+    signed_digest = payload.get("evidence_sha256")
+
+    # 4. Detached artifact bytes must be supplied offline. artifact_url is never fetched.
+    if "artifact" not in vector or vector.get("artifact") is None:
+        return _undone_result(
+            vector_id,
+            "unresolved",
+            "detached_evidence_bytes_unavailable_offline",
+            kid,
+            None,
+            "signature valid; detached artifact bytes not supplied offline; artifact_url not fetched",
+        )
+    artifact = vector.get("artifact")
+    data = artifact.encode("utf-8") if isinstance(artifact, str) else canonical_json_bytes(artifact)
+    computed = sha256_hex(data)
+    if computed != signed_digest:
+        return _undone_result(
+            vector_id,
+            "violated",
+            "detached_artifact_sha256_mismatch",
+            kid,
+            computed,
+            "artifact_sha256=" + computed + ";evidence_sha256=" + str(signed_digest),
+        )
+    return _undone_result(
+        vector_id,
+        "preserved",
+        "valid",
+        kid,
+        computed,
+        "kid=" + kid + "; signature valid; artifact_sha256=" + computed,
+    )
+
+
+def compare_undone_vector(got, expected):
+    if not isinstance(expected, str):
+        return ["expected missing"]
+    if got.get("native_verdict") != expected:
+        return ["native_verdict: got %r expected %r" % (got.get("native_verdict"), expected)]
+    return []
+
+
+def run_undone_vectors(path=DEFAULT_UNDONE_VECTORS):
+    bundle = load_json(path)
+    vectors = bundle.get("vectors") if isinstance(bundle.get("vectors"), list) else []
+    jwks = bundle.get("jwks")
+    results = [evaluate_undone_vector(v, jwks) for v in vectors]
+    expected_by_id = {v.get("id"): v.get("expected") for v in vectors if isinstance(v, dict)}
+    failures = []
+    for got in results:
+        mismatches = compare_undone_vector(got, expected_by_id.get(got.get("id")))
+        if mismatches:
+            failures.append((got.get("id"), mismatches, got))
+    return bundle, results, failures
+
+
+def format_undone_table(results, failures):
+    failed_ids = {f[0] for f in failures}
+    lines = [
+        "# fixture: " + UNDONE_FIXTURE,
+        "\t".join(["id", "native_verdict", "disposition", "finding", "kid", "match"]),
+    ]
+    for got in results:
+        lines.append(
+            "\t".join(
+                [
+                    str(got.get("id")),
+                    got["native_verdict"],
+                    got["disposition"],
+                    str(got.get("finding")),
+                    str(got.get("kid")),
+                    "FAIL" if got.get("id") in failed_ids else "ok",
+                ]
+            )
+        )
+    return "\n".join(lines)
+
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Evaluate a2a-2585/0.1 offline delegated-authority evidence vectors")
     parser.add_argument("--vectors", default=DEFAULT_VECTORS)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--table", action="store_true")
+    parser.add_argument("--undone-vectors", default=DEFAULT_UNDONE_VECTORS)
+    parser.add_argument(
+        "--undone-only",
+        action="store_true",
+        help="evaluate only the 5 @undone0603 conformance vectors",
+    )
+    parser.add_argument(
+        "--no-undone",
+        action="store_true",
+        help="evaluate only the a2a-2585/0.1 fixture rows",
+    )
     args = parser.parse_args(argv)
+    as_json = args.json or not args.table
+
+    undone_results, undone_failures = [], []
+    run_undone = not args.no_undone and (
+        args.undone_only
+        or os.path.abspath(args.vectors) == os.path.abspath(DEFAULT_VECTORS)
+        or args.undone_vectors != DEFAULT_UNDONE_VECTORS
+    )
+    if run_undone:
+        _ub, undone_results, undone_failures = run_undone_vectors(args.undone_vectors)
+    undone_passed = len(undone_results) - len(undone_failures)
+
+    if args.undone_only:
+        if as_json:
+            print(json.dumps({
+                "fixture": UNDONE_FIXTURE,
+                "vectors": undone_results,
+                "passed": undone_passed,
+                "failed": len(undone_failures),
+                "count": len(undone_results),
+            }, indent=2))
+        if args.table:
+            print(format_undone_table(undone_results, undone_failures))
+            print("# undone0603 passed: %d/%d" % (undone_passed, len(undone_results)))
+        for row_id, mismatches, _got in undone_failures:
+            print("FAIL " + str(row_id) + ": " + "; ".join(mismatches), file=sys.stderr)
+        return 1 if undone_failures else 0
+
     bundle, results, failures = run_bundle(args.vectors)
     payload = {
         "schema": SCHEMA,
@@ -508,13 +735,30 @@ def main(argv=None):
         "failed": len(failures),
         "count": len(results),
     }
-    if args.json or not args.table:
+    if run_undone:
+        payload["undone0603"] = {
+            "fixture": UNDONE_FIXTURE,
+            "vectors": undone_results,
+            "passed": undone_passed,
+            "failed": len(undone_failures),
+            "count": len(undone_results),
+        }
+        payload["total_passed"] = payload["passed"] + undone_passed
+        payload["total_count"] = payload["count"] + len(undone_results)
+    if as_json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     if args.table:
         print(format_table(results))
         print("# passed: %d/%d" % (payload["passed"], payload["count"]))
-    if failures:
+        if run_undone:
+            print()
+            print(format_undone_table(undone_results, undone_failures))
+            print("# undone0603 passed: %d/%d" % (undone_passed, len(undone_results)))
+            print("# total passed: %d/%d" % (payload["total_passed"], payload["total_count"]))
+    if failures or undone_failures:
         for row_id, mismatches, _got in failures:
+            print("FAIL " + str(row_id) + ": " + "; ".join(mismatches), file=sys.stderr)
+        for row_id, mismatches, _got in undone_failures:
             print("FAIL " + str(row_id) + ": " + "; ".join(mismatches), file=sys.stderr)
         return 1
     return 0
