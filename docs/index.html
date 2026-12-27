@@ -190,8 +190,8 @@
         </tr>
         <tr>
           <th scope="row" data-i18n="gov.r2.need">Autorização e um registo do que foi feito</th>
-          <td data-i18n="gov.r2.today">Os agentes comprador e vendedor coassinam um único recibo, encadeado por hashes, do que foi autorizado e do que foi entregue; qualquer pessoa pode verificá-lo offline só com as chaves públicas.</td>
-          <td data-i18n-html="gov.r2.todo"><code>ts</code> continua a ser a afirmação do autor (sem carimbos temporais de confiança).</td>
+          <td data-i18n="gov.r2.today">Os agentes comprador e vendedor coassinam um único recibo, encadeado por hashes, do que foi autorizado e do que foi entregue; qualquer pessoa pode verificá-lo offline só com as chaves públicas. Um carimbo RFC 3161 opcional, em ficheiro à parte, pode datar o SHA-256 do recibo ou do hash final; só esse digest sai da máquina.</td>
+          <td data-i18n-html="gov.r2.todo"><code>ts</code> no recibo continua a ser a afirmação do autor. Um carimbo temporal RFC 3161 opcional, em ficheiro à parte, prova offline que esse SHA-256 existia antes da hora da autoridade (<a href="https://github.com/Santiago1971/botvow/blob/main/SPEC.md#13-optional-rfc-3161-trusted-timestamps-detached-sidecar">SPEC.md, secção 13</a>).</td>
         </tr>
         <tr>
           <th scope="row" data-i18n="gov.r3.need">Revogação como interruptor de desligar</th>
@@ -218,6 +218,6 @@
   <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="/assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
   </footer>
 </div>
-<script type="module" src="/js/site.js?v=20261227b"></script>
+<script type="module" src="/js/site.js?v=20261227c"></script>
 </body>
 </html>

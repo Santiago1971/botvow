@@ -15,6 +15,8 @@ Usage:
   python3 tools/botvow.py sign --key FILE.key.json --in receipt.json --out receipt.json
   python3 tools/botvow.py verify FILE [--head HEX]  # exit 0 = VERIFY OK, exit 1 = REJECTED
   python3 tools/botvow.py check-mandate RECEIPT [RESULT ...]  # read-only purchase-mandate check
+  python3 tools/botvow.py timestamp RECEIPT --out FILE.tsr --tsa-url URL   # optional RFC 3161 sidecar
+  python3 tools/botvow.py verify-timestamp RECEIPT --tsr FILE.tsr --ca-file CA.pem
   python3 tools/botvow.py demo                     # write examples/*.json and run all tests
 
 Private keys stay in the local key file. They are never written into a receipt.
@@ -23,7 +25,8 @@ Copyright (c) 2026 Helder Manuel Viana and BotVow contributors.
 Licence: Apache License 2.0 (see LICENSE).
 SPDX-License-Identifier: Apache-2.0
 """
-import argparse, base64, copy, hashlib, json, os, re, sys
+import argparse, base64, copy, hashlib, json, os, re, shutil, subprocess, sys
+import urllib.error, urllib.request
 from datetime import datetime, timezone
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from cryptography.hazmat.primitives import serialization
@@ -1698,6 +1701,292 @@ def cmd_check_ref(args):
         print(f"match entry {m['seq']} type {m['type']}{extra}")
     return 0
 
+# --- optional RFC 3161 detached timestamps (SPEC.md section 13) ---
+
+TIMESTAMP_SCHEMA = "botvow-rfc3161/0.1"
+TIMESTAMP_TARGETS = ("receipt", "log-head")
+OPENSSL_MISSING = ("RFC 3161 timestamps need the openssl command on PATH. "
+                   "Install OpenSSL and retry. Receipt create, sign and verify do not need it.")
+_OPENSSL_TIME = re.compile(
+    r"Time stamp:\s+([A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\d{4}\s+GMT)"
+)
+_OPENSSL_STATUS = re.compile(r"Status:\s+(.+)")
+
+def openssl_bin():
+    path = shutil.which("openssl")
+    if not path:
+        raise RuntimeError(OPENSSL_MISSING)
+    return path
+
+def run_openssl(args, input_bytes=None):
+    env = os.environ.copy()
+    env["LC_ALL"] = "C"
+    env["LANG"] = "C"
+    proc = subprocess.run(
+        [openssl_bin(), *args],
+        input=input_bytes,
+        capture_output=True,
+        env=env,
+    )
+    return proc.returncode, proc.stdout, proc.stderr
+
+def default_timestamp_target(obj):
+    if (isinstance(obj, list) and obj and isinstance(obj[-1], dict)
+            and isinstance(obj[-1].get("entry_hash"), str)
+            and _HEX64.fullmatch(obj[-1]["entry_hash"])):
+        return "log-head"
+    return "receipt"
+
+def timestamp_digest_hex(obj, target):
+    """SHA-256 hex of the RFC 3161 target. SPEC.md section 13.1."""
+    if target not in TIMESTAMP_TARGETS:
+        raise ValueError(f"timestamp target must be receipt or log-head, not {target!r}")
+    if has_float(obj):
+        raise ValueError("timestamp target JSON must not contain floating-point numbers")
+    if target == "receipt":
+        return sha256_hex(canon(obj))
+    if not isinstance(obj, list) or not obj or not isinstance(obj[-1], dict):
+        raise ValueError("log-head target needs a non-empty JSON array of entries")
+    last = obj[-1]
+    head = last.get("entry_hash")
+    if not isinstance(head, str) or not _HEX64.fullmatch(head):
+        raise ValueError("log-head target needs last entry_hash as 64 lowercase hex characters")
+    if entry_hash(last) != head:
+        raise ValueError("last entry_hash does not match the canonical entry")
+    return head
+
+def resolve_timestamp_target(obj, requested):
+    return requested if requested else default_timestamp_target(obj)
+
+def openssl_query_digest(tsq_path):
+    rc, out, err = run_openssl(["ts", "-query", "-in", tsq_path, "-text"])
+    text = (out or b"").decode("utf-8", "replace")
+    if rc != 0:
+        detail = ((err or b"") + (out or b"")).decode("utf-8", "replace").strip()
+        raise RuntimeError("openssl could not read the timestamp query" + (": " + detail if detail else ""))
+    if "Hash Algorithm: sha256" not in text:
+        raise RuntimeError("timestamp query is not SHA-256")
+    raw = []
+    collecting = False
+    for line in text.splitlines():
+        if line.startswith("Message data:"):
+            collecting = True
+            continue
+        if not collecting:
+            continue
+        if not line.startswith("    "):
+            break
+        hexpart = line.split("-", 1)[-1]
+        hexpart = re.split(r"\s{2,}", hexpart.strip(), maxsplit=1)[0].replace("-", " ")
+        raw.extend(re.findall(r"[0-9a-fA-F]{2}", hexpart))
+    digest = "".join(raw).lower()
+    if len(digest) != 64:
+        raise RuntimeError("timestamp query does not contain a 32-byte SHA-256 digest")
+    return digest
+
+def parse_timestamp_reply(tsr_path):
+    rc, out, err = run_openssl(["ts", "-reply", "-in", tsr_path, "-text"])
+    text = (out or b"").decode("utf-8", "replace")
+    err_text = (err or b"").decode("utf-8", "replace")
+    info = {"ok": rc == 0, "status": None, "gen_time": None, "text": text, "error": err_text.strip()}
+    if rc != 0:
+        return info
+    m = _OPENSSL_STATUS.search(text)
+    if m:
+        info["status"] = m.group(1).strip().rstrip(".")
+    tm = _OPENSSL_TIME.search(text)
+    if tm:
+        parsed = datetime.strptime(tm.group(1), "%b %d %H:%M:%S %Y GMT").replace(tzinfo=timezone.utc)
+        info["gen_time"] = parsed.strftime("%Y-%m-%dT%H:%M:%SZ")
+    return info
+
+def write_timestamp_query(digest_hex, tsq_path):
+    if not _HEX64.fullmatch(digest_hex):
+        raise ValueError("timestamp digest must be 64 lowercase hex characters")
+    rc, out, err = run_openssl([
+        "ts", "-query", "-digest", digest_hex, "-sha256", "-cert", "-out", tsq_path,
+    ])
+    if rc != 0 or not os.path.isfile(tsq_path):
+        detail = ((err or b"") + (out or b"")).decode("utf-8", "replace").strip()
+        raise RuntimeError("openssl ts -query failed" + (": " + detail if detail else ""))
+    got = openssl_query_digest(tsq_path)
+    if got != digest_hex:
+        raise RuntimeError("timestamp query digest does not match the computed SHA-256")
+
+def post_timestamp_query(tsa_url, tsq_bytes):
+    if not tsa_url or not isinstance(tsa_url, str):
+        raise ValueError("timestamp needs --tsa-url (no TSA is built in)")
+    req = urllib.request.Request(
+        tsa_url,
+        data=tsq_bytes,
+        method="POST",
+        headers={
+            "Content-Type": "application/timestamp-query",
+            "Accept": "application/timestamp-reply",
+            "User-Agent": "botvow-rfc3161",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            body = resp.read()
+            status = getattr(resp, "status", 200)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"TSA HTTP {e.code}") from None
+    except urllib.error.URLError as e:
+        raise RuntimeError(f"TSA request failed: {e.reason}") from None
+    if status != 200:
+        raise RuntimeError(f"TSA HTTP {status}")
+    if not body:
+        raise RuntimeError("TSA returned an empty reply")
+    return body
+
+def timestamp_meta(target, digest_hex, tsr_file, tsq_file=None, tsa_url=None, gen_time=None):
+    meta = {
+        "schema": TIMESTAMP_SCHEMA,
+        "target": target,
+        "sha256": digest_hex,
+        "hash_alg": "sha256",
+        "tsr_file": os.path.basename(tsr_file) if tsr_file else None,
+    }
+    if tsq_file:
+        meta["tsq_file"] = os.path.basename(tsq_file)
+    if tsa_url:
+        meta["tsa_url"] = tsa_url
+    if gen_time:
+        meta["gen_time"] = gen_time
+    return meta
+
+def print_timestamp_result(payload, as_json):
+    if as_json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return
+    if payload.get("ok"):
+        print("TIMESTAMP OK" if payload.get("tsr") else "QUERY OK")
+    else:
+        print("REJECTED")
+        for err in payload.get("errors") or []:
+            print(" - " + err)
+        return
+    print(f"sha256 {payload['sha256']}")
+    print(f"target {payload['target']}")
+    if payload.get("tsq"):
+        print(f"tsq {payload['tsq']}")
+    if payload.get("tsr"):
+        print(f"tsr {payload['tsr']}")
+    if payload.get("gen_time"):
+        print(f"genTime {payload['gen_time']}")
+    if payload.get("status"):
+        print(f"status {payload['status']}")
+
+def cmd_timestamp(args):
+    obj = load_json(args.file)
+    target = resolve_timestamp_target(obj, args.target)
+    digest = timestamp_digest_hex(obj, target)
+    query_only = bool(args.query_only)
+    out = args.out
+    if not out:
+        out = args.file + (".tsq" if query_only else ".tsr")
+    if query_only:
+        tsq_path = args.tsq_out or out
+        write_timestamp_query(digest, tsq_path)
+        payload = {
+            "ok": True, "query_only": True, "target": target, "sha256": digest,
+            "tsq": tsq_path, "tsr": None, "gen_time": None, "status": None, "errors": [],
+        }
+        if args.meta_out:
+            meta = timestamp_meta(target, digest, None, tsq_file=tsq_path)
+            meta["tsr_file"] = None
+            with open(args.meta_out, "w", encoding="utf-8") as fh:
+                json.dump(meta, fh, ensure_ascii=False, indent=2)
+                fh.write("\n")
+        print_timestamp_result(payload, args.json)
+        return 0
+    if not args.tsa_url:
+        raise ValueError("timestamp needs --tsa-url unless --query-only is set")
+    tsq_path = args.tsq_out or (out + ".tsq")
+    write_timestamp_query(digest, tsq_path)
+    with open(tsq_path, "rb") as fh:
+        tsq_bytes = fh.read()
+    reply = post_timestamp_query(args.tsa_url, tsq_bytes)
+    with open(out, "wb") as fh:
+        fh.write(reply)
+    parsed = parse_timestamp_reply(out)
+    errors = []
+    if not parsed["ok"]:
+        errors.append("TSA reply is not a readable RFC 3161 TimeStampResp")
+        if parsed.get("error"):
+            errors.append(parsed["error"])
+    elif parsed.get("status") and parsed["status"].lower() not in ("granted", "grantedwithmods"):
+        errors.append(f"TSA status {parsed['status']}")
+    if errors:
+        payload = {
+            "ok": False, "query_only": False, "target": target, "sha256": digest,
+            "tsq": tsq_path, "tsr": out, "gen_time": parsed.get("gen_time"),
+            "status": parsed.get("status"), "errors": errors,
+        }
+        print_timestamp_result(payload, args.json)
+        return 1
+    if args.meta_out:
+        meta = timestamp_meta(target, digest, out, tsq_file=tsq_path, tsa_url=args.tsa_url, gen_time=parsed.get("gen_time"))
+        with open(args.meta_out, "w", encoding="utf-8") as fh:
+            json.dump(meta, fh, ensure_ascii=False, indent=2)
+            fh.write("\n")
+    payload = {
+        "ok": True, "query_only": False, "target": target, "sha256": digest,
+        "tsq": tsq_path, "tsr": out, "gen_time": parsed.get("gen_time"),
+        "status": parsed.get("status"), "errors": [],
+    }
+    print_timestamp_result(payload, args.json)
+    return 0
+
+def cmd_verify_timestamp(args):
+    obj = load_json(args.file)
+    target = resolve_timestamp_target(obj, args.target)
+    errors = []
+    digest = None
+    try:
+        digest = timestamp_digest_hex(obj, target)
+    except ValueError as e:
+        errors.append(str(e))
+    if not os.path.isfile(args.tsr):
+        errors.append(f"timestamp reply not found: {args.tsr}")
+    if not os.path.isfile(args.ca_file):
+        errors.append(f"CA certificate not found: {args.ca_file}")
+    if args.untrusted and not os.path.isfile(args.untrusted):
+        errors.append(f"untrusted chain not found: {args.untrusted}")
+    parsed = {"ok": False, "status": None, "gen_time": None, "error": ""}
+    if not errors:
+        parsed = parse_timestamp_reply(args.tsr)
+        if not parsed["ok"]:
+            errors.append("timestamp reply is corrupted or not RFC 3161 DER")
+            if parsed.get("error"):
+                errors.append(parsed["error"].splitlines()[-1])
+        verify_args = ["ts", "-verify", "-digest", digest, "-in", args.tsr, "-CAfile", args.ca_file]
+        if args.untrusted:
+            verify_args.extend(["-untrusted", args.untrusted])
+        rc, out, err = run_openssl(verify_args)
+        text = ((out or b"") + b"\n" + (err or b"")).decode("utf-8", "replace")
+        if rc != 0 or "Verification: OK" not in text:
+            errors.append("RFC 3161 verification failed")
+            for line in text.splitlines():
+                line = line.strip()
+                if not line or line.startswith("Using configuration"):
+                    continue
+                if line.startswith("Verification:"):
+                    continue
+                errors.append(line)
+    payload = {
+        "ok": not errors,
+        "target": target,
+        "sha256": digest,
+        "tsr": args.tsr,
+        "gen_time": parsed.get("gen_time"),
+        "status": parsed.get("status"),
+        "errors": errors,
+    }
+    print_timestamp_result(payload, args.json)
+    return 0 if not errors else 1
+
 def cmd_verify(args):
     log = load_json(args.file)
     # A receipt must never carry a private key.
@@ -1814,6 +2103,29 @@ def build_parser():
     v.add_argument("--head", default=None)
     v.add_argument("--json", action="store_true", help="print the structured verify result, including the coverage bound")
     v.set_defaults(func=cmd_verify)
+
+    ts = sub.add_parser("timestamp", help="optional RFC 3161 sidecar: hash locally, send only the SHA-256 digest")
+    ts.add_argument("file", help="receipt or log JSON")
+    ts.add_argument("--target", choices=list(TIMESTAMP_TARGETS), default=None,
+                    help="receipt = SHA-256 of canonical JSON; log-head = last entry_hash. Default: log-head for a BotVow log, otherwise receipt")
+    ts.add_argument("--out", default=None, help="write the .tsr reply, or the .tsq when --query-only")
+    ts.add_argument("--tsq-out", dest="tsq_out", default=None, help="where to write the DER TimeStampReq")
+    ts.add_argument("--meta-out", dest="meta_out", default=None, help="optional JSON metadata sidecar")
+    ts.add_argument("--tsa-url", dest="tsa_url", default=None, help="TSA URL chosen by the user; none is built in")
+    ts.add_argument("--query-only", dest="query_only", action="store_true",
+                    help="write the .tsq and stop; no network")
+    ts.add_argument("--json", action="store_true", help="print a JSON summary")
+    ts.set_defaults(func=cmd_timestamp)
+
+    vt = sub.add_parser("verify-timestamp", help="offline RFC 3161 check of a detached .tsr against a receipt or log")
+    vt.add_argument("file", help="receipt or log JSON")
+    vt.add_argument("--tsr", required=True, help="DER RFC 3161 TimeStampResp")
+    vt.add_argument("--ca-file", dest="ca_file", required=True, help="TSA CA certificate PEM")
+    vt.add_argument("--untrusted", default=None, help="optional untrusted certificate chain PEM")
+    vt.add_argument("--target", choices=list(TIMESTAMP_TARGETS), default=None,
+                    help="same target kinds as timestamp; default matches timestamp")
+    vt.add_argument("--json", action="store_true", help="print a JSON summary")
+    vt.set_defaults(func=cmd_verify_timestamp)
 
     d = sub.add_parser("demo", help="rebuild the sample logs and run the built-in checks")
     d.set_defaults(func=lambda args: 0 if demo() else 1)
