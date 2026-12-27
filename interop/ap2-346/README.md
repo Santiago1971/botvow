@@ -63,10 +63,40 @@ next, not what the caller already verified. A lookup for the same occurrence
 with a different payload is a replay (`replay_refused`) and its refusal is
 recorded.
 
+## Open-ended mandates with variable amounts
+
+Follow-up by `@taheri-h`: for an open mandate the verifier also keeps a running
+total checked against the signed cumulative cap, reserved atomically with the
+occurrence. A redeem whose signed mandate carries an open mandate (fixture
+field `open_mandate`: `id`, `cumulative_cap_minor`, `currency`) is checked
+against the committed total of that open mandate. The open mandate is scoped to
+the authenticated merchant account, `M = (merchant_account, open_mandate_id)`.
+The committed total is the sum of the amounts of the occurrences reserved under
+`M`. Each charge is still its own occurrence `K`.
+
+- The cap check and the reservation of `K` are one atomic commit. The amount is
+  added to the committed total only when `K` is reserved and the receipt is
+  created. A charge that brings the total exactly to the cap is accepted.
+- Two charges on distinct occurrences that each fit the remaining cap, but
+  together exceed it, cannot both commit: one is accepted, the other is
+  `cap_exceeded` (`cumulative_cap_exceeded`), with a signed refusal record.
+- A charge that is refused (earlier check, `mandate_already_used`,
+  `occurrence_terms_conflict`, `cap_exceeded`, or a currency different from the
+  signed cap currency, `open_mandate_currency_mismatch`) or that fails before
+  commit (`failed_before_commit`) adds nothing to the committed total and does
+  not reserve `K`.
+- The committed total is derived from the occurrence ledger, so it survives a
+  restart with it. When the history is unreadable the committed total is
+  unknown, not zero: the redeem is held (`occurrence_history_unreadable`).
+
+Each open-mandate step reports `committed_total_minor` and
+`remaining_cap_minor` after that step (`null` when the history is unreadable).
+
 ## Rows
 
-28 rows: 5 positive, 7 replay, 3 terms conflicts, 3 identity boundary,
-2 earlier refusals, 6 lookups, 2 binding failures.
+39 rows: 5 positive, 7 replay, 3 terms conflicts, 3 identity boundary,
+2 earlier refusals, 6 lookups, 2 binding failures, 11 open-mandate
+cumulative cap.
 
 - Positive: `first-presentation-accepted`, `new-checkout-succeeds`,
   `next-installment-same-amount-accepted`,
@@ -94,8 +124,22 @@ recorded.
   `lookup-unavailable-after-verified-consumption-only`.
 - Binding: `tampered-ledger-binding`, `missing-binding`.
 
-The race row serializes the two presentations in the order listed; the
-atomic reservation lets one win. It does not run concurrent processes.
+- Cumulative cap: `open-mandate-concurrent-cap-race`,
+  `open-mandate-refused-before-boundary-does-not-consume-cap`,
+  `open-mandate-failed-before-commit-does-not-consume-cap`,
+  `open-mandate-oversized-refusal-does-not-consume-cap`,
+  `open-mandate-terms-conflict-does-not-consume-cap`,
+  `open-mandate-replay-does-not-count-twice`,
+  `open-mandate-cumulative-progression-exact-cap`,
+  `open-mandate-charge-over-remaining-cap-refused`,
+  `open-mandate-restart-retains-cumulative-total`,
+  `open-mandate-unreadable-history-holds-cumulative-total`,
+  `open-mandate-currency-mismatch-does-not-consume-cap`.
+
+The race rows (`race-two-signed-checkouts-one-occurrence` and
+`open-mandate-concurrent-cap-race`) serialize the two presentations in the
+order listed; the atomic reservation lets one win. They do not run concurrent
+processes.
 
 ## Signed binding
 
@@ -112,12 +156,15 @@ returns `check_not_run` / `hold`. It does not treat a hybrid receipt as invalid.
 ## What offline replay proves, and what it does not
 
 Offline replay proves that the supplied scenario is the one bound by the
-receipt, and that the consume-once, conflict, identity and lookup rules above
-grade the supplied steps as the thread describes.
+receipt, and that the consume-once, conflict, identity, lookup and cumulative cap
+rules above grade the supplied steps as the thread describes.
 
 It does **not** prove settlement, that a payment was made, that a real AP2
 verifier keeps such a ledger, or that the fixture signatures correspond to
-real parties. The checkout and mandate signature flags are fixture inputs.
+real parties. The checkout and mandate signature flags, the signed cap and the
+`commit: "failed"` marker are fixture inputs. The cap rows model the committed
+total as the sum of reserved occurrences; they do not model a separate
+release step after a later settlement failure.
 A created receipt is not settlement evidence. An offline receipt does not
 replace the verifier-side consumption record.
 
@@ -131,5 +178,5 @@ python3 scripts/run_ap2_346_vectors.py --json
 python3 -m unittest tests.test_ap2_346_adapter
 ```
 
-The runner exits 0 when all 28 rows match their frozen expectations, and 1
+The runner exits 0 when all 39 rows match their frozen expectations, and 1
 otherwise. The adapter never reads `expected`.
