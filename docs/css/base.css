@@ -99,7 +99,11 @@ footer.site{border-top:1px solid var(--line);padding:1.6rem 0 2.2rem;margin-top:
   nav.site,nav.top{padding:.85rem 0}
 }
 
-#governance p,#matrix p{max-width:46rem}
+#governance p,#matrix p,#interop > p{max-width:46rem}
+.interop-grid{margin:1.2rem 0 0}
+.interop-grid .card h3{margin:.35rem 0 .2rem;font-size:1.05rem}
+.interop-grid .card .small{margin:.7rem 0 0}
+.interop-note{margin:1rem 0 0}
 table.compare.matrix{min-width:0}
 table.compare.matrix th:last-child,table.compare.matrix td:last-child{white-space:nowrap}
 .matrix-links{margin:1rem 0 0}
