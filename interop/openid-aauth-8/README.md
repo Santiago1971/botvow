@@ -167,6 +167,76 @@ about that authority; it does not renew an ended decision.
 
 The kit now has 72 rows: the 59 earlier rows, unchanged, plus these 13.
 
+## Decision end: rule 8 invariant and token replacement
+
+Following the proposal on
+[openid/aauth#8](https://github.com/openid/aauth/issues/8#issuecomment-8106781902),
+the kit states the rule 8 invariant explicitly:
+
+1. Every execution path enforces the original human decision lifetime before
+   creating its first committed effect.
+2. Recovery of authority status does not extend or renew the human decision.
+3. Retrieving an already committed result remains distinct from authorizing a
+   new effect.
+
+The invariant applies consistently to immediate execution, deferred execution
+and token replacement. In these rows a token replacement is a `present` step
+that carries a new token (`T3`, `token_exp` `11:30`, after `decision_end`)
+and names the same decision (`D1`), as in cases 11b, 11d, 11e and 11h.
+
+The kit adds 17 controls on the `case-11g` approval record (Bob, token `T1`,
+decision `D1`, `decision_end` `10:15`, receipt `rcpt-6e84724d844e`). The
+replacement token `T3` is presented, or presented and then executed, at 10:14
+(immediately before the exclusive end), 10:15 (exactly at it) or 10:16
+(immediately after it).
+
+- `decision-end-replacement-unavailable-present-{before,at-end,after}`: no
+  status response at approval (`authority_status_unavailable`); the
+  replacement `T3` is presented with a dated `valid` status at the boundary
+  time.
+- `decision-end-replacement-valid-present-{before,at-end,after}`: status
+  `valid` at approval; a deferred `execute` at 10:12 with a stale status
+  (`authority_status_stale`, `max_status_age_minutes` 15) keeps the hold
+  pending; the replacement `T3` is presented at the boundary time.
+- `decision-end-replacement-unavailable-deferred-{before,at-end,after}`: no
+  status response at approval; the replacement `T3` is presented at 10:12
+  with no status response, so the hold stays pending; a deferred `execute`
+  with a dated `valid` status runs at the boundary time.
+- `decision-end-replacement-later-end-present-{before,at-end,after}`: as the
+  unavailable presentation rows, but the replacement also states
+  `decision_end` `11:00`, later than the original `10:15`.
+- `decision-end-replacement-later-end-deferred-{before,at-end,after}`: as the
+  unavailable deferred rows, but the replacement presented at 10:12 also
+  states `decision_end` `11:00`.
+- `decision-end-replacement-committed-retained`: immediate execution commits
+  `R1` at 10:10; the replacement `T3` presented at 10:40, after the decision
+  end, leaves the hold `executed` with `R1` and `executions` 1.
+- `decision-end-replacement-deferred-committed-retained`: deferred execution
+  commits `R1` at 10:12; the replacement `T3` presented at 10:40 leaves the
+  hold `executed` with `R1` and `executions` 1.
+
+Expected: before the exclusive end, a first execution through a replacement
+token executes once. At and after it, the replacement is rejected with
+`decision_ended`, the hold stays `pending`, and `executions` is 0, whether
+the authority status was recovered later, the replacement token is still
+within its own `token_exp`, or the replacement states a later `decision_end`.
+When the effect was already committed before the end, presenting the
+replacement after the end creates no new effect (`executions` 1, result
+`R1`). Unlike `case-11g`, where the token that paid is presented again, the
+replacement token is not the token that paid, so that presentation is itself
+recorded as `decision_ended`; the committed result is unchanged.
+
+Before this change, replacement tokens that did not restate `decision_end`,
+or restated the original one, already met the original exclusive end on both
+the presentation and the deferred path. A presentation that stated a later
+`decision_end` replaced the original end, so the four `later-end` rows at and
+after the end executed once. A presented `decision_end` later than the
+original end of the decision it names is now ignored, and the original end
+applies. A presented `decision_end` of `none` is still `decision_end_missing`
+(case 11f), and an earlier presented end is kept.
+
+The kit now has 89 rows: the 72 earlier rows, unchanged, plus these 17.
+
 ## Run
 
 ```bash

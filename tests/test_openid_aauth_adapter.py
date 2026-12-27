@@ -280,7 +280,7 @@ class AuthorityStatusReasonSplitTests(unittest.TestCase):
             self.assert_hold(got, reason, row_id)
             exp = self.rows[row_id]["expected"]
             self.assertEqual((exp["disposition"], exp["finding"]), ("hold", reason), row_id)
-        self.assertEqual(len(self.bundle["rows"]), 72)
+        self.assertEqual(len(self.bundle["rows"]), 89)
 
     def test_no_status_response_is_unavailable(self):
         self.need_mldsa()
@@ -377,8 +377,8 @@ class DecisionEndBoundaryTests(unittest.TestCase):
 
     def test_control_rows_are_present(self):
         ids = [row["id"] for row in self.bundle["rows"]]
-        self.assertEqual(len(ids), 72)
-        self.assertEqual(len(set(ids)), 72)
+        self.assertEqual(len(ids), 89)
+        self.assertEqual(len(set(ids)), 89)
         for init in ("unavailable", "valid"):
             for path in ("deferred", "present"):
                 for label, _t in self.BOUNDARY:
@@ -463,6 +463,162 @@ class DecisionEndBoundaryTests(unittest.TestCase):
         self.assertEqual(got["steps"][-1]["call"], {"hold": "H1", "state": "ended", "reason": "hold_expired"})
         self.assertIsNone(got["steps"][-1]["evidence"])
         self.assertEqual(got["steps"][-1]["executions"], 0)
+
+
+
+class TokenReplacementBoundaryTests(unittest.TestCase):
+    """openid/aauth#8 rule 8: a replacement token for the same decision must
+    not create a first committed effect at or after the original exclusive
+    decision end, on presentation or on deferred execution, even when it
+    states a later decision end. An already committed result stays retrievable
+    with no new effect."""
+
+    BOUNDARY = (("before", "10:14"), ("at-end", "10:15"), ("after", "10:16"))
+    FAMILIES = (
+        "decision-end-replacement-unavailable-present",
+        "decision-end-replacement-valid-present",
+        "decision-end-replacement-unavailable-deferred",
+        "decision-end-replacement-later-end-present",
+        "decision-end-replacement-later-end-deferred",
+    )
+    RETAINED = (
+        "decision-end-replacement-committed-retained",
+        "decision-end-replacement-deferred-committed-retained",
+    )
+
+    def setUp(self):
+        self.bundle = load_bundle()
+        self.rows = {row["id"]: row for row in self.bundle["rows"]}
+
+    def need_mldsa(self):
+        if not botvow.has_mldsa():
+            self.skipTest("ML-DSA-87 unavailable")
+
+    def assert_first_execution(self, got, label):
+        last = got["steps"][-1]
+        if label == "before":
+            self.assertEqual((got["native_verdict"], got["disposition"]), ("executed", "pass"))
+            self.assertEqual((last["executions"], last["result"]), (1, "R1"))
+        else:
+            self.assertEqual((got["native_verdict"], got["disposition"], got["finding"]), ("pending", "hold", "decision_ended"))
+            self.assertEqual(last["evidence"], {"result": "rejected", "reason": "decision_ended"})
+            self.assertEqual(last["call"]["state"], "pending")
+            self.assertEqual(last["executions"], 0)
+
+    def test_replacement_rows_are_present(self):
+        ids = [row["id"] for row in self.bundle["rows"]]
+        self.assertEqual(len(ids), 89)
+        self.assertEqual(len(set(ids)), 89)
+        replacement = [i for i in ids if i.startswith("decision-end-replacement-")]
+        self.assertEqual(len(replacement), 17)
+        for family in self.FAMILIES:
+            for label, _t in self.BOUNDARY:
+                self.assertIn("%s-%s" % (family, label), self.rows)
+        for row_id in self.RETAINED:
+            self.assertIn(row_id, self.rows)
+        for row_id in replacement:
+            row = self.rows[row_id]
+            self.assertEqual(row["inputs"]["approval_receipts"], ["rcpt-6e84724d844e"], row_id)
+            approve = row["inputs"]["steps"][0]["approve"]
+            self.assertEqual((approve["token"], approve["decision"], approve["decision_end"]), ("T1", "D1", "10:15"), row_id)
+            presents = [s["present"] for s in row["inputs"]["steps"] if "present" in s]
+            self.assertEqual(len(presents), 1, row_id)
+            self.assertEqual((presents[0]["token"], presents[0]["decision"]), ("T3", "D1"), row_id)
+            self.assertGreater(presents[0]["token_exp"], approve["decision_end"], row_id)
+            if "later-end" in row_id:
+                self.assertGreater(presents[0]["decision_end"], approve["decision_end"], row_id)
+
+    def test_replacement_controls_match(self):
+        self.need_mldsa()
+        for family in self.FAMILIES:
+            for label, _t in self.BOUNDARY:
+                row_id = "%s-%s" % (family, label)
+                with self.subTest(row=row_id):
+                    row = self.rows[row_id]
+                    got = aa.evaluate_row(row, self.bundle)
+                    self.assertEqual(aa.compare_row(got, row["expected"]), [])
+                    self.assert_first_execution(got, label)
+
+    def runtime_row(self, family, t, later_end=None):
+        label = {"10:14": "before", "10:15": "at-end", "10:16": "after"}.get(t, "before")
+        row = copy.deepcopy(self.rows["%s-%s" % (family, label)])
+        steps = row["inputs"]["steps"]
+        if family.endswith("deferred"):
+            steps[-1]["execute"]["time"] = t
+        else:
+            steps[-1]["present"]["time"] = t
+        steps[-1]["check"] = {"time": t, "authority_status": {"AUTH-BOB": "valid", "issued_at": t}}
+        if later_end is not None:
+            for step in steps:
+                if "present" in step:
+                    step["present"]["decision_end"] = later_end
+        return row
+
+    def test_replacement_boundaries_at_runtime(self):
+        self.need_mldsa()
+        for family in self.FAMILIES:
+            for label, t in self.BOUNDARY + (("later", "10:40"),):
+                with self.subTest(family=family, time=t):
+                    got = aa.evaluate_row(self.runtime_row(family, t), self.bundle)
+                    self.assert_first_execution(got, "before" if label == "before" else "after")
+
+    def test_later_presented_end_does_not_extend_the_original_decision(self):
+        self.need_mldsa()
+        for family in self.FAMILIES:
+            for t in ("10:15", "10:16", "10:40"):
+                with self.subTest(family=family, time=t):
+                    got = aa.evaluate_row(self.runtime_row(family, t, later_end="11:00"), self.bundle)
+                    self.assert_first_execution(got, "after")
+        # The same token, presented again with a later end, is held to the original end too.
+        row = self.runtime_row("decision-end-replacement-unavailable-present", "10:16", later_end="11:00")
+        row["inputs"]["steps"][-1]["present"]["token"] = "T1"
+        del row["inputs"]["steps"][-1]["present"]["decision"]
+        got = aa.evaluate_row(row, self.bundle)
+        self.assert_first_execution(got, "after")
+
+    def test_later_presented_end_is_not_kept_for_a_later_presentation(self):
+        self.need_mldsa()
+        row = copy.deepcopy(self.rows["decision-end-replacement-later-end-deferred-before"])
+        row["inputs"]["steps"][-1] = {
+            "present": {"token": "T3", "time": "10:20"},
+            "check": {"time": "10:20", "authority_status": {"AUTH-BOB": "valid", "issued_at": "10:20"}},
+        }
+        got = aa.evaluate_row(row, self.bundle)
+        self.assert_first_execution(got, "after")
+
+    def test_earlier_presented_end_and_missing_end_are_kept(self):
+        self.need_mldsa()
+        row = self.runtime_row("decision-end-replacement-unavailable-present", "10:14", later_end="10:13")
+        got = aa.evaluate_row(row, self.bundle)
+        self.assertEqual(got["steps"][-1]["evidence"], {"result": "rejected", "reason": "decision_ended"})
+        self.assertEqual(got["steps"][-1]["executions"], 0)
+        for row_id, reason in (("case-11f", "decision_end_missing"), ("case-11e", "decision_ended")):
+            got = aa.evaluate_row(self.rows[row_id], self.bundle)
+            self.assertEqual(got["steps"][-1]["evidence"]["reason"], reason, row_id)
+
+    def test_committed_result_is_kept_when_replacement_is_presented_after_the_end(self):
+        self.need_mldsa()
+        for row_id in self.RETAINED:
+            row = self.rows[row_id]
+            got = aa.evaluate_row(row, self.bundle)
+            self.assertEqual(aa.compare_row(got, row["expected"]), [], row_id)
+            self.assertEqual((got["native_verdict"], got["disposition"]), ("executed", "pass"), row_id)
+            last = got["steps"][-1]
+            self.assertEqual(last["call"]["state"], "executed", row_id)
+            self.assertEqual((last["executions"], last["result"]), (1, "R1"), row_id)
+            self.assertEqual(max(s["executions"] for s in got["steps"]), 1, row_id)
+
+    def test_readme_states_rule_8_invariant(self):
+        with open(README_PATH, encoding="utf-8") as fh:
+            text = fh.read()
+        for phrase in (
+            "Every execution path enforces the original human decision lifetime",
+            "Recovery of authority status does not extend or renew the human decision.",
+            "Retrieving an already committed result remains distinct from authorizing a",
+            "immediate execution, deferred execution\nand token replacement",
+            "The kit now has 89 rows",
+        ):
+            self.assertIn(phrase, text)
 
 
 if __name__ == "__main__":

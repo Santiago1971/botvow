@@ -732,7 +732,20 @@ def evaluate_sequence(bundle, inputs):
             if "decision" in p:
                 ap.decision = p.get("decision")
             if "decision_end" in p:
-                ap.decision_end = p.get("decision_end")
+                presented_end = p.get("decision_end")
+                original_end = base.decision_end
+                # A presented token, including a replacement token for the same
+                # decision, cannot extend the original human decision end. A
+                # missing presented end stays decision_end_missing (case 11f),
+                # and an earlier presented end is kept.
+                if (
+                    presented_end not in (None, "none")
+                    and original_end not in (None, "none")
+                    and minutes(presented_end) > minutes(original_end)
+                ):
+                    ap.decision_end = original_end
+                else:
+                    ap.decision_end = presented_end
             tokens.setdefault(ap.token, ap)
 
             if hold.state == "executed" and hold.executed_by == ap.token:
