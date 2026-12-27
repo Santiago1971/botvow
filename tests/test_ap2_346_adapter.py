@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -21,7 +22,7 @@ import botvow
 VECTORS_PATH = os.path.join(ROOT, "interop", "ap2-346", "vectors.json")
 README_PATH = os.path.join(ROOT, "interop", "ap2-346", "README.md")
 RUNNER = os.path.join(ROOT, "scripts", "run_ap2_346_vectors.py")
-ROW_COUNT = 39
+ROW_COUNT = 45
 
 
 def load_bundle():
@@ -82,8 +83,10 @@ class Ap2VectorFileTests(unittest.TestCase):
             cats[row["category"]] = cats.get(row["category"], 0) + 1
         self.assertEqual(sum(cats.values()), ROW_COUNT)
         self.assertEqual(set(cats), {"positive", "replay", "conflict", "identity", "verification", "lookup", "binding",
-                             "cumulative_cap"})
+                             "cumulative_cap", "release", "expiry"})
         self.assertEqual(cats["cumulative_cap"], 11)
+        self.assertEqual(cats["release"], 4)
+        self.assertEqual(cats["expiry"], 2)
 
     def test_byte_identical_replay_is_refused_with_one_receipt(self):
         got = self.result("byte-identical-replay-refused")
@@ -225,7 +228,7 @@ class Ap2VectorFileTests(unittest.TestCase):
         table = subprocess.run([sys.executable, RUNNER, "--table"], capture_output=True, text=True, cwd=ROOT)
         self.assertEqual(table.returncode, 0, table.stderr)
         self.assertIn("# schema: ap2-346/0.1", table.stdout)
-        self.assertIn("# passed: 39/39", table.stdout)
+        self.assertIn("# passed: 45/45", table.stdout)
         js = subprocess.run([sys.executable, RUNNER, "--json"], capture_output=True, text=True, cwd=ROOT)
         self.assertEqual(js.returncode, 0, js.stderr)
         payload = json.loads(js.stdout)
@@ -353,6 +356,198 @@ class OpenMandateCumulativeCapTests(unittest.TestCase):
             text = fh.read()
         self.assertIn("open-mandate-concurrent-cap-race", text)
         self.assertIn("cumulative cap", text)
+
+
+def _open_redeem_step(cart, amount, jwt_suffix="sig-a"):
+    jwt = "checkout-jwt-%s-%s" % (cart, jwt_suffix)
+    digest = ap.sha256_hex(jwt)
+    terms = {"amount_minor": amount, "currency": "EUR", "payee": "merchant-a"}
+    return {
+        "op": "redeem",
+        "checkout": {
+            "kind": "single",
+            "merchant_account": "merchant-a",
+            "signature_valid": True,
+            "checkout_jwt": jwt,
+            "checkout_id": cart,
+            "terms": terms,
+        },
+        "mandate": {
+            "mandate_hash": "mandate-%s" % cart,
+            "transaction_id": digest,
+            "signature_valid": True,
+            "aud_matches": True,
+            "nonce_matches": True,
+            "terms": dict(terms),
+            "open_mandate": {
+                "id": "open-mandate-7",
+                "cumulative_cap_minor": 10000,
+                "currency": "EUR",
+            },
+        },
+        "receipt_delivery": "delivered",
+    }
+
+
+class OpenMandateReleaseAndExpiryTests(unittest.TestCase):
+    """Signed cap release, timeout without release, and mandate expiry."""
+
+    def setUp(self):
+        self.bundle = load_bundle()
+        self.rows = {row["id"]: row for row in self.bundle["rows"]}
+
+    def result(self, row_id):
+        return ap.evaluate_row(self.rows[row_id], self.bundle)
+
+    def test_signed_release_restores_remaining_cap(self):
+        got = self.result("open-mandate-signed-release-restores-remaining-cap")
+        self.assertEqual([s["result"] for s in got["step_results"]], ["accepted", "released", "accepted"])
+        self.assertEqual([s["committed_total_minor"] for s in got["step_results"]], [6000, 0, 6000])
+        self.assertEqual(got["receipts_created"], 2)
+        self.assertEqual(got["remaining_cap_minor"], 4000)
+        release = self.rows["open-mandate-signed-release-restores-remaining-cap"]["inputs"]["steps"][1]["release"]
+        self.assertTrue(release["signed"])
+        self.assertEqual(release["scope"], ["merchant-a", "open-mandate-7"])
+        self.assertEqual(release["occurrence"], ["merchant-a", "open-cart-21", "payment"])
+
+    def test_replay_after_release_still_consumed(self):
+        got = self.result("open-mandate-replay-after-release-still-consumed")
+        self.assertEqual([s["result"] for s in got["step_results"]],
+                         ["accepted", "released", "mandate_already_used"])
+        self.assertEqual(got["receipts_created"], 1)
+        self.assertTrue(got["refusal_recorded"])
+        self.assertEqual(got["committed_total_minor"], 0)
+
+    def test_second_release_does_not_inflate_remaining_cap(self):
+        got = self.result("open-mandate-second-release-does-not-inflate-cap")
+        self.assertEqual([s["result"] for s in got["step_results"]],
+                         ["accepted", "released", "release_already_recorded"])
+        self.assertEqual(got["committed_total_minor"], 0)
+        self.assertEqual(got["remaining_cap_minor"], 10000)
+        self.assertTrue(got["refusal_recorded"])
+
+    def test_timeout_without_release_keeps_amount_committed(self):
+        got = self.result("open-mandate-timeout-without-release-keeps-committed")
+        self.assertEqual([s["result"] for s in got["step_results"]],
+                         ["accepted", "timeout_no_release", "cap_exceeded"])
+        self.assertEqual([s["committed_total_minor"] for s in got["step_results"]], [6000, 6000, 6000])
+        self.assertEqual(got["receipts_created"], 1)
+        self.assertEqual(got["remaining_cap_minor"], 4000)
+
+    def test_unsigned_release_does_not_restore_cap(self):
+        ledger = {}
+        counters = {"receipts": 0, "refusals": 0}
+        first = _open_redeem_step("open-cart-21", 6000)
+        ap._redeem(first, ledger, True, counters)
+        release = copy.deepcopy(first)
+        release["op"] = "release"
+        release["release"] = {
+            "signed": False,
+            "scope": ["merchant-a", "open-mandate-7"],
+            "occurrence": ["merchant-a", "open-cart-21", "payment"],
+            "amount_minor": 6000,
+        }
+        out = ap._release(release, ledger, True, counters)
+        self.assertEqual(out["result"], "release_refused")
+        self.assertEqual(out["finding"], "release_record_not_signed")
+        self.assertEqual(out["committed_total_minor"], 6000)
+        later = ap._redeem(_open_redeem_step("open-cart-22", 6000), ledger, True, counters)
+        self.assertEqual(later["result"], "cap_exceeded")
+        self.assertEqual(later["committed_total_minor"], 6000)
+
+    def test_expired_charge_is_refused_without_changing_committed_total(self):
+        got = self.result("open-mandate-expired-charge-refused")
+        step = got["step_results"][0]
+        self.assertEqual(step["result"], "open_mandate_expired")
+        self.assertEqual(step["finding"], "open_mandate_expired")
+        self.assertTrue(step["refusal_recorded"])
+        self.assertEqual(got["receipts_created"], 0)
+        self.assertEqual(got["committed_total_minor"], 0)
+        self.assertEqual(got["remaining_cap_minor"], 10000)
+        row = self.rows["open-mandate-expired-charge-refused"]
+        presented = row["inputs"]["steps"][0]
+        self.assertGreater(presented["presented_at"], presented["mandate"]["open_mandate"]["expires_at"])
+
+    def test_charge_at_expiry_instant_is_accepted(self):
+        got = self.result("open-mandate-charge-before-expiry-accepted")
+        self.assertEqual(got["native_verdict"], "accepted")
+        self.assertEqual(got["receipts_created"], 1)
+        self.assertEqual(got["committed_total_minor"], 6000)
+
+    def test_readme_states_release_expiry_and_race_limits(self):
+        with open(README_PATH, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("sum(committed) - sum(released)", text)
+        self.assertIn("open_mandate_expired", text)
+        self.assertIn("presented_at", text)
+        self.assertIn("timeout_no_release", text)
+        self.assertIn("two Python", text)
+        self.assertIn("SQLite", text)
+        self.assertNotIn("\u2014", text)
+
+
+WORKER = r"""
+import json, os, sys, time
+sys.path.insert(0, sys.argv[1])
+import ap2_346_adapter as ap
+ledger, step_path, start_path, out_path = sys.argv[2:6]
+deadline = time.time() + 10
+while not os.path.exists(start_path):
+    if time.time() > deadline:
+        raise SystemExit("start barrier timed out")
+    time.sleep(0.001)
+with open(step_path, encoding="utf-8") as fh:
+    step = json.load(fh)
+out = ap.redeem_shared(ledger, step)
+with open(out_path, "w", encoding="utf-8") as fh:
+    json.dump(out, fh)
+"""
+
+
+class SharedLedgerRaceTests(unittest.TestCase):
+    """Two processes share one SQLite ledger and race two 6000 charges against cap 10000."""
+
+    def test_two_processes_one_receipt_one_cap_exceeded(self):
+        tools = os.path.join(ROOT, "tools")
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = os.path.join(tmp, "ledger.sqlite")
+            start = os.path.join(tmp, "start")
+            ap.init_shared_ledger(ledger)
+            procs = []
+            outputs = []
+            for i, cart in enumerate(("open-cart-race-a", "open-cart-race-b")):
+                step_path = os.path.join(tmp, "step-%d.json" % i)
+                out_path = os.path.join(tmp, "out-%d.json" % i)
+                with open(step_path, "w", encoding="utf-8") as fh:
+                    json.dump(_open_redeem_step(cart, 6000), fh)
+                proc = subprocess.Popen(
+                    [sys.executable, "-c", WORKER, tools, ledger, step_path, start, out_path],
+                    cwd=ROOT,
+                )
+                procs.append(proc)
+                outputs.append(out_path)
+            with open(start, "w", encoding="utf-8") as fh:
+                fh.write("go")
+            results = []
+            for proc, out_path in zip(procs, outputs):
+                self.assertEqual(proc.wait(timeout=20), 0)
+                with open(out_path, encoding="utf-8") as fh:
+                    results.append(json.load(fh))
+            verdicts = sorted(item["result"] for item in results)
+            self.assertEqual(verdicts, ["accepted", "cap_exceeded"])
+            snap = ap.shared_ledger_snapshot(ledger)
+            self.assertEqual(snap["receipts"], 1)
+            self.assertEqual(snap["refusals"], 1)
+            scope = ap._scope_text("merchant-a", "open-mandate-7")
+            self.assertEqual(ap.committed_total(snap["ledger"], scope), 6000)
+            accepted = [item for item in results if item["result"] == "accepted"]
+            refused = [item for item in results if item["result"] == "cap_exceeded"]
+            self.assertEqual(len(accepted), 1)
+            self.assertEqual(len(refused), 1)
+            self.assertEqual(refused[0]["finding"], "cumulative_cap_exceeded")
+            self.assertTrue(refused[0]["refusal_recorded"])
+            self.assertEqual(accepted[0]["committed_total_minor"], 6000)
+            self.assertEqual(refused[0]["committed_total_minor"], 6000)
 
 
 if __name__ == "__main__":

@@ -16,7 +16,8 @@ grading follows the issue discussion. It is not a maintainer decision and it is
 not an AP2 conformance result.
 
 Each row is a scenario: a verifier-side occurrence ledger as it stood before
-the row, and an ordered list of steps (redeem, lookup, restart). The ledger is
+the row, and an ordered list of steps (redeem, lookup, restart, release,
+timeout). The ledger is
 keyed on the durable, merchant-scoped occurrence K, not on the checkout JWT
 hash (AP2 transaction_id), which changes when the same checkout is re-signed.
 
@@ -37,8 +38,21 @@ exceeded, currency mismatch) or a charge that fails before commit adds nothing.
 The committed total is derived from the occurrence ledger entries, so it
 survives a restart with them, and unreadable history holds.
 
+Follow-up agreed with @Santiago1971 on #346: a previously committed amount is
+released back to the remaining cap only by an explicit signed release record
+tied to M = (merchant_account, open_mandate_id) and the original occurrence K.
+The running total is then sum(committed) - sum(released). K stays permanently
+consumed after a release. A second release for the same K is refused. An
+ambiguous settlement timeout without a signed release record keeps the amount
+committed. Mandate expiry compares mandate.open_mandate.expires_at (RFC 3339
+UTC) against the step timestamp presented_at. A charge after expires_at is
+refused as open_mandate_expired, with a signed refusal record, no receipt, and
+the committed total unchanged.
+
 The adapter grades supplied records offline. A receipt or a lookup result here
 is not settlement evidence. The adapter never reads expected. No network.
+A shared SQLite ledger with BEGIN IMMEDIATE is available for the two-process
+race test. Fixture rows stay in memory and stay deterministic.
 """
 from __future__ import annotations
 
@@ -47,7 +61,9 @@ import copy
 import hashlib
 import json
 import os
+import sqlite3
 import sys
+from datetime import datetime, timezone
 
 SCHEMA = "ap2-346/0.1"
 PROFILE = "ap2-346-fixtures"
@@ -68,7 +84,7 @@ from jcs import jcs_bytes  # noqa: E402
 import botvow  # noqa: E402
 
 EVIDENCE_KEYS = ("ledger_readable", "ledger", "steps")
-KNOWN_OPS = {"redeem", "lookup", "restart"}
+KNOWN_OPS = {"redeem", "lookup", "restart", "release", "timeout"}
 KNOWN_KINDS = {"single", "recurring"}
 OUTCOMES = {"unknown", "debit_recorded", "receipt_created"}
 
@@ -252,6 +268,13 @@ def _load_ledger(inputs):
         if entry.get("open_mandate") is not None:
             ledger[key_text(entry["occurrence"])]["open_mandate"] = _scope_text(
                 entry["occurrence"][0], entry.get("open_mandate"))
+        if entry.get("released") is True:
+            released_amount = entry.get("released_amount_minor", entry.get("terms", {}).get("amount_minor"))
+            if not _is_minor(released_amount):
+                raise Malformed("released amount malformed")
+            ledger[key_text(entry["occurrence"])]["released"] = True
+            ledger[key_text(entry["occurrence"])]["released_amount_minor"] = released_amount
+            ledger[key_text(entry["occurrence"])]["release_record"] = entry.get("release_record")
     return ledger
 
 
@@ -276,12 +299,29 @@ def _open_mandate(step):
         raise Malformed("open_mandate cumulative_cap_minor malformed")
     if not isinstance(om.get("currency"), str) or not om.get("currency"):
         raise Malformed("open_mandate currency missing")
-    return {"id": om["id"], "cumulative_cap_minor": om["cumulative_cap_minor"],
+    out = {"id": om["id"], "cumulative_cap_minor": om["cumulative_cap_minor"],
             "currency": om["currency"].upper()}
+    if om.get("expires_at") is not None:
+        out["expires_at"] = _require_rfc3339_utc(om.get("expires_at"), "open_mandate expires_at")
+    return out
+
+
+def _require_rfc3339_utc(value, label):
+    """Parse an RFC 3339 UTC timestamp. Offline replay uses the supplied value, not wall clock."""
+    if not isinstance(value, str) or not value:
+        raise Malformed(label + " missing")
+    text = value[:-1] + "+00:00" if value.endswith("Z") else value
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        raise Malformed(label + " malformed")
+    if parsed.tzinfo is None:
+        raise Malformed(label + " missing timezone")
+    return parsed.astimezone(timezone.utc)
 
 
 def committed_total(ledger, scope):
-    """Running total committed against one open mandate, from the reserved occurrences."""
+    """Running total against one open mandate: sum(committed) - sum(released)."""
     total = 0
     for slot in ledger.values():
         if slot.get("open_mandate") == scope:
@@ -289,6 +329,11 @@ def committed_total(ledger, scope):
             if not _is_minor(amount):
                 raise Malformed("committed amount malformed")
             total += amount
+            if slot.get("released") is True:
+                released = slot.get("released_amount_minor", amount)
+                if not _is_minor(released):
+                    raise Malformed("released amount malformed")
+                total -= released
     return total
 
 
@@ -298,22 +343,27 @@ def _refuse(base, counters, result, finding):
     return base
 
 
+def _attach_open_totals(out, step, ledger, readable):
+    om = _open_mandate(step) if isinstance(step.get("mandate"), dict) else None
+    if om is None:
+        return out
+    scope = _scope_text(_d(step.get("checkout")).get("merchant_account"), om["id"])
+    out["open_mandate"] = om["id"]
+    out["cumulative_cap_minor"] = om["cumulative_cap_minor"]
+    if readable:
+        total = committed_total(ledger, scope)
+        out["committed_total_minor"] = total
+        out["remaining_cap_minor"] = om["cumulative_cap_minor"] - total
+    else:
+        # Unreadable history: the committed total is unknown, not zero.
+        out["committed_total_minor"] = None
+        out["remaining_cap_minor"] = None
+    return out
+
+
 def _redeem(step, ledger, readable, counters):
     out = _redeem_occurrence(step, ledger, readable, counters)
-    om = _open_mandate(step) if isinstance(step.get("mandate"), dict) else None
-    if om is not None:
-        scope = _scope_text(_d(step.get("checkout")).get("merchant_account"), om["id"])
-        out["open_mandate"] = om["id"]
-        out["cumulative_cap_minor"] = om["cumulative_cap_minor"]
-        if readable:
-            total = committed_total(ledger, scope)
-            out["committed_total_minor"] = total
-            out["remaining_cap_minor"] = om["cumulative_cap_minor"] - total
-        else:
-            # Unreadable history: the committed total is unknown, not zero.
-            out["committed_total_minor"] = None
-            out["remaining_cap_minor"] = None
-    return out
+    return _attach_open_totals(out, step, ledger, readable)
 
 
 def _redeem_occurrence(step, ledger, readable, counters):
@@ -342,6 +392,10 @@ def _redeem_occurrence(step, ledger, readable, counters):
         # Cap check and occurrence reservation are one atomic commit.
         if not _is_minor(terms.get("amount_minor")):
             raise Malformed("amount_minor malformed")
+        if om.get("expires_at") is not None:
+            presented_at = _require_rfc3339_utc(step.get("presented_at"), "presented_at")
+            if presented_at > om["expires_at"]:
+                return _refuse(base, counters, "open_mandate_expired", "open_mandate_expired")
         scope = _scope_text(checkout.get("merchant_account"), om["id"])
         if terms.get("currency") != om["currency"]:
             return _refuse(base, counters, "currency_mismatch", "open_mandate_currency_mismatch")
@@ -379,6 +433,90 @@ def _redeem_occurrence(step, ledger, readable, counters):
     base.update(result="mandate_already_used", finding="mandate_already_used", refusal_recorded=True,
                 prior_outcome=slot["outcome"])
     return base
+
+
+def _release(step, ledger, readable, counters):
+    """Release a previously committed amount only with an explicit signed release record.
+
+    The record is tied to M = (merchant_account, open_mandate_id) and the original
+    occurrence K. K stays reserved. A second release for the same K is refused.
+    """
+    finding = _verify_presentation(step)
+    key = occurrence_key(step.get("checkout"))
+    base = {"op": "release", "occurrence": key, "reached_occurrence_boundary": False}
+    if finding is not None:
+        base.update(result="refused_before_boundary", finding=finding)
+        return _attach_open_totals(base, step, ledger, readable)
+    base["reached_occurrence_boundary"] = True
+    if not readable:
+        base.update(result="history_unreadable", finding="occurrence_history_unreadable")
+        return _attach_open_totals(base, step, ledger, readable)
+    checkout = _d(step.get("checkout"))
+    om = _open_mandate(step)
+    if om is None:
+        raise Malformed("release requires an open mandate")
+    record = step.get("release")
+    if not isinstance(record, dict) or record.get("signed") is not True:
+        # Without an explicit signed release record the amount stays committed.
+        return _attach_open_totals(
+            _refuse(base, counters, "release_refused", "release_record_not_signed"),
+            step, ledger, readable)
+    expected_scope = [checkout.get("merchant_account"), om["id"]]
+    presented_scope = record.get("scope")
+    presented_occurrence = record.get("occurrence")
+    if presented_scope != expected_scope or presented_occurrence != key:
+        return _attach_open_totals(
+            _refuse(base, counters, "release_refused", "release_record_mismatch"),
+            step, ledger, readable)
+    slot = ledger.get(key_text(key))
+    if slot is None:
+        return _attach_open_totals(
+            _refuse(base, counters, "release_refused", "release_occurrence_not_reserved"),
+            step, ledger, readable)
+    scope = _scope_text(checkout.get("merchant_account"), om["id"])
+    if slot.get("open_mandate") != scope:
+        return _attach_open_totals(
+            _refuse(base, counters, "release_refused", "release_record_mismatch"),
+            step, ledger, readable)
+    amount = slot["terms"].get("amount_minor")
+    if not _is_minor(amount):
+        raise Malformed("committed amount malformed")
+    if record.get("amount_minor") != amount:
+        return _attach_open_totals(
+            _refuse(base, counters, "release_refused", "release_amount_mismatch"),
+            step, ledger, readable)
+    if slot.get("released") is True:
+        # A second release must not inflate the remaining cap.
+        return _attach_open_totals(
+            _refuse(base, counters, "release_already_recorded", "release_already_recorded"),
+            step, ledger, readable)
+    slot["released"] = True
+    slot["released_amount_minor"] = amount
+    slot["release_record"] = {
+        "signed": True,
+        "scope": list(expected_scope),
+        "occurrence": list(key),
+        "amount_minor": amount,
+    }
+    base.update(result="released", finding="cap_released", release_recorded=True)
+    return _attach_open_totals(base, step, ledger, readable)
+
+
+def _timeout(step, ledger, readable, counters):
+    """Ambiguous settlement timeout. Without a signed release the amount stays committed."""
+    key = occurrence_key(step.get("checkout"))
+    base = {"op": "timeout", "occurrence": key, "reached_occurrence_boundary": True}
+    if not readable:
+        base.update(result="history_unreadable", finding="occurrence_history_unreadable")
+        return _attach_open_totals(base, step, ledger, readable)
+    slot = ledger.get(key_text(key))
+    if slot is None:
+        base.update(result="timeout_occurrence_not_reserved", finding="timeout_occurrence_not_reserved")
+        return _attach_open_totals(base, step, ledger, readable)
+    # Silence is not a settlement-failure record. Do not release.
+    base.update(result="timeout_no_release", finding="settlement_timeout_keeps_committed",
+                released=False)
+    return _attach_open_totals(base, step, ledger, readable)
 
 
 def _lookup(step, ledger, readable):
@@ -478,6 +616,10 @@ def evaluate_row(row, bundle=None):
                 steps_out.append({"op": "restart", "result": "ledger_retained"})
             elif op == "redeem":
                 steps_out.append(_redeem(step, ledger, readable, counters))
+            elif op == "release":
+                steps_out.append(_release(step, ledger, readable, counters))
+            elif op == "timeout":
+                steps_out.append(_timeout(step, ledger, readable, counters))
             else:
                 steps_out.append(_lookup(step, ledger, readable))
     except Malformed as exc:
@@ -489,10 +631,11 @@ def evaluate_row(row, bundle=None):
     finding = last.get("finding")
     if native == "accepted":
         disposition = "pass"
-    elif native in ("original_receipt_recovered", "not_consumed"):
+    elif native in ("original_receipt_recovered", "not_consumed", "released"):
         disposition = "pass"
     elif native in ("mandate_already_used", "terms_conflict", "replay_refused", "refused_before_boundary",
-                    "cap_exceeded", "currency_mismatch", "failed_before_commit"):
+                    "cap_exceeded", "currency_mismatch", "failed_before_commit",
+                    "open_mandate_expired", "release_refused", "release_already_recorded"):
         disposition = "fail"
     else:
         disposition = "hold"
@@ -518,6 +661,77 @@ def evaluate_row(row, bundle=None):
 
 def evaluate_vectors(bundle):
     return [evaluate_row(row, bundle) for row in bundle.get("rows") or []]
+
+
+def init_shared_ledger(path):
+    """Create an empty SQLite occurrence ledger for multi-process tests."""
+    conn = sqlite3.connect(path, timeout=30, isolation_level=None)
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS ledger_state ("
+            "id INTEGER PRIMARY KEY CHECK (id = 1), "
+            "ledger TEXT NOT NULL, receipts INTEGER NOT NULL, refusals INTEGER NOT NULL)"
+        )
+        conn.execute(
+            "INSERT OR IGNORE INTO ledger_state (id, ledger, receipts, refusals) VALUES (1, '{}', 0, 0)"
+        )
+    finally:
+        conn.close()
+
+
+def _sqlite_load(conn):
+    row = conn.execute("SELECT ledger, receipts, refusals FROM ledger_state WHERE id = 1").fetchone()
+    if row is None:
+        raise Malformed("shared ledger missing")
+    ledger = json.loads(row[0])
+    if not isinstance(ledger, dict):
+        raise Malformed("shared ledger malformed")
+    return ledger, {"receipts": int(row[1]), "refusals": int(row[2])}
+
+
+def _sqlite_save(conn, ledger, counters):
+    conn.execute(
+        "UPDATE ledger_state SET ledger = ?, receipts = ?, refusals = ? WHERE id = 1",
+        (json.dumps(ledger, ensure_ascii=False, separators=(",", ":")),
+         counters["receipts"], counters["refusals"]),
+    )
+
+
+def redeem_shared(path, step):
+    """Atomically redeem one presentation against a shared SQLite ledger.
+
+    BEGIN IMMEDIATE serializes concurrent processes so the cap check and the
+    occurrence reservation stay one commit.
+    """
+    conn = sqlite3.connect(path, timeout=30, isolation_level=None)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        ledger, counters = _sqlite_load(conn)
+        _check_step_shape(step)
+        out = _redeem(step, ledger, True, counters)
+        _sqlite_save(conn, ledger, counters)
+        conn.execute("COMMIT")
+        out["receipts_created"] = counters["receipts"]
+        return out
+    except Exception:
+        try:
+            conn.execute("ROLLBACK")
+        except sqlite3.Error:
+            pass
+        raise
+    finally:
+        conn.close()
+
+
+def shared_ledger_snapshot(path):
+    """Read the shared ledger after the race. Does not mutate state."""
+    conn = sqlite3.connect(path, timeout=30, isolation_level=None)
+    try:
+        ledger, counters = _sqlite_load(conn)
+        return {"ledger": ledger, "receipts": counters["receipts"], "refusals": counters["refusals"]}
+    finally:
+        conn.close()
 
 
 COMPARE_KEYS = (
@@ -549,7 +763,8 @@ def compare_row(got, expected):
             mismatches.append("%s: got %r expected %r" % (key, got.get(key), expected.get(key)))
     committed_steps = expected.get("committed_total_minor_steps")
     if isinstance(committed_steps, list):
-        got_committed = [s.get("committed_total_minor") for s in got.get("step_results") or [] if s.get("op") == "redeem"]
+        got_committed = [s.get("committed_total_minor") for s in got.get("step_results") or []
+                         if s.get("op") in ("redeem", "release", "timeout")]
         if got_committed != committed_steps:
             mismatches.append("committed_total_minor_steps: got %r expected %r" % (got_committed, committed_steps))
     boundary_expected = expected.get("reached_occurrence_boundary")

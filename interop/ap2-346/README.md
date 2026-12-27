@@ -92,11 +92,46 @@ The committed total is the sum of the amounts of the occurrences reserved under
 Each open-mandate step reports `committed_total_minor` and
 `remaining_cap_minor` after that step (`null` when the history is unreadable).
 
+## Post-commit settlement failure and cap release
+
+Follow-up agreed with `@Santiago1971` on
+[comment 8119849157](https://github.com/google-agentic-commerce/AP2/issues/346#issuecomment-8119849157):
+releasing a previously committed amount (for example 6000 against a 10000 cap)
+back to the remaining cap requires its own explicit signed release record.
+That record is tied to `M = (merchant_account, open_mandate_id)` and the
+original occurrence `K`. The running total remains auditable offline as
+`sum(committed) - sum(released)`.
+
+- A signed release restores the released amount to the remaining cap. A later
+  charge that fits the restored remainder can succeed on a new occurrence.
+- `K` stays permanently consumed. Replaying `K` after a release still returns
+  `mandate_already_used`.
+- A second release for the same `K` is refused (`release_already_recorded`) so
+  it cannot inflate the remaining cap.
+- An unsigned or missing release record does not restore the cap.
+- Ambiguous timeout: without an explicit signed settlement-failure or release
+  record, the verifier keeps the amount committed. A timeout step
+  (`timeout_no_release`) does not release. A later charge is still checked
+  against the unrestored committed total.
+
+## Mandate expiry
+
+Compare `mandate.open_mandate.expires_at` (RFC 3339 UTC) against an explicit
+step timestamp (`presented_at`) so offline replay stays deterministic. Wall
+clock time is not used.
+
+- A charge arriving after `expires_at`, even if it fits under the cap, is
+  refused as `open_mandate_expired`, with a signed refusal record, no receipt,
+  and the committed total unchanged.
+- A charge presented at `expires_at` itself is not after expiry and can still
+  be accepted if the other checks pass.
+- Existing rows that omit `expires_at` keep the previous cap rules.
+
 ## Rows
 
-39 rows: 5 positive, 7 replay, 3 terms conflicts, 3 identity boundary,
+45 rows: 5 positive, 7 replay, 3 terms conflicts, 3 identity boundary,
 2 earlier refusals, 6 lookups, 2 binding failures, 11 open-mandate
-cumulative cap.
+cumulative cap, 4 release, 2 expiry.
 
 - Positive: `first-presentation-accepted`, `new-checkout-succeeds`,
   `next-installment-same-amount-accepted`,
@@ -136,10 +171,22 @@ cumulative cap.
   `open-mandate-unreadable-history-holds-cumulative-total`,
   `open-mandate-currency-mismatch-does-not-consume-cap`.
 
+- Release: `open-mandate-signed-release-restores-remaining-cap`,
+  `open-mandate-replay-after-release-still-consumed`,
+  `open-mandate-second-release-does-not-inflate-cap`,
+  `open-mandate-timeout-without-release-keeps-committed`.
+- Expiry: `open-mandate-expired-charge-refused`,
+  `open-mandate-charge-before-expiry-accepted`.
+
 The race rows (`race-two-signed-checkouts-one-occurrence` and
 `open-mandate-concurrent-cap-race`) serialize the two presentations in the
 order listed; the atomic reservation lets one win. They do not run concurrent
-processes.
+processes. The JSON fixture stays deterministic.
+
+A separate unit test in `tests/test_ap2_346_adapter.py` runs two Python
+subprocesses against one temporary SQLite ledger. Both present 6000 against a
+10000 cap. The test asserts 1 receipt, 1 `cap_exceeded`, and committed total
+6000. That race is not a `vectors.json` row.
 
 ## Signed binding
 
@@ -156,17 +203,18 @@ returns `check_not_run` / `hold`. It does not treat a hybrid receipt as invalid.
 ## What offline replay proves, and what it does not
 
 Offline replay proves that the supplied scenario is the one bound by the
-receipt, and that the consume-once, conflict, identity, lookup and cumulative cap
-rules above grade the supplied steps as the thread describes.
+receipt, and that the consume-once, conflict, identity, lookup, cumulative cap,
+release and expiry rules above grade the supplied steps as the thread
+describes.
 
 It does **not** prove settlement, that a payment was made, that a real AP2
 verifier keeps such a ledger, or that the fixture signatures correspond to
-real parties. The checkout and mandate signature flags, the signed cap and the
-`commit: "failed"` marker are fixture inputs. The cap rows model the committed
-total as the sum of reserved occurrences; they do not model a separate
-release step after a later settlement failure.
-A created receipt is not settlement evidence. An offline receipt does not
-replace the verifier-side consumption record.
+real parties. The checkout and mandate signature flags, the signed cap, the
+`commit: "failed"` marker, the signed release flag, `expires_at` and
+`presented_at` are fixture inputs. A created receipt is not settlement
+evidence. An offline receipt does not replace the verifier-side consumption
+record. A signed release record in these rows is a fixture assertion that the
+release was signed; it is not a live settlement reversal.
 
 `execution_authorized` and `settlement_proven` stay false on every row.
 
@@ -178,5 +226,5 @@ python3 scripts/run_ap2_346_vectors.py --json
 python3 -m unittest tests.test_ap2_346_adapter
 ```
 
-The runner exits 0 when all 39 rows match their frozen expectations, and 1
+The runner exits 0 when all 45 rows match their frozen expectations, and 1
 otherwise. The adapter never reads `expected`.
