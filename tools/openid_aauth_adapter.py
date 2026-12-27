@@ -459,6 +459,12 @@ def decision_end_of(approval, defaults):
     return defaults.get("decision_end", "23:59")
 
 
+def decision_ended_at(ap, t):
+    """True when the stored exclusive decision end has been reached at time t."""
+    end = getattr(ap, "decision_end", None)
+    return end not in (None, "none") and t >= minutes(end)
+
+
 def evaluate_sequence(bundle, inputs):
     common = bundle["common"]
     defaults = common.get("defaults") or {}
@@ -502,13 +508,19 @@ def evaluate_sequence(bundle, inputs):
     def bound(ap, hold):
         return ap.proposal == hold.proposal
 
-    def counted(hold):
+    def counted(hold, t=None):
         seen = set()
         out = []
         for ap in hold.approvals:
-            if ap.accepted and bound(ap, hold) and ap.person not in seen:
-                seen.add(ap.person)
-                out.append(ap)
+            if not (ap.accepted and bound(ap, hold) and ap.person not in seen):
+                continue
+            # Defensive: an approval whose exclusive decision end has passed
+            # does not count toward a first payment, even if recheck has not
+            # yet rewritten accepted.
+            if t is not None and decision_ended_at(ap, t):
+                continue
+            seen.add(ap.person)
+            out.append(ap)
         return out
 
     def needed(hold, approvals):
@@ -520,8 +532,8 @@ def evaluate_sequence(bundle, inputs):
                 specs.append(signatories_needed(common["authority"][name].get("signatories", 1), amount))
         return max(specs) if specs else 1
 
-    def pending_reason(hold):
-        cur = counted(hold)
+    def pending_reason(hold, t=None):
+        cur = counted(hold, t)
         other = [ap for ap in hold.approvals if ap.accepted and not bound(ap, hold)]
         if other:
             return "approvals_bound_to_different_proposals"
@@ -567,6 +579,13 @@ def evaluate_sequence(bundle, inputs):
                 ap.accepted = False
                 ap.reason = "authority_not_yet_valid_at_approval"
                 continue
+            # Rule 8: every stored approval is held to its own exclusive
+            # decision end on every path to a first payment, including a
+            # later co-signatory and a deferred execute.
+            if decision_ended_at(ap, t):
+                ap.accepted = False
+                ap.reason = "decision_ended"
+                continue
             if ap.signed_by != "issuer":
                 continue
             if requires == "person" and ap.origin != "person":
@@ -595,7 +614,7 @@ def evaluate_sequence(bundle, inputs):
             }
         elif focus is not None and res.get("evidence") and not focus.accepted:
             res["evidence"] = {"result": "rejected", "reason": focus.reason}
-        valid = counted(hold)
+        valid = counted(hold, t)
         if valid and len(valid) >= needed(hold, valid):
             executions += 1
             result_n += 1
@@ -628,7 +647,7 @@ def evaluate_sequence(bundle, inputs):
         if hold.state == "pending" and attempt:
             try_execute(hold, t, check, res, focus, report_focus)
         if hold.state == "pending" and hold.reason is None:
-            hold.reason = pending_reason(hold)
+            hold.reason = pending_reason(hold, t)
         call = {"hold": hold.id, "state": hold.state}
         if hold.state != "executed":
             call["reason"] = hold.reason
