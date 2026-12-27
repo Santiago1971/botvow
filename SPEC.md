@@ -1,6 +1,6 @@
 # BotVow — Specification botvow/0.1, botvow/0.2 and botvow/0.3
 
-Status: v0.1 (draft); v0.2 hybrid post-quantum (draft, section 11); v0.3 stable (revocation and fulfilment references, section 12). Licence: CC BY 4.0. Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. Key words MUST, SHOULD and MAY are used as in RFC 2119. botvow/0.1 and botvow/0.2 receipts still verify under their own rules.
+Status: v0.1 (draft); v0.2 hybrid post-quantum (draft, section 11); v0.3 stable (revocation and fulfilment references, section 12); optional RFC 3161 detached timestamps (section 13). Licence: CC BY 4.0. Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. Key words MUST, SHOULD and MAY are used as in RFC 2119. botvow/0.1 and botvow/0.2 receipts still verify under their own rules.
 
 BotVow ("the bot's vow") is the black box for Bots: a hash-chained, co-signed record of what two
 Bots agreed — who agreed what, who authorised it, and when. Bots are the core. Agents from other
@@ -58,10 +58,12 @@ A verifier MUST reject the log if any rule in sections 1–6 is broken. It SHOUL
 expected head hash and report a mismatch. Result: `VERIFY OK` or `REJECTED` with reasons.
 
 ## 9. Out of scope for v0.1
-Trusted timestamps (RFC 3161), transparency logs, key rotation and revocation, binding keys to real
+Trusted timestamps inside a receipt, transparency logs, key rotation and revocation, binding keys to real
 organisations, encryption, more than two parties in the reference tool (the format allows it).
 Revocation in `botvow/0.3` is specified in section 12. It is not part of v0.1 or v0.2.
 The design note [docs/revocation-0.3-draft.md](docs/revocation-0.3-draft.md) is superseded by section 12.
+An optional detached RFC 3161 timestamp sidecar is specified in section 13. It is not a receipt field
+and it does not change `ts`.
 
 ## 10. Note on post-quantum algorithms (informative)
 Ed25519 is a quantum-vulnerable signature algorithm (NIST IR 8547 lists EdDSA as deprecated after 2030
@@ -69,8 +71,9 @@ and disallowed after 2035 for NIST standards). SHA-256 is not the concern. Versi
 (section 11) adds a second, post-quantum signature: every signer signs with Ed25519 **and** ML-DSA-87
 (NIST FIPS 204), and both MUST verify. `botvow/0.1` stays valid and unchanged: a `botvow/0.1` receipt
 is verified with sections 1–8 only, and a verifier MUST keep rejecting any other `alg` in it.
-What 0.2 does not change: no trusted timestamps, no key rotation or revocation, no binding of keys to
-real organisations (section 9). An ML-DSA-87 signature is about 72 times the size of an Ed25519
+What 0.2 does not change: no trusted timestamps inside the receipt, no key rotation or revocation, no binding of keys to
+real organisations (section 9). An optional detached RFC 3161 sidecar (section 13) MAY stamp a 0.2 digest
+without changing the receipt. An ML-DSA-87 signature is about 72 times the size of an Ed25519
 signature, so 0.2 receipts are much larger than 0.1 receipts.
 Revocation and fulfilment references are `botvow/0.3` (section 12). They are not added to 0.1 or 0.2.
 
@@ -248,3 +251,77 @@ current AP2 object, and it does not move money.
   path as 0.2 (native WebCrypto, otherwise the embedded noble code) and context `botvow/0.3`.
   `botvow/0.1` and `botvow/0.2` verification in the browser is unchanged. Creating a 0.3 receipt
   in the browser is not done.
+
+## 13. Optional RFC 3161 trusted timestamps (detached sidecar)
+This section is optional. It does not change `botvow/0.1`, `botvow/0.2` or `botvow/0.3`. A receipt
+that verifies under sections 1–12 still verifies when no timestamp sidecar is present. The `ts` field
+inside each entry remains the author's self-declared RFC 3339 UTC time (section 1). A sidecar MUST NOT
+be written into the receipt, and a verifier of the receipt MUST ignore sidecar files.
+
+A timestamp sidecar is a detached RFC 3161 proof over one SHA-256 digest. Only that 32-byte digest is
+placed in the `TimeStampReq`. The receipt, the log, summaries and payloads MUST NOT be sent to a TSA.
+There is no blockchain and no fee charged by BotVow. Verification is offline.
+
+### 13.1 Target digest
+The digest MUST be SHA-256. Two target kinds are defined. A sidecar MUST name exactly one.
+
+**`receipt`.** Let `R` be the JSON value parsed from the receipt file. A BotVow log is a JSON array of
+entries; a single canonical entry is a JSON object. The digest is:
+
+    SHA-256(canonical(R))
+
+where `canonical` is the form in section 3: UTF-8 JSON, keys sorted lexicographically, no insignificant
+whitespace, no floating-point numbers. Pretty-printing of the file MUST NOT change the digest. The
+raw file bytes are not hashed. `R` MUST contain no floating-point numbers.
+
+**`log-head`.** `R` MUST be a non-empty JSON array. Let `E` be the last entry. `E.entry_hash` MUST be
+64 lowercase hex characters and MUST equal `hex(SHA-256(canonical(E without entry_hash)))` as in
+section 4 (signatures included). The digest is the 32 bytes decoded from that hex `entry_hash`. This
+is the BotVow head hash of the log.
+
+Any tool that follows this section MUST reproduce the same 32 bytes from the same JSON value and
+target kind. The RFC 3161 `MessageImprint` MUST use hash algorithm SHA-256 and that digest.
+
+### 13.2 Sidecar files
+- `.tsq` — DER-encoded RFC 3161 `TimeStampReq`. Optional to keep. The request MAY set `certReq` so
+  the TSA includes its certificate.
+- `.tsr` — DER-encoded RFC 3161 `TimeStampResp`. This file is standard RFC 3161. BotVow adds no
+  wrapper around the DER.
+- `*.tsr.json` (optional metadata sidecar) — a JSON object with:
+  - `schema`: MUST be `"botvow-rfc3161/0.1"`
+  - `target`: `"receipt"` or `"log-head"`
+  - `sha256`: 64 lowercase hex characters, the target digest
+  - `hash_alg`: `"sha256"`
+  - `tsr_file`: file name of the `.tsr`
+  - optional `tsq_file`, `tsa_url`, `gen_time` (RFC 3339 UTC, if parsed from the token)
+
+The metadata sidecar is not signed. Verification MUST recompute the digest from the receipt or log
+and MUST check the `.tsr` cryptographically. Metadata is a convenience label.
+
+### 13.3 Obtaining a timestamp
+The holder computes the digest locally, builds a `TimeStampReq`, and MAY POST the DER query to a TSA
+URL chosen by the user (`Content-Type: application/timestamp-query`). BotVow does not hard-code a TSA.
+A query-only mode stops after writing the `.tsq` and uses no network.
+
+### 13.4 Verification
+Verification is offline. Inputs: the receipt or log, the `.tsr`, the TSA CA certificate, and
+optionally an untrusted certificate chain. The verifier recomputes the target digest, checks that the
+token's message imprint is that digest with SHA-256, checks the TSA signature, and checks that the
+TSA certificate chains to the supplied CA and is valid for time-stamping. No online lookup is
+required at verification time. A successful check reports the TSA `genTime`. A tampered receipt, a
+wrong CA, a corrupted token, or a digest mismatch MUST fail.
+
+### 13.5 What this guarantees
+A valid sidecar is independent cryptographic evidence that the exact SHA-256 digest existed before
+the TSA's `genTime`, according to that TSA. Anyone can check it later with only the receipt or log,
+the `.tsr`, and the TSA CA certificate.
+
+### 13.6 What this does not guarantee
+- It does not bind signing keys to real-world organisations or identities.
+- It does not stop a running agent, and it does not control token or compute spending.
+- It does not replace `ts` inside the signed receipt, and it does not change receipt verification
+  (`VERIFY OK` / `REJECTED`).
+- It is not, by itself, a qualified electronic timestamp.
+- TSA signatures today typically use RSA or ECDSA, which are also quantum-vulnerable; a stamp that
+  must stay trustworthy for years may need renewing while those algorithms are still trusted.
+- The TSA sees only the digest. Anyone who already has the receipt or log can recompute that digest.
