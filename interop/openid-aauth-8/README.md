@@ -237,12 +237,47 @@ applies. A presented `decision_end` of `none` is still `decision_end_missing`
 
 The kit now has 89 rows: the 72 earlier rows, unchanged, plus these 17.
 
+## Decision end: every signatory on a joint approval
+
+Following the report on
+[openid/aauth#8](https://github.com/openid/aauth/issues/8#issuecomment-8124045122),
+Rule 8 enforces `decision_end` across every signatory's approval on every path
+to a first payment. A stored approval whose exclusive end has passed does not
+count toward a joint requirement, even when a later co-signatory is still
+inside their own end.
+
+The kit adds 4 controls on case 6's joint authorities (`AUTH-BOB-JOINT` and
+`AUTH-CAROL-JOINT`). Bob approves P1 at 10:10 with `decision_end` `10:15`.
+Carol's approval ends at `11:00`.
+
+- `decision-end-joint-second-after-first-end`: Carol approves at 10:20.
+  Her approval is accepted, the hold stays `pending` with
+  `awaiting_second_signatory`, and `executions` is 0. Bob's decision ended
+  at 10:15, so the bank waits for a new decision from him.
+- `decision-end-joint-second-before-first-end`: control. Carol approves at
+  10:14, before Bob's exclusive end. The payment executes once (`R1`).
+- `decision-end-joint-deferred-after-first-end`: Carol approves at 10:14
+  with no authority status, so the hold stays pending. A deferred `execute`
+  at 10:20 with a fresh valid status is after Bob's 10:15 end and before
+  Carol's 11:00 end. The hold stays `pending` with
+  `awaiting_second_signatory`, and `executions` is 0.
+- `decision-end-joint-deferred-before-first-end`: control. The same deferred
+  sequence, with `execute` at 10:14 and a fresh valid status, executes once
+  (`R1`).
+
+The new approval records are bound by hybrid receipts
+`rcpt-5b096e1e36e0` (Bob, 10:10, end 10:15), `rcpt-d59dbbcb8285` (Carol,
+10:14, end 11:00) and `rcpt-47db500f262f` (Carol, 10:20, end 11:00).
+
+The kit now has 93 rows: the 89 earlier rows, unchanged, plus these 4.
+
 ## Run
 
 ```bash
 python3 scripts/run_openid_aauth_vectors.py --table
 python3 -m pytest tests/test_openid_aauth_adapter.py
 python3 -m unittest tests.test_openid_aauth_adapter
+python3 -m unittest tests.test_openid_aauth_8_adapter
 ```
 
 The table runner exits 0 only when every row matches its expected verdict and

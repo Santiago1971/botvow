@@ -280,7 +280,7 @@ class AuthorityStatusReasonSplitTests(unittest.TestCase):
             self.assert_hold(got, reason, row_id)
             exp = self.rows[row_id]["expected"]
             self.assertEqual((exp["disposition"], exp["finding"]), ("hold", reason), row_id)
-        self.assertEqual(len(self.bundle["rows"]), 89)
+        self.assertEqual(len(self.bundle["rows"]), 93)
 
     def test_no_status_response_is_unavailable(self):
         self.need_mldsa()
@@ -377,15 +377,15 @@ class DecisionEndBoundaryTests(unittest.TestCase):
 
     def test_control_rows_are_present(self):
         ids = [row["id"] for row in self.bundle["rows"]]
-        self.assertEqual(len(ids), 89)
-        self.assertEqual(len(set(ids)), 89)
+        self.assertEqual(len(ids), 93)
+        self.assertEqual(len(set(ids)), 93)
         for init in ("unavailable", "valid"):
             for path in ("deferred", "present"):
                 for label, _t in self.BOUNDARY:
                     self.assertIn("decision-end-%s-%s-%s" % (init, path, label), self.rows)
         self.assertIn("decision-end-11g-deferred-retained", self.rows)
         for row_id in ids:
-            if row_id.startswith("decision-end-"):
+            if row_id.startswith("decision-end-") and not row_id.startswith("decision-end-joint-"):
                 row = self.rows[row_id]
                 self.assertEqual(row["inputs"]["approval_receipts"], ["rcpt-6e84724d844e"], row_id)
                 approve = row["inputs"]["steps"][0]["approve"]
@@ -507,8 +507,8 @@ class TokenReplacementBoundaryTests(unittest.TestCase):
 
     def test_replacement_rows_are_present(self):
         ids = [row["id"] for row in self.bundle["rows"]]
-        self.assertEqual(len(ids), 89)
-        self.assertEqual(len(set(ids)), 89)
+        self.assertEqual(len(ids), 93)
+        self.assertEqual(len(set(ids)), 93)
         replacement = [i for i in ids if i.startswith("decision-end-replacement-")]
         self.assertEqual(len(replacement), 17)
         for family in self.FAMILIES:
@@ -616,7 +616,7 @@ class TokenReplacementBoundaryTests(unittest.TestCase):
             "Recovery of authority status does not extend or renew the human decision.",
             "Retrieving an already committed result remains distinct from authorizing a",
             "immediate execution, deferred execution\nand token replacement",
-            "The kit now has 89 rows",
+            "The kit now has 93 rows",
         ):
             self.assertIn(phrase, text)
 
