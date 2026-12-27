@@ -1,0 +1,135 @@
+# AP2 #346 offline consume-once and lookup vectors
+
+Schema: `ap2-346/0.1`.
+
+These offline rows replay the cases discussed on
+[google-agentic-commerce/AP2#346](https://github.com/google-agentic-commerce/AP2/issues/346),
+"[Bug]: Verifiers never consume an accepted closed Payment Mandate; one user
+consent can be redeemed for multiple payments". They are an interop kit. They
+do not change the 38 receipt conformance vectors in [`conformance/`](../../conformance/).
+
+The grading follows the issue discussion by `@FutureEnterprises`,
+`@AAkhtanin`, `@VoiceScapee` and `@taheri-h`. It is not a maintainer decision,
+and it is not an AP2 conformance result. The issue is open.
+
+Field names follow the thread where the thread names them: `transaction_id`
+(the checkout JWT hash), `mandate_already_used`, the occurrence key
+`K = (authenticated merchant account, Checkout.id, "payment")`, and the
+next-check time. The other field names are fixture names. They are not
+proposed wire fields. Each row is a synthetic scenario written from the cases
+as described in the thread.
+
+## The rule the rows apply
+
+A closed Payment Mandate that verifies is not, by itself, the first
+presentation of that consent. `aud` and `nonce` show that a presentation was
+made for this verifier; they do not show that it is the first one. The rows
+therefore keep a verifier-side occurrence ledger, keyed on the durable,
+merchant-scoped occurrence `K`, and apply these rules:
+
+- `K` is derived from the verified checkout context. The checkout JWT hash
+  stays document evidence: re-signing the same checkout changes
+  `transaction_id` but not `K`. A caller-supplied occurrence label is ignored.
+  The merchant account survives signing-key rotation.
+- The reservation is unique on `K`, not on `(K, terms)`. The first redeem of
+  an unused `K` reserves it and creates one receipt. A later redeem of the
+  same `K` with the same terms is `mandate_already_used`. The same reserved
+  `K` with a changed amount, currency or payee is a conflict
+  (`occurrence_terms_conflict`). Both refusals are recorded as signed refusal
+  records (`refusal_recorded: true`).
+- For recurring payments, `K = (merchant_account, subscription_id,
+  installment_id)`. The next agreed installment is separately payable even
+  with the same amount, currency and payee; a retry of that installment,
+  including a re-signed one, is refused.
+- The ledger survives a restart. Unreadable history is not an unused
+  occurrence: the redeem is held (`occurrence_history_unreadable`).
+- A presentation that fails an earlier check (checkout signature, mandate
+  signature, `transaction_id` mismatch, `aud`/`nonce`, mandate terms) is
+  `refused_before_boundary` and does not exercise the consume-once boundary.
+
+Lookups are read-only. No lookup initiates a payment or creates a receipt.
+For the same occurrence and payload, the rows separate:
+
+| Lookup result | `native_verdict` | still open |
+| --- | --- | --- |
+| original receipt recovered | `original_receipt_recovered` | nothing |
+| consumption confirmed, debit unknown | `consumption_confirmed_debit_unknown` | `debit`, `receipt` |
+| debit recorded, original receipt unavailable | `debit_recorded_receipt_pending` | `receipt` |
+| lookup unavailable, no prior evidence | `consumption_unknown` | `consumption`, `debit`, `receipt` |
+| lookup unavailable after verified consumption and debit | `prior_evidence_retained` | `receipt` |
+
+Evidence is monotonic: a lookup outage changes what the caller can learn
+next, not what the caller already verified. A lookup for the same occurrence
+with a different payload is a replay (`replay_refused`) and its refusal is
+recorded.
+
+## Rows
+
+28 rows: 5 positive, 7 replay, 3 terms conflicts, 3 identity boundary,
+2 earlier refusals, 6 lookups, 2 binding failures.
+
+- Positive: `first-presentation-accepted`, `new-checkout-succeeds`,
+  `next-installment-same-amount-accepted`,
+  `lookup-original-receipt-recovered`,
+  `lookup-unused-occurrence-not-consumed`.
+- Replay: `byte-identical-replay-refused`,
+  `aud-nonce-valid-second-presentation-refused`,
+  `lost-receipt-delivery-fresh-authorization-refused`,
+  `resigned-checkout-same-occurrence-refused`,
+  `race-two-signed-checkouts-one-occurrence`,
+  `restart-retains-reservation`, `installment-retry-resigned-refused`.
+- Conflicts: `same-occurrence-changed-amount-conflict`,
+  `same-occurrence-changed-currency-conflict`,
+  `same-occurrence-changed-payee-conflict`.
+- Identity: `caller-supplied-occurrence-label-ignored`,
+  `merchant-key-rotation-same-account-refused`,
+  `unreadable-history-not-unused`.
+- Verification: `transaction-id-mismatch-refused-before-boundary`,
+  `checkout-signature-invalid-refused-before-boundary`.
+- Lookups: `lookup-consumption-confirmed-debit-unknown`,
+  `lookup-debit-recorded-receipt-pending`,
+  `lookup-same-occurrence-different-payload-refused`,
+  `lookup-unavailable-no-prior-evidence`,
+  `lookup-unavailable-after-verified-debit`,
+  `lookup-unavailable-after-verified-consumption-only`.
+- Binding: `tampered-ledger-binding`, `missing-binding`.
+
+The race row serializes the two presentations in the order listed; the
+atomic reservation lets one win. It does not run concurrent processes.
+
+## Signed binding
+
+Each scenario (ledger readability, ledger, ordered steps) is bound by a
+co-signed `botvow/0.3` hybrid receipt (Ed25519 and ML-DSA-87). The receipt
+`payload_sha256` is the SHA-256 of the RFC 8785 JCS of those inputs. Receipts
+live once in `vectors.json` under `receipts`. Each row names its receipt with
+`receipt_id`. The receipts were generated with fresh throwaway test keys.
+Private keys are not in this repository.
+
+When ML-DSA-87 (`cryptography` / the `pq` extra) is unavailable, the adapter
+returns `check_not_run` / `hold`. It does not treat a hybrid receipt as invalid.
+
+## What offline replay proves, and what it does not
+
+Offline replay proves that the supplied scenario is the one bound by the
+receipt, and that the consume-once, conflict, identity and lookup rules above
+grade the supplied steps as the thread describes.
+
+It does **not** prove settlement, that a payment was made, that a real AP2
+verifier keeps such a ledger, or that the fixture signatures correspond to
+real parties. The checkout and mandate signature flags are fixture inputs.
+A created receipt is not settlement evidence. An offline receipt does not
+replace the verifier-side consumption record.
+
+`execution_authorized` and `settlement_proven` stay false on every row.
+
+## Run
+
+```bash
+python3 scripts/run_ap2_346_vectors.py --table
+python3 scripts/run_ap2_346_vectors.py --json
+python3 -m unittest tests.test_ap2_346_adapter
+```
+
+The runner exits 0 when all 28 rows match their frozen expectations, and 1
+otherwise. The adapter never reads `expected`.
