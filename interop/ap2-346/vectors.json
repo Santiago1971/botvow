@@ -9,8 +9,7 @@
     "The occurrence key K is derived from the verified checkout context. The checkout JWT hash (transaction_id) stays document evidence.",
     "Receipts were generated with fresh throwaway test keys. Private keys are not in this repository.",
     "A created receipt is not settlement evidence. Lookups never initiate a payment.",
-    "Open-ended mandates with variable amounts: the committed total is the sum of the amounts of the occurrences reserved under that open mandate and merchant account, checked against the signed cumulative cap in the same atomic commit as the occurrence reservation.",
-    "Post-commit release and mandate expiry: a committed amount returns to the remaining cap only through an explicit signed release record tied to M and the original K. The running total is sum(committed) - sum(released). K stays consumed. A timeout without that record keeps the amount committed. A charge after expires_at is refused against presented_at."
+    "Open-ended mandates with variable amounts: the committed total is the sum of the amounts of the occurrences reserved under that open mandate and merchant account, checked against the signed cumulative cap in the same atomic commit as the occurrence reservation."
   ],
   "receipts": {
     "rcpt-first-presentation-accepted": [
