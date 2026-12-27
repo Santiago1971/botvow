@@ -25,6 +25,18 @@ botvow/0.3 hybrid receipt (Ed25519 + ML-DSA-87). The receipt payload_sha256 is
 the SHA-256 of the RFC 8785 JCS of those inputs. Receipts are stored once and
 reused by receipt_id.
 
+Open-ended mandates with variable amounts (follow-up by @taheri-h on #346): a
+redeem whose signed mandate carries an open mandate (fixture field
+open_mandate: id, cumulative_cap_minor, currency) is also checked against the
+running committed total of that open mandate. The open mandate is scoped to the
+authenticated merchant account: M = (merchant_account, open_mandate_id). The cap
+check and the occurrence reservation on K are one atomic commit: the amount is
+added to the committed total only when K is reserved and the receipt is
+created. A refused charge (earlier check, occurrence replay or conflict, cap
+exceeded, currency mismatch) or a charge that fails before commit adds nothing.
+The committed total is derived from the occurrence ledger entries, so it
+survives a restart with them, and unreadable history holds.
+
 The adapter grades supplied records offline. A receipt or a lookup result here
 is not settlement evidence. The adapter never reads expected. No network.
 """
@@ -237,10 +249,74 @@ def _load_ledger(inputs):
             "mandate_hashes": list(entry.get("mandate_hashes") or []),
             "refusals": [],
         }
+        if entry.get("open_mandate") is not None:
+            ledger[key_text(entry["occurrence"])]["open_mandate"] = _scope_text(
+                entry["occurrence"][0], entry.get("open_mandate"))
     return ledger
 
 
+def _scope_text(merchant_account, open_mandate_id):
+    return key_text([merchant_account, open_mandate_id])
+
+
+def _is_minor(value):
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _open_mandate(step):
+    """Signed open-mandate cap carried by the mandate, or None for a closed mandate."""
+    om = _d(step.get("mandate")).get("open_mandate")
+    if om is None:
+        return None
+    if not isinstance(om, dict):
+        raise Malformed("open_mandate malformed")
+    if not isinstance(om.get("id"), str) or not om.get("id"):
+        raise Malformed("open_mandate id missing")
+    if not _is_minor(om.get("cumulative_cap_minor")):
+        raise Malformed("open_mandate cumulative_cap_minor malformed")
+    if not isinstance(om.get("currency"), str) or not om.get("currency"):
+        raise Malformed("open_mandate currency missing")
+    return {"id": om["id"], "cumulative_cap_minor": om["cumulative_cap_minor"],
+            "currency": om["currency"].upper()}
+
+
+def committed_total(ledger, scope):
+    """Running total committed against one open mandate, from the reserved occurrences."""
+    total = 0
+    for slot in ledger.values():
+        if slot.get("open_mandate") == scope:
+            amount = slot["terms"].get("amount_minor")
+            if not _is_minor(amount):
+                raise Malformed("committed amount malformed")
+            total += amount
+    return total
+
+
+def _refuse(base, counters, result, finding):
+    counters["refusals"] += 1
+    base.update(result=result, finding=finding, refusal_recorded=True)
+    return base
+
+
 def _redeem(step, ledger, readable, counters):
+    out = _redeem_occurrence(step, ledger, readable, counters)
+    om = _open_mandate(step) if isinstance(step.get("mandate"), dict) else None
+    if om is not None:
+        scope = _scope_text(_d(step.get("checkout")).get("merchant_account"), om["id"])
+        out["open_mandate"] = om["id"]
+        out["cumulative_cap_minor"] = om["cumulative_cap_minor"]
+        if readable:
+            total = committed_total(ledger, scope)
+            out["committed_total_minor"] = total
+            out["remaining_cap_minor"] = om["cumulative_cap_minor"] - total
+        else:
+            # Unreadable history: the committed total is unknown, not zero.
+            out["committed_total_minor"] = None
+            out["remaining_cap_minor"] = None
+    return out
+
+
+def _redeem_occurrence(step, ledger, readable, counters):
     finding = _verify_presentation(step)
     key = occurrence_key(step.get("checkout"))
     base = {"op": "redeem", "occurrence": key, "reached_occurrence_boundary": False}
@@ -257,6 +333,21 @@ def _redeem(step, ledger, readable, counters):
     terms = normalize_terms(checkout.get("terms"))
     mandate_hash = _d(step.get("mandate")).get("mandate_hash")
     slot = ledger.get(key_text(key))
+    om = _open_mandate(step)
+    if om is not None and step.get("commit") == "failed":
+        # Failed before commit: nothing is reserved and nothing is committed.
+        base.update(result="failed_before_commit", finding="charge_failed_before_commit")
+        return base
+    if slot is None and om is not None:
+        # Cap check and occurrence reservation are one atomic commit.
+        if not _is_minor(terms.get("amount_minor")):
+            raise Malformed("amount_minor malformed")
+        scope = _scope_text(checkout.get("merchant_account"), om["id"])
+        if terms.get("currency") != om["currency"]:
+            return _refuse(base, counters, "currency_mismatch", "open_mandate_currency_mismatch")
+        total = committed_total(ledger, scope)
+        if total + terms["amount_minor"] > om["cumulative_cap_minor"]:
+            return _refuse(base, counters, "cap_exceeded", "cumulative_cap_exceeded")
     if slot is None:
         counters["receipts"] += 1
         receipt_id = "rcpt-%d" % counters["receipts"]
@@ -270,6 +361,8 @@ def _redeem(step, ledger, readable, counters):
             "mandate_hashes": [mandate_hash],
             "refusals": [],
         }
+        if om is not None:
+            ledger[key_text(key)]["open_mandate"] = _scope_text(checkout.get("merchant_account"), om["id"])
         base.update(result="accepted", finding="occurrence_reserved", receipt_id=receipt_id,
                     caller_has_receipt=not lost)
         return base
@@ -398,15 +491,21 @@ def evaluate_row(row, bundle=None):
         disposition = "pass"
     elif native in ("original_receipt_recovered", "not_consumed"):
         disposition = "pass"
-    elif native in ("mandate_already_used", "terms_conflict", "replay_refused", "refused_before_boundary"):
+    elif native in ("mandate_already_used", "terms_conflict", "replay_refused", "refused_before_boundary",
+                    "cap_exceeded", "currency_mismatch", "failed_before_commit"):
         disposition = "fail"
     else:
         disposition = "hold"
+    extra = {}
+    if "committed_total_minor" in last:
+        extra["committed_total_minor"] = last.get("committed_total_minor")
+        extra["remaining_cap_minor"] = last.get("remaining_cap_minor")
     return _result(
         row_id,
         native,
         disposition,
         finding,
+        **extra,
         receipts_created=counters["receipts"],
         payments_initiated_by_lookups=0,
         refusal_recorded=counters["refusals"] > 0 or any(s.get("refusal_recorded") for s in steps_out),
@@ -445,6 +544,14 @@ def compare_row(got, expected):
         got_steps = [s.get("result") for s in got.get("step_results") or []]
         if got_steps != steps_expected:
             mismatches.append("step_results: got %r expected %r" % (got_steps, steps_expected))
+    for key in ("committed_total_minor", "remaining_cap_minor"):
+        if key in expected and (key not in got or got.get(key) != expected.get(key)):
+            mismatches.append("%s: got %r expected %r" % (key, got.get(key), expected.get(key)))
+    committed_steps = expected.get("committed_total_minor_steps")
+    if isinstance(committed_steps, list):
+        got_committed = [s.get("committed_total_minor") for s in got.get("step_results") or [] if s.get("op") == "redeem"]
+        if got_committed != committed_steps:
+            mismatches.append("committed_total_minor_steps: got %r expected %r" % (got_committed, committed_steps))
     boundary_expected = expected.get("reached_occurrence_boundary")
     if isinstance(boundary_expected, list):
         got_boundary = [s.get("reached_occurrence_boundary") for s in got.get("step_results") or [] if s.get("op") == "redeem"]

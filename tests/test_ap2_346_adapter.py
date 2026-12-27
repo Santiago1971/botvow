@@ -21,7 +21,7 @@ import botvow
 VECTORS_PATH = os.path.join(ROOT, "interop", "ap2-346", "vectors.json")
 README_PATH = os.path.join(ROOT, "interop", "ap2-346", "README.md")
 RUNNER = os.path.join(ROOT, "scripts", "run_ap2_346_vectors.py")
-ROW_COUNT = 28
+ROW_COUNT = 39
 
 
 def load_bundle():
@@ -81,7 +81,9 @@ class Ap2VectorFileTests(unittest.TestCase):
         for row in self.bundle["rows"]:
             cats[row["category"]] = cats.get(row["category"], 0) + 1
         self.assertEqual(sum(cats.values()), ROW_COUNT)
-        self.assertEqual(set(cats), {"positive", "replay", "conflict", "identity", "verification", "lookup", "binding"})
+        self.assertEqual(set(cats), {"positive", "replay", "conflict", "identity", "verification", "lookup", "binding",
+                             "cumulative_cap"})
+        self.assertEqual(cats["cumulative_cap"], 11)
 
     def test_byte_identical_replay_is_refused_with_one_receipt(self):
         got = self.result("byte-identical-replay-refused")
@@ -223,7 +225,7 @@ class Ap2VectorFileTests(unittest.TestCase):
         table = subprocess.run([sys.executable, RUNNER, "--table"], capture_output=True, text=True, cwd=ROOT)
         self.assertEqual(table.returncode, 0, table.stderr)
         self.assertIn("# schema: ap2-346/0.1", table.stdout)
-        self.assertIn("# passed: 28/28", table.stdout)
+        self.assertIn("# passed: 39/39", table.stdout)
         js = subprocess.run([sys.executable, RUNNER, "--json"], capture_output=True, text=True, cwd=ROOT)
         self.assertEqual(js.returncode, 0, js.stderr)
         payload = json.loads(js.stdout)
@@ -253,6 +255,104 @@ class Ap2VectorFileTests(unittest.TestCase):
         self.assertIn("scripts/run_ap2_346_vectors.py --table", text)
         self.assertIn("not a maintainer decision", text)
         self.assertNotIn("partnership", text.lower())
+
+
+class OpenMandateCumulativeCapTests(unittest.TestCase):
+    """Open-ended mandates with variable amounts: running total against the signed cap."""
+
+    def setUp(self):
+        self.bundle = load_bundle()
+        self.rows = {row["id"]: row for row in self.bundle["rows"]}
+
+    def result(self, row_id):
+        return ap.evaluate_row(self.rows[row_id], self.bundle)
+
+    def steps(self, row_id):
+        return [s for s in self.result(row_id)["step_results"] if s["op"] == "redeem"]
+
+    def test_concurrent_charges_that_fit_alone_commit_only_one(self):
+        row = self.rows["open-mandate-concurrent-cap-race"]
+        a, b = row["inputs"]["steps"]
+        cap = a["mandate"]["open_mandate"]["cumulative_cap_minor"]
+        amounts = [s["checkout"]["terms"]["amount_minor"] for s in (a, b)]
+        self.assertTrue(all(x <= cap for x in amounts))
+        self.assertGreater(sum(amounts), cap)
+        self.assertNotEqual(ap.occurrence_key(a["checkout"]), ap.occurrence_key(b["checkout"]))
+        got = self.result(row["id"])
+        first, second = self.steps(row["id"])
+        self.assertTrue(first["reached_occurrence_boundary"] and second["reached_occurrence_boundary"])
+        self.assertEqual([first["result"], second["result"]], ["accepted", "cap_exceeded"])
+        self.assertEqual(second["finding"], "cumulative_cap_exceeded")
+        self.assertEqual(got["receipts_created"], 1)
+        self.assertTrue(got["refusal_recorded"])
+        self.assertEqual(got["committed_total_minor"], amounts[0])
+        self.assertEqual(got["remaining_cap_minor"], cap - amounts[0])
+
+    def test_refused_or_failed_charge_does_not_consume_remaining_cap(self):
+        cases = {
+            "open-mandate-refused-before-boundary-does-not-consume-cap": "refused_before_boundary",
+            "open-mandate-failed-before-commit-does-not-consume-cap": "failed_before_commit",
+            "open-mandate-oversized-refusal-does-not-consume-cap": "cap_exceeded",
+            "open-mandate-terms-conflict-does-not-consume-cap": "terms_conflict",
+            "open-mandate-replay-does-not-count-twice": "mandate_already_used",
+            "open-mandate-currency-mismatch-does-not-consume-cap": "currency_mismatch",
+        }
+        for row_id, refused in cases.items():
+            first, second = self.steps(row_id)
+            self.assertEqual(first["result"], refused, row_id)
+            self.assertEqual(first["committed_total_minor"], 3000, row_id)
+            self.assertEqual(second["result"], "accepted", row_id)
+            self.assertEqual(self.result(row_id)["receipts_created"], 1, row_id)
+        self.assertEqual(self.steps("open-mandate-currency-mismatch-does-not-consume-cap")[0]["finding"],
+                         "open_mandate_currency_mismatch")
+
+    def test_progression_reaches_exact_cap_and_next_charge_is_refused(self):
+        exact = self.result("open-mandate-cumulative-progression-exact-cap")
+        self.assertEqual([s["committed_total_minor"] for s in self.steps(exact["id"])], [2500, 6000, 10000])
+        self.assertEqual(exact["receipts_created"], 3)
+        self.assertEqual(exact["remaining_cap_minor"], 0)
+        over = self.result("open-mandate-charge-over-remaining-cap-refused")
+        self.assertEqual(over["step_results"][-1]["result"], "cap_exceeded")
+        self.assertEqual(over["receipts_created"], 3)
+        self.assertTrue(over["refusal_recorded"])
+        self.assertEqual(over["committed_total_minor"], 10000)
+
+    def test_committed_total_survives_restart_and_unreadable_history_holds(self):
+        got = self.result("open-mandate-restart-retains-cumulative-total")
+        self.assertEqual([s["result"] for s in got["step_results"]],
+                         ["accepted", "ledger_retained", "cap_exceeded", "accepted"])
+        self.assertEqual(got["committed_total_minor"], 10000)
+        held = self.result("open-mandate-unreadable-history-holds-cumulative-total")
+        self.assertEqual(held["disposition"], "hold")
+        self.assertEqual(held["finding"], "occurrence_history_unreadable")
+        self.assertEqual(held["receipts_created"], 0)
+        self.assertIsNone(held["committed_total_minor"])
+
+    def test_cap_is_scoped_to_the_authenticated_merchant_account(self):
+        row = copy.deepcopy(self.rows["open-mandate-charge-over-remaining-cap-refused"])
+        ledger = {}
+        inputs = row["inputs"]
+        loaded = ap._load_ledger(inputs)
+        self.assertEqual(ap.committed_total(loaded, ap._scope_text("merchant-a", "open-mandate-7")), 0)
+        other = copy.deepcopy(inputs["steps"][-1])
+        other["checkout"]["merchant_account"] = "merchant-b"
+        other["checkout"]["terms"]["payee"] = "merchant-b"
+        other["mandate"]["terms"] = copy.deepcopy(other["checkout"]["terms"])
+        other["mandate"]["transaction_id"] = ap.checkout_jwt_hash(other["checkout"])
+        counters = {"receipts": 0, "refusals": 0}
+        for step in inputs["steps"][:3]:
+            ap._redeem(step, loaded, True, counters)
+        self.assertEqual(ap.committed_total(loaded, ap._scope_text("merchant-a", "open-mandate-7")), 10000)
+        out = ap._redeem(other, loaded, True, counters)
+        self.assertEqual(out["result"], "accepted")
+        self.assertEqual(ap.committed_total(loaded, ap._scope_text("merchant-b", "open-mandate-7")), 1)
+        self.assertEqual(ledger, {})
+
+    def test_readme_states_cap_race_limit(self):
+        with open(README_PATH, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("open-mandate-concurrent-cap-race", text)
+        self.assertIn("cumulative cap", text)
 
 
 if __name__ == "__main__":
