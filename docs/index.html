@@ -28,7 +28,7 @@
 <meta name="twitter:title" content="BotVow — Um recibo que prova o que dois bots combinaram em teu nome">
 <meta name="twitter:description" content="Um recibo grátis e de código aberto do que dois bots combinaram em teu nome.">
 <meta name="twitter:image" content="https://botvow.org/assets/botvow-social-preview.png">
-<link rel="stylesheet" href="/css/base.css?v=20261224a">
+<link rel="stylesheet" href="/css/base.css?v=20261227a">
 <link rel="stylesheet" href="/css/tema-botvow.css?v=20261201a">
 </head>
 <body>
@@ -137,6 +137,38 @@
   <p class="small matrix-links" data-i18n-html="matrix.links"><a href="/verify/">Experimentar no browser</a> · <a href="/schemas/">JSON Schemas Draft 2020-12</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/action.yml">GitHub&nbsp;Action</a></p>
 </section>
 
+<section aria-labelledby="interop">
+  <h2 id="interop" data-i18n="interop.h2">Interoperability &amp; Public Test Suites</h2>
+  <p data-i18n="interop.p">Independent public interoperability adapters and offline test suites in this repository.</p>
+  <div class="grid2 interop-grid">
+    <article class="card">
+      <span class="tag">OpenID AAuth</span>
+      <h3 data-i18n="interop.aauth.title">openid/aauth#8</h3>
+      <p data-i18n="interop.aauth.p">93/93 passing vectors.</p>
+      <p class="small" data-i18n-html="interop.aauth.links"><a href="https://github.com/Santiago1971/botvow/tree/main/interop/openid-aauth-8">interop/openid-aauth-8</a> · <a href="https://github.com/openid/aauth/issues/8">openid/aauth#8</a></p>
+    </article>
+    <article class="card">
+      <span class="tag">AP2</span>
+      <h3 data-i18n="interop.ap2.title">google-agentic-commerce/AP2#346</h3>
+      <p data-i18n="interop.ap2.p">45/45 passing vectors.</p>
+      <p class="small" data-i18n-html="interop.ap2.links"><a href="https://github.com/Santiago1971/botvow/tree/main/interop/ap2-346">interop/ap2-346</a> · <a href="https://github.com/google-agentic-commerce/AP2/issues/346">google-agentic-commerce/AP2#346</a></p>
+    </article>
+    <article class="card">
+      <span class="tag">A2A</span>
+      <h3 data-i18n="interop.a2a.title">a2aproject/A2A#2585</h3>
+      <p data-i18n="interop.a2a.p">37/37 passing fixture rows, and 5/5 passing offline replay vectors.</p>
+      <p class="small" data-i18n-html="interop.a2a.links"><a href="https://github.com/Santiago1971/botvow/tree/main/interop/a2a-2585">interop/a2a-2585</a> · <a href="https://github.com/a2aproject/A2A/issues/2585">a2aproject/A2A#2585</a></p>
+    </article>
+    <article class="card">
+      <span class="tag">MCP</span>
+      <h3 data-i18n="interop.mcp.title">Model Context Protocol</h3>
+      <p data-i18n="interop.mcp.p">Local MCP server on stdio in tools/mcp_server.py, with tools create_vow, verify_vow and check_mandate. The example in examples/mcp-tool-receipt/ co-signs a botvow/0.3 receipt of one tool call (tool name, SHA-256 of the arguments, and outcome) and verifies it offline in Python and Node.</p>
+      <p class="small" data-i18n-html="interop.mcp.links"><a href="https://github.com/Santiago1971/botvow/blob/main/tools/mcp_server.py">tools/mcp_server.py</a> · <a href="https://github.com/Santiago1971/botvow/tree/main/examples/mcp-tool-receipt">examples/mcp-tool-receipt</a></p>
+    </article>
+  </div>
+  <p class="mute small interop-note" data-i18n="interop.disclaimer">These are independent public interoperability adapters and test suites. No affiliation or endorsement is implied.</p>
+</section>
+
 <section lang="en" aria-labelledby="governance">
   <h2 id="governance">BotVow and agentic governance</h2>
   <p>Dell Technologies' 2027 predictions were published as Forbes brand content on 8 December 2026, by Jeff Clarke and John Roese: <a href="https://www.forbes.com/sites/delltechnologies/2026/12/08/2027-tech-predictions-welcome-to-the-age-of-agentic-governance/">2027 Tech Predictions: Welcome To The Age Of Agentic Governance</a>. The article is a prediction, not a news report. It says organisations will need a clear identity for each agent, and a record of which agent did what, on whose behalf, and with what authority. It also says authentication, authorisation and accountability have to be reinvented for agents. Dell's John Roese has described revoking that identity as a kill switch: without it, the agent can no longer open sessions, reach data, or talk to other agents (<a href="https://www.linkedin.com/posts/johnroese_agents-without-governance-are-incredibly-activity-7432861265225658368-2pTi">his account</a>). BotVow does not provide that switch.</p>
@@ -186,6 +218,6 @@
   <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="/assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
   </footer>
 </div>
-<script type="module" src="/js/site.js?v=20261224a"></script>
+<script type="module" src="/js/site.js?v=20261227a"></script>
 </body>
 </html>
