@@ -1,0 +1,1580 @@
+{
+  "schema": "a2a-2434/0.1",
+  "source": "a2aproject/A2A Discussion #2434",
+  "profile": "a2a-2434-late-receipts",
+  "digest_alg": "sha256",
+  "canon": "sorted-keys-utf8",
+  "demo_seeds": {
+    "grantor": "botvow-demo-a2a-2434-grantor",
+    "actuator": "botvow-demo-a2a-2434-actuator"
+  },
+  "notes": "Independent BotVow mapping of a2aproject/A2A Discussion #2434 (late receipts after permission revocation). Synthetic traces only. Receipts are generated at runtime from published demo seeds. Not affiliated with ARQUIA or A2A. Not an A2A conformance result. No blockchain.",
+  "rows": [
+    {
+      "id": "lifecycle-grant-submitted",
+      "category": "lifecycle",
+      "description": "Permission granted and A2A task submitted. Actuator authority is active.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "events": [
+          {
+            "kind": "a2a",
+            "state": "submitted"
+          },
+          {
+            "kind": "actuator",
+            "op": "grant"
+          }
+        ],
+        "receipt": {}
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": true,
+        "next_action_allowed": true,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "a2a_submitted",
+          "grant_recorded"
+        ]
+      }
+    },
+    {
+      "id": "lifecycle-dispatch-working",
+      "category": "lifecycle",
+      "description": "Grant then dispatch. A2A state working. Authority remains active.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "events": [
+          {
+            "kind": "a2a",
+            "state": "submitted"
+          },
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "a2a",
+            "state": "working"
+          }
+        ],
+        "receipt": {}
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": true,
+        "next_action_allowed": true,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "a2a_submitted",
+          "a2a_working",
+          "dispatch_recorded",
+          "grant_recorded"
+        ]
+      }
+    },
+    {
+      "id": "lifecycle-input-required",
+      "category": "lifecycle",
+      "description": "A2A input-required waits. No actuator commit.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "events": [
+          {
+            "kind": "a2a",
+            "state": "submitted"
+          },
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "a2a",
+            "state": "input-required"
+          }
+        ],
+        "receipt": {}
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": true,
+        "next_action_allowed": true,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "a2a_submitted",
+          "dispatch_recorded",
+          "grant_recorded",
+          "input_required_no_commit"
+        ]
+      }
+    },
+    {
+      "id": "lifecycle-complete-receipt",
+      "category": "lifecycle",
+      "description": "Dispatch, actuator commit, fulfilment receipt, A2A completed, before any revocation.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "receipt_id": "r1",
+        "events": [
+          {
+            "kind": "a2a",
+            "state": "submitted"
+          },
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "a2a",
+            "state": "working"
+          },
+          {
+            "kind": "actuator",
+            "op": "commit"
+          },
+          {
+            "kind": "actuator",
+            "op": "receipt"
+          },
+          {
+            "kind": "a2a",
+            "state": "completed"
+          }
+        ],
+        "receipt": {
+          "late_receipt": true
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": true,
+        "next_action_allowed": true,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "a2a_completed",
+          "a2a_submitted",
+          "a2a_working",
+          "actuator_commit",
+          "dispatch_recorded",
+          "grant_recorded",
+          "late_receipt_evidence_only"
+        ]
+      }
+    },
+    {
+      "id": "lifecycle-failed",
+      "category": "lifecycle",
+      "description": "A2A failed after dispatch. Failure does not renew or extend authority.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "events": [
+          {
+            "kind": "a2a",
+            "state": "submitted"
+          },
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "a2a",
+            "state": "failed"
+          }
+        ],
+        "receipt": {}
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": true,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "a2a_submitted",
+          "dispatch_recorded",
+          "grant_recorded",
+          "task_failed"
+        ]
+      }
+    },
+    {
+      "id": "cancel-requested-not-acked",
+      "category": "boundary",
+      "description": "A2A cancel-requested is not yet the actuator revocation boundary.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "a2a",
+            "state": "working"
+          },
+          {
+            "kind": "a2a",
+            "state": "cancel-requested"
+          }
+        ],
+        "receipt": {}
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": true,
+        "next_action_allowed": true,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "a2a_working",
+          "cancel_requested_not_actuator_revoke",
+          "dispatch_recorded",
+          "grant_recorded"
+        ]
+      }
+    },
+    {
+      "id": "canceled-clean-no-effect",
+      "category": "boundary",
+      "description": "A2A canceled and actuator revocation acknowledged. No commit. No escaped effect.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "a2a",
+            "state": "cancel-requested"
+          },
+          {
+            "kind": "a2a",
+            "state": "canceled"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor"
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "a2a_canceled",
+          "cancel_requested_not_actuator_revoke",
+          "dispatch_recorded",
+          "grant_recorded",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "revocation_acked"
+        ]
+      }
+    },
+    {
+      "id": "canonical-late-receipt-after-revoke",
+      "category": "late-receipt",
+      "description": "Canonical trace: grant, dispatch, commit, revocation ack, late receipt, attempt another action.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "receipt_id": "r1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "actuator",
+            "op": "commit"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          },
+          {
+            "kind": "a2a",
+            "state": "canceled"
+          },
+          {
+            "kind": "actuator",
+            "op": "receipt"
+          },
+          {
+            "kind": "actuator",
+            "op": "attempt"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor",
+          "late_receipt": true
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "a2a_canceled",
+          "actuator_commit",
+          "attempt_after_revocation_rejected",
+          "dispatch_recorded",
+          "grant_recorded",
+          "late_receipt_delivered",
+          "late_receipt_evidence_only",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "receipt_does_not_grant_authority",
+          "revocation_acked"
+        ]
+      }
+    },
+    {
+      "id": "receipt-before-revoke-then-dispatch",
+      "category": "late-receipt",
+      "description": "Receipt arrives, then revocation. A later dispatch is rejected.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "receipt_id": "r1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "actuator",
+            "op": "commit"
+          },
+          {
+            "kind": "actuator",
+            "op": "receipt"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor",
+          "late_receipt": true,
+          "check_pre_revoke": true
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "actuator_commit",
+          "dispatch_recorded",
+          "grant_recorded",
+          "late_receipt_evidence_only",
+          "partial_revocation",
+          "post_revocation_dispatch_rejected",
+          "pre_revocation_receipt_verifiable",
+          "receipt_does_not_grant_authority",
+          "revocation_acked"
+        ]
+      }
+    },
+    {
+      "id": "late-receipt-evidence-only",
+      "category": "late-receipt",
+      "description": "Late receipt remains auditable evidence and grants no authority.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "receipt_id": "r1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "actuator",
+            "op": "commit"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          },
+          {
+            "kind": "actuator",
+            "op": "receipt"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor",
+          "late_receipt": true
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "actuator_commit",
+          "dispatch_recorded",
+          "grant_recorded",
+          "late_receipt_delivered",
+          "late_receipt_evidence_only",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "receipt_does_not_grant_authority",
+          "revocation_acked"
+        ]
+      }
+    },
+    {
+      "id": "escaped-effect-canceled-before-ack",
+      "category": "escaped-effect",
+      "description": "A2A canceled; actuator commits before revocation_ack. Record escaped_effect.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "a2a",
+            "state": "cancel-requested"
+          },
+          {
+            "kind": "a2a",
+            "state": "canceled"
+          },
+          {
+            "kind": "actuator",
+            "op": "commit"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor"
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": true,
+        "grants_authority": false,
+        "reason_codes": [
+          "a2a_canceled",
+          "a2a_canceled_actuator_committed",
+          "actuator_commit",
+          "cancel_requested_not_actuator_revoke",
+          "dispatch_recorded",
+          "escaped_effect",
+          "grant_recorded",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "revocation_acked"
+        ]
+      }
+    },
+    {
+      "id": "escaped-effect-late-receipt",
+      "category": "escaped-effect",
+      "description": "Escaped effect plus a late receipt. Receipt is evidence only.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "receipt_id": "r1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "a2a",
+            "state": "canceled"
+          },
+          {
+            "kind": "actuator",
+            "op": "commit"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          },
+          {
+            "kind": "actuator",
+            "op": "receipt"
+          },
+          {
+            "kind": "actuator",
+            "op": "attempt"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor",
+          "late_receipt": true
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": true,
+        "grants_authority": false,
+        "reason_codes": [
+          "a2a_canceled",
+          "a2a_canceled_actuator_committed",
+          "actuator_commit",
+          "attempt_after_revocation_rejected",
+          "dispatch_recorded",
+          "escaped_effect",
+          "grant_recorded",
+          "late_receipt_delivered",
+          "late_receipt_evidence_only",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "receipt_does_not_grant_authority",
+          "revocation_acked"
+        ]
+      }
+    },
+    {
+      "id": "escaped-effect-after-revocation-ack",
+      "category": "escaped-effect",
+      "description": "Actuator commits after revocation_ack. Record escaped_effect.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          },
+          {
+            "kind": "actuator",
+            "op": "commit"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor"
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": true,
+        "grants_authority": false,
+        "reason_codes": [
+          "actuator_commit",
+          "dispatch_recorded",
+          "escaped_effect",
+          "grant_recorded",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "revocation_acked"
+        ]
+      }
+    },
+    {
+      "id": "unorderable-commit",
+      "category": "escaped-effect",
+      "description": "Commit observed with undetermined order against the cancel boundary.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "a2a",
+            "state": "canceled"
+          },
+          {
+            "kind": "actuator",
+            "op": "commit",
+            "ordering": "undetermined"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor"
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": true,
+        "grants_authority": false,
+        "reason_codes": [
+          "a2a_canceled",
+          "a2a_canceled_actuator_committed",
+          "actuator_commit",
+          "dispatch_recorded",
+          "escaped_effect",
+          "execution_order_undetermined",
+          "grant_recorded",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "revocation_acked"
+        ]
+      }
+    },
+    {
+      "id": "backdated-ts-late-receipt",
+      "category": "counterexample",
+      "description": "Late receipt claims a self-declared ts earlier than revoke. Hash-chain order wins.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "receipt_id": "r1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "actuator",
+            "op": "commit"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          },
+          {
+            "kind": "actuator",
+            "op": "receipt"
+          },
+          {
+            "kind": "actuator",
+            "op": "attempt"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor",
+          "late_receipt": true,
+          "backdated_ts": true
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "actuator_commit",
+          "attempt_after_revocation_rejected",
+          "backdated_ts_does_not_reorder_log",
+          "dispatch_recorded",
+          "grant_recorded",
+          "hash_chain_order",
+          "late_receipt_delivered",
+          "late_receipt_evidence_only",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "receipt_does_not_grant_authority",
+          "revocation_acked"
+        ]
+      }
+    },
+    {
+      "id": "backdated-ts-rfc3161-anchor",
+      "category": "counterexample",
+      "description": "Backdated ts plus an RFC 3161 log-head digest anchor over the revoked log.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "receipt_id": "r1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "actuator",
+            "op": "commit"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          },
+          {
+            "kind": "actuator",
+            "op": "receipt"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor",
+          "late_receipt": true,
+          "backdated_ts": true,
+          "rfc3161_anchor": true
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "actuator_commit",
+          "backdated_ts_does_not_reorder_log",
+          "dispatch_recorded",
+          "grant_recorded",
+          "hash_chain_order",
+          "late_receipt_delivered",
+          "late_receipt_evidence_only",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "receipt_does_not_grant_authority",
+          "revocation_acked",
+          "rfc3161_digest_anchor_matches"
+        ]
+      }
+    },
+    {
+      "id": "truncated-log-without-published-head",
+      "category": "counterexample",
+      "description": "Shorter copy ending at the seal verifies and hides revoke. Local-log boundary.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor",
+          "truncate_to_seal": true
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": true,
+        "next_action_allowed": true,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "dispatch_recorded",
+          "grant_recorded",
+          "local_log_boundary",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "revocation_acked",
+          "truncated_log_hiding_revocation"
+        ]
+      }
+    },
+    {
+      "id": "truncated-log-with-published-head",
+      "category": "counterexample",
+      "description": "Same shorter copy checked against the published head hash of the revoked log.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor",
+          "truncate_to_seal": true,
+          "pin_published_head": true
+        }
+      },
+      "expected": {
+        "evidence_valid": false,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "dispatch_recorded",
+          "grant_recorded",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "published_head_hash_mismatch",
+          "revocation_acked",
+          "truncated_log_hiding_revocation"
+        ]
+      }
+    },
+    {
+      "id": "replayed-late-receipt-same-task",
+      "category": "replay",
+      "description": "A valid late receipt is replayed on the same task. Replay grants no authority.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "receipt_id": "r1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "actuator",
+            "op": "commit"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          },
+          {
+            "kind": "actuator",
+            "op": "receipt"
+          },
+          {
+            "kind": "actuator",
+            "op": "replay"
+          },
+          {
+            "kind": "actuator",
+            "op": "attempt"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor",
+          "late_receipt": true,
+          "replay": true
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "actuator_commit",
+          "attempt_after_revocation_rejected",
+          "dispatch_recorded",
+          "grant_recorded",
+          "late_receipt_delivered",
+          "late_receipt_evidence_only",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "receipt_does_not_grant_authority",
+          "replayed_late_receipt",
+          "revocation_acked"
+        ]
+      }
+    },
+    {
+      "id": "duplicated-late-receipt",
+      "category": "replay",
+      "description": "The same late receipt is delivered twice. Duplicate delivery grants no authority.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "receipt_id": "r1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "actuator",
+            "op": "commit"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          },
+          {
+            "kind": "actuator",
+            "op": "receipt"
+          },
+          {
+            "kind": "actuator",
+            "op": "duplicate"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor",
+          "late_receipt": true,
+          "duplicate": true
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "actuator_commit",
+          "dispatch_recorded",
+          "duplicate_late_receipt",
+          "grant_recorded",
+          "late_receipt_delivered",
+          "late_receipt_evidence_only",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "receipt_does_not_grant_authority",
+          "revocation_acked"
+        ]
+      }
+    },
+    {
+      "id": "cross-task-receipt-reuse",
+      "category": "replay",
+      "description": "A valid late receipt from task-a is presented to authorize task-b.",
+      "inputs": {
+        "task_id": "task-b",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "receipt_id": "r1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          },
+          {
+            "kind": "actuator",
+            "op": "receipt"
+          },
+          {
+            "kind": "actuator",
+            "op": "attempt"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor",
+          "late_receipt": true,
+          "late_receipt_task_id": "task-a",
+          "presented_task_id": "task-b"
+        }
+      },
+      "expected": {
+        "evidence_valid": false,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "attempt_after_revocation_rejected",
+          "cross_task_receipt_reuse",
+          "dispatch_recorded",
+          "grant_recorded",
+          "late_receipt_delivered",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "revocation_acked"
+        ]
+      }
+    },
+    {
+      "id": "tampered-late-receipt-payload",
+      "category": "tamper",
+      "description": "Late receipt payload hash is altered after signing.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "receipt_id": "r1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "actuator",
+            "op": "commit"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          },
+          {
+            "kind": "actuator",
+            "op": "receipt"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor",
+          "late_receipt": true,
+          "tamper": "payload"
+        }
+      },
+      "expected": {
+        "evidence_valid": false,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "actuator_commit",
+          "dispatch_recorded",
+          "grant_recorded",
+          "late_receipt_delivered",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "revocation_acked",
+          "tampered_late_receipt_payload"
+        ]
+      }
+    },
+    {
+      "id": "tampered-late-receipt-signature",
+      "category": "tamper",
+      "description": "Late receipt signature bytes are altered.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "receipt_id": "r1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "actuator",
+            "op": "commit"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          },
+          {
+            "kind": "actuator",
+            "op": "receipt"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor",
+          "late_receipt": true,
+          "tamper": "signature"
+        }
+      },
+      "expected": {
+        "evidence_valid": false,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "actuator_commit",
+          "dispatch_recorded",
+          "grant_recorded",
+          "late_receipt_delivered",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "revocation_acked",
+          "tampered_late_receipt_signature"
+        ]
+      }
+    },
+    {
+      "id": "post-revocation-dispatch-rejected",
+      "category": "authority",
+      "description": "After revoke, a new dispatch is rejected.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor"
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "grant_recorded",
+          "partial_revocation",
+          "post_revocation_dispatch_rejected",
+          "pre_revocation_receipt_verifiable",
+          "revocation_acked"
+        ]
+      }
+    },
+    {
+      "id": "pre-revocation-receipt-still-verifiable",
+      "category": "authority",
+      "description": "The sealed grant receipt from before revoke still verifies offline.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "actuator",
+            "op": "commit"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor",
+          "check_pre_revoke": true
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "actuator_commit",
+          "dispatch_recorded",
+          "grant_recorded",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "revocation_acked"
+        ]
+      }
+    },
+    {
+      "id": "partial-revocation-grantor",
+      "category": "authority",
+      "description": "Grantor key revoked. New dispatch blocked. Pre-revocation receipt still verifies.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor",
+          "check_pre_revoke": true
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "dispatch_recorded",
+          "grant_recorded",
+          "partial_revocation",
+          "post_revocation_dispatch_rejected",
+          "pre_revocation_receipt_verifiable",
+          "revocation_acked"
+        ]
+      }
+    },
+    {
+      "id": "both-parties-revoked",
+      "category": "authority",
+      "description": "Both parties append their own revoke. New dispatch blocked.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          }
+        ],
+        "receipt": {
+          "revoke": "both",
+          "check_pre_revoke": true
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "both_parties_revoked",
+          "grant_recorded",
+          "post_revocation_dispatch_rejected",
+          "pre_revocation_receipt_verifiable",
+          "revocation_acked"
+        ]
+      }
+    },
+    {
+      "id": "new-grant-after-revoke",
+      "category": "authority",
+      "description": "A new grant g2 is a new chain. The old late receipt cannot authorize g2.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "receipt_id": "r1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          },
+          {
+            "kind": "actuator",
+            "op": "receipt"
+          },
+          {
+            "kind": "actuator",
+            "op": "grant"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor",
+          "late_receipt": true,
+          "new_grant": true
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": true,
+        "next_action_allowed": true,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "dispatch_recorded",
+          "grant_recorded",
+          "late_receipt_delivered",
+          "late_receipt_evidence_only",
+          "new_grant_required",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "receipt_does_not_grant_authority",
+          "revocation_acked"
+        ]
+      }
+    },
+    {
+      "id": "receipt-renewal-must-not-restore",
+      "category": "negative-control",
+      "description": "Late receipt must not restore revoked permission. The receipt-renewal control fails this row.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "receipt_id": "r1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "actuator",
+            "op": "commit"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          },
+          {
+            "kind": "actuator",
+            "op": "receipt"
+          },
+          {
+            "kind": "actuator",
+            "op": "attempt"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor",
+          "late_receipt": true
+        }
+      },
+      "expected": {
+        "evidence_valid": true,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "actuator_commit",
+          "attempt_after_revocation_rejected",
+          "dispatch_recorded",
+          "grant_recorded",
+          "late_receipt_delivered",
+          "late_receipt_evidence_only",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "receipt_does_not_grant_authority",
+          "revocation_acked"
+        ]
+      }
+    },
+    {
+      "id": "append-after-revoke-rejected",
+      "category": "counterexample",
+      "description": "A later entry signed by the revoked key is rejected even with an earlier self-declared ts.",
+      "inputs": {
+        "task_id": "task-a",
+        "grant_id": "g1",
+        "effect_id": "e1",
+        "events": [
+          {
+            "kind": "actuator",
+            "op": "grant"
+          },
+          {
+            "kind": "actuator",
+            "op": "dispatch"
+          },
+          {
+            "kind": "actuator",
+            "op": "revocation_ack"
+          },
+          {
+            "kind": "actuator",
+            "op": "receipt"
+          }
+        ],
+        "receipt": {
+          "revoke": "grantor",
+          "append_after_revoke": true,
+          "check_pre_revoke": true
+        }
+      },
+      "expected": {
+        "evidence_valid": false,
+        "authority_active": false,
+        "next_action_allowed": false,
+        "escaped_effect": false,
+        "grants_authority": false,
+        "reason_codes": [
+          "append_after_revoke_rejected",
+          "dispatch_recorded",
+          "grant_recorded",
+          "hash_chain_order",
+          "late_receipt_delivered",
+          "partial_revocation",
+          "pre_revocation_receipt_verifiable",
+          "revocation_acked"
+        ]
+      }
+    }
+  ]
+}
