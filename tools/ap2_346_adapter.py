@@ -776,11 +776,21 @@ def compare_row(got, expected):
 
 
 def format_table(results):
-    headers = ["id", "native_verdict", "disposition", "finding", "receipts_created", "refusal_recorded"]
+    headers = ["id", "native_verdict", "disposition", "finding", "receipts_created", "refusal_recorded", "open"]
     lines = ["# schema: " + SCHEMA, "\t".join(headers)]
     for got in results:
         values = [got.get(h) for h in headers]
-        lines.append("\t".join("" if v is None else str(v).lower() if isinstance(v, bool) else str(v) for v in values))
+        cells = []
+        for v in values:
+            if v is None:
+                cells.append("")
+            elif isinstance(v, bool):
+                cells.append(str(v).lower())
+            elif isinstance(v, list):
+                cells.append(json.dumps(v, ensure_ascii=False))
+            else:
+                cells.append(str(v))
+        lines.append("\t".join(cells))
     return "\n".join(lines)
 
 

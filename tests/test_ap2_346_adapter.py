@@ -235,6 +235,42 @@ class Ap2VectorFileTests(unittest.TestCase):
         self.assertEqual(payload["count"], ROW_COUNT)
         self.assertEqual(payload["failed"], 0)
 
+    def test_table_open_column_matches_json(self):
+        if not botvow.has_mldsa():
+            self.skipTest("ML-DSA-87 unavailable")
+        table = subprocess.run([sys.executable, RUNNER, "--table"], capture_output=True, text=True, cwd=ROOT)
+        self.assertEqual(table.returncode, 0, table.stderr)
+        js = subprocess.run([sys.executable, RUNNER, "--json"], capture_output=True, text=True, cwd=ROOT)
+        self.assertEqual(js.returncode, 0, js.stderr)
+        payload = json.loads(js.stdout)
+        lines = [line for line in table.stdout.splitlines() if line and not line.startswith("#")]
+        headers = lines[0].split("\t")
+        self.assertIn("open", headers)
+        self.assertEqual(headers[headers.index("refusal_recorded") + 1], "open")
+        open_idx = headers.index("open")
+        json_by_id = {row["id"]: row for row in payload["rows"]}
+        self.assertEqual(len(lines) - 1, ROW_COUNT)
+        for line in lines[1:]:
+            cells = line.split("\t")
+            row_id = cells[0]
+            expected = json_by_id[row_id]["open"]
+            expected_cell = "" if expected is None else json.dumps(expected, ensure_ascii=False)
+            self.assertEqual(cells[open_idx], expected_cell, row_id)
+        by_id = {line.split("\t")[0]: line.split("\t") for line in lines[1:]}
+        self.assertEqual(
+            by_id["lookup-unavailable-after-verified-consumption-only"][open_idx],
+            '["debit", "receipt"]',
+        )
+        self.assertEqual(
+            by_id["lookup-unavailable-after-verified-debit"][open_idx],
+            '["receipt"]',
+        )
+        _bundle, results, _failures = ap.run_bundle(VECTORS_PATH)
+        formatted = ap.format_table(results)
+        self.assertIn("\topen", formatted.splitlines()[1])
+        self.assertEqual(ap.format_table([{"id": "none-open", "open": None}]).splitlines()[-1].split("\t")[-1], "")
+        self.assertEqual(ap.format_table([{"id": "empty-open", "open": []}]).splitlines()[-1].split("\t")[-1], "[]")
+
     def test_cli_fails_when_expected_disagrees(self):
         if not botvow.has_mldsa():
             self.skipTest("ML-DSA-87 unavailable")
