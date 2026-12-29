@@ -15,6 +15,16 @@ import (
 	"unicode/utf8"
 )
 
+// CanonicalizeJSON parses one JSON document and returns its RFC 8785 canonical
+// bytes. A parse failure is returned as err. The function does not panic.
+func CanonicalizeJSON(data []byte) ([]byte, error) {
+	v, err := parseJSON(data)
+	if err != nil {
+		return nil, err
+	}
+	return canon(v), nil
+}
+
 func parseJSON(data []byte) (any, error) {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.UseNumber()

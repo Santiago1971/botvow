@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Offline /verify page. Same-origin examples only. No uploads, no third-party scripts.
-import { initLang } from "/js/i18n.js?v=20261229c";
-import { STRINGS } from "/js/strings.js?v=20261229c";
+import { initLang } from "/js/i18n.js?v=20261229d";
+import { STRINGS } from "/js/strings.js?v=20261229d";
 import { checkMandate, inspectReceipt, webCryptoSupport } from "/js/botvow-browser.mjs";
 import { flipJsonText } from "/verify/tamper.mjs";
+import { bindPlayground, initPlayground } from "/verify/playground.mjs?v=20261229d";
 
 const L = initLang({ storageKey: "botvow-lang", origin: "https://botvow.org", path: "/verify/", strings: STRINGS });
 const $ = (id) => document.getElementById(id);
@@ -315,6 +316,18 @@ async function restoreAndVerify() {
   await runVerify();
 }
 
+function setPageTab(next) {
+  const verifyOn = next !== "play";
+  $("tabVerify").setAttribute("aria-selected", verifyOn ? "true" : "false");
+  $("tabVerify").setAttribute("aria-pressed", verifyOn ? "true" : "false");
+  $("tabPlay").setAttribute("aria-selected", verifyOn ? "false" : "true");
+  $("tabPlay").setAttribute("aria-pressed", verifyOn ? "false" : "true");
+  $("verifyPane").hidden = !verifyOn;
+  $("playPane").hidden = verifyOn;
+}
+
+$("tabVerify").addEventListener("click", () => setPageTab("verify"));
+$("tabPlay").addEventListener("click", () => setPageTab("play"));
 $("modeReceipt").addEventListener("click", () => { hideFlipUi(); snapshot = null; setMode("receipt"); });
 $("modeMandate").addEventListener("click", () => { hideFlipUi(); snapshot = null; setMode("mandate"); });
 $("verificar").addEventListener("click", () => runVerify());
@@ -336,10 +349,10 @@ document.querySelectorAll("[data-example]").forEach((btn) => {
   btn.addEventListener("click", () => loadExample(btn.dataset.example));
 });
 
+bindPlayground();
+await initPlayground(L);
+
 const support = await webCryptoSupport();
-if (!support.sha256 || !support.ed25519) {
+if (!support.sha256 && !support.ed25519) {
   $("semEd").hidden = false;
-  $("verificar").disabled = true;
-  $("flipByte").disabled = true;
-  document.querySelectorAll("[data-example]").forEach((btn) => { btn.disabled = true; });
 }

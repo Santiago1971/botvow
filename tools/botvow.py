@@ -213,8 +213,42 @@ def verify_log(log, expected_head=None):
     return verify(log, expected_head)
 
 
+def parse_receipt_json(raw):
+    """Parse receipt JSON bytes or text. Returns (value, errors). Never raises."""
+    if raw is None:
+        return None, ["empty input"]
+    if isinstance(raw, bytes):
+        if not raw:
+            return None, ["empty input"]
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            return None, ["malformed JSON (invalid UTF-8)"]
+    else:
+        text = str(raw)
+        if not text.strip():
+            return None, ["empty input"]
+    try:
+        return json.loads(text), []
+    except json.JSONDecodeError as exc:
+        return None, [f"malformed JSON ({exc})"]
+    except RecursionError:
+        return None, ["malformed JSON (nesting too deep)"]
+    except (ValueError, TypeError, UnicodeError) as exc:
+        return None, [f"malformed JSON ({exc})"]
+
+
 def verify(log, expected_head=None):
     """Same rules for every party, Bot or agent. Returns a list of errors (empty = OK)."""
+    try:
+        return _verify_rules(log, expected_head)
+    except RecursionError:
+        return ["malformed receipt (nesting too deep)"]
+    except (TypeError, AttributeError, ValueError, KeyError) as exc:
+        return [f"malformed receipt ({exc})"]
+
+
+def _verify_rules(log, expected_head=None):
     leaked = private_key_field_errors(log)
     if leaked: return leaked
     errors = []
@@ -223,14 +257,19 @@ def verify(log, expected_head=None):
         return verify_v2(log, expected_head)
     if isinstance(log[0], dict) and log[0].get("spec") == SPEC_V3:
         return verify_v3(log, expected_head)
-    g = log[0]
-    if isinstance(g, dict) and isinstance(g.get("content"), dict) and any(
-            isinstance(p, dict) and ("pq_pubkey" in p or "pq_alg" in p) for p in g["content"].get("parties", []) or []):
-        errors.append("downgrade: botvow/0.2 keys (pq_pubkey) in a receipt labelled botvow/0.1; refused")
-    if g.get("type") != "genesis" or g.get("seq") != 0 or g.get("prev_hash") != GENESIS_PREV:
+    g = log[0] if isinstance(log[0], dict) else None
+    parties_raw = []
+    if g and isinstance(g.get("content"), dict):
+        raw_parties = g["content"].get("parties", [])
+        parties_raw = raw_parties if isinstance(raw_parties, list) else []
+        if any(isinstance(p, dict) and ("pq_pubkey" in p or "pq_alg" in p) for p in parties_raw):
+            errors.append("downgrade: botvow/0.2 keys (pq_pubkey) in a receipt labelled botvow/0.1; refused")
+    if not g or g.get("type") != "genesis" or g.get("seq") != 0 or g.get("prev_hash") != GENESIS_PREV:
         errors.append("entry 0 is not a valid genesis")
     keys, kinds = {}, {}
-    for p in g.get("content", {}).get("parties", []):
+    for p in parties_raw:
+        if not isinstance(p, dict):
+            errors.append("genesis: invalid party key"); continue
         if set(p) - PARTY_KEYS: errors.append(f"genesis: party {p.get('name')} has fields outside the BotVow rules: {sorted(set(p) - PARTY_KEYS)}")
         if p.get("kind", "bot") not in PARTY_KINDS: errors.append(f"genesis: party kind {p.get('kind')!r} not allowed")
         try:
@@ -243,27 +282,46 @@ def verify(log, expected_head=None):
     parties = set(keys)
     prev = None
     for i, e in enumerate(log):
+        if not isinstance(e, dict):
+            errors.append(f"entry {i}: fields differ from the BotVow rules")
+            prev = e
+            continue
         tag = f"entry {i} ({e.get('type')})"
         if set(e) != ENTRY_KEYS: errors.append(f"{tag}: fields differ from the BotVow rules (extra: {sorted(set(e) - ENTRY_KEYS)}, missing: {sorted(ENTRY_KEYS - set(e))})")
         if e.get("spec") != SPEC: errors.append(f"{tag}: unknown spec {e.get('spec')!r}")
         if e.get("type") not in TYPES: errors.append(f"{tag}: entry type not allowed by the BotVow rules")
-        if e.get("chain_id") != g.get("chain_id"): errors.append(f"{tag}: chain_id mismatch (splice?)")
+        if e.get("chain_id") != (g.get("chain_id") if g else None): errors.append(f"{tag}: chain_id mismatch (splice?)")
         if e.get("seq") != i: errors.append(f"{tag}: seq {e.get('seq')} != position {i} (deleted/reordered entry)")
         if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", str(e.get("ts", ""))): errors.append(f"{tag}: ts must be RFC 3339 UTC (…Z)")
-        if i > 0 and prev is not None and e.get("prev_hash") != prev.get("entry_hash"):
+        if i > 0 and isinstance(prev, dict) and e.get("prev_hash") != prev.get("entry_hash"):
             errors.append(f"{tag}: prev_hash does not match hash of entry {i-1} (broken chain)")
-        if entry_hash(e) != e.get("entry_hash"): errors.append(f"{tag}: entry_hash does not match content (entry was modified)")
+        try:
+            hash_ok = entry_hash(e) == e.get("entry_hash")
+        except Exception:
+            hash_ok = False
+        if not hash_ok: errors.append(f"{tag}: entry_hash does not match content (entry was modified)")
         c = e.get("content", {})
         if not isinstance(c, dict): errors.append(f"{tag}: content must be an object"); c = {}
         bad = FORBIDDEN_CONTENT_KEYS & set(c)
         if bad: errors.append(f"{tag}: own rules or exceptions are not allowed ({sorted(bad)}) - every party follows the same BotVow rules")
         if has_float(e): errors.append(f"{tag}: floating-point numbers are not allowed (canonical form)")
-        signed_by = set(); msg = canon(body_of(e))
-        for s in e.get("signatures", []):
-            if set(s) != SIG_KEYS: errors.append(f"{tag}: signature fields differ from the rules")
+        signed_by = set()
+        try:
+            msg = canon(body_of(e))
+        except Exception:
+            msg = None
+            errors.append(f"{tag}: content cannot be canonicalised")
+        sigs = e.get("signatures", [])
+        if not isinstance(sigs, list):
+            errors.append(f"{tag}: signatures must be a list"); sigs = []
+        for s in sigs:
+            if not isinstance(s, dict) or set(s) != SIG_KEYS:
+                errors.append(f"{tag}: signature fields differ from the rules"); continue
             k = keys.get(s.get("kid"))
             if k is None or s.get("alg") != "Ed25519":
                 errors.append(f"{tag}: signature by unknown key or algorithm {s.get('kid')}"); continue
+            if msg is None:
+                errors.append(f"{tag}: INVALID signature by {s['kid']}"); continue
             try: k.verify(ub64u(s["sig"]), msg); signed_by.add(s["kid"])
             except Exception: errors.append(f"{tag}: INVALID signature by {s['kid']}")
         if e.get("author") not in signed_by: errors.append(f"{tag}: author did not sign")
@@ -271,11 +329,13 @@ def verify(log, expected_head=None):
         if "summary" in c:
             if c.get("consent_to_publish_summary") is not True: errors.append(f"{tag}: summary without consent of both parties")
             if sha256_hex(str(c["summary"]).encode()) != c.get("summary_sha256"): errors.append(f"{tag}: summary does not match summary_sha256")
-        if i > 0 and prev is not None and prev.get("type") == "seal": errors.append(f"{tag}: nothing may follow a seal")
+        if i > 0 and isinstance(prev, dict) and prev.get("type") == "seal": errors.append(f"{tag}: nothing may follow a seal")
         prev = e
-    if log[-1].get("type") != "seal": errors.append("last entry is not a seal (log may be truncated)")
-    elif log[-1].get("content", {}).get("entries") != len(log) - 1: errors.append("seal entry count does not match")
-    if expected_head and log[-1].get("entry_hash") != expected_head:
+    last = log[-1] if isinstance(log[-1], dict) else None
+    if not last or last.get("type") != "seal": errors.append("last entry is not a seal (log may be truncated)")
+    elif not isinstance(last.get("content"), dict) or last.get("content", {}).get("entries") != len(log) - 1:
+        errors.append("seal entry count does not match")
+    if expected_head and (not last or last.get("entry_hash") != expected_head):
         errors.append("head hash differs from the published head (truncation or fork)")
     return errors
 
@@ -929,8 +989,12 @@ def write_json(path, obj, mode=0o644):
     os.chmod(path, mode)
 
 def load_json(path):
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)
+    with open(path, "rb") as f:
+        raw = f.read()
+    value, errors = parse_receipt_json(raw)
+    if errors:
+        raise ValueError(errors[0])
+    return value
 
 def load_party_file(path, need_private=False):
     rec = load_json(path)

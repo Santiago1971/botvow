@@ -13,7 +13,11 @@
   background:transparent;border:1px solid var(--ink);padding:.55rem 1rem;
   font:500 .78rem var(--font-ui);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:var(--ink)
 }
-.modes button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.modes button[aria-pressed="true"],.modes button[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+#playPane textarea.mono,#verifyPane textarea.mono{min-height:10rem}
+#playDigest{width:100%;font:.85rem/1.4 var(--font-ui);padding:.55rem .7rem;border:1px solid var(--line);background:var(--sheet);color:var(--ink)}
+#playJsonStatus.bad{color:#8a1c1c}
+#playJsonStatus.ok{color:#1d6b32}
 .modes button:hover,.modes button:focus-visible{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .hero{padding:2rem 0 1.4rem}
 .hero h1{max-width:22em}

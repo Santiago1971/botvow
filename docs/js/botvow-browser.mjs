@@ -96,8 +96,54 @@ export async function webCryptoSupport(subtle = subtleOf()) {
   return out;
 }
 
+let nobleEdPromise = null;
+async function loadNobleEd25519() {
+  if (!nobleEdPromise) {
+    nobleEdPromise = (async () => {
+      const edCandidates = [
+        new URL("./vendor/noble-ed25519/index.js", import.meta.url),
+        new URL("../docs/vendor/noble-ed25519/index.js", import.meta.url),
+      ];
+      const hashCandidates = [
+        new URL("./vendor/noble-hashes/sha2.js", import.meta.url),
+        new URL("../docs/vendor/noble-hashes/sha2.js", import.meta.url),
+      ];
+      let ed = null;
+      let sha2 = null;
+      let last = null;
+      for (const url of edCandidates) {
+        try {
+          ed = await import(url.href);
+          break;
+        } catch (err) {
+          last = err;
+        }
+      }
+      for (const url of hashCandidates) {
+        try {
+          sha2 = await import(url.href);
+          break;
+        } catch (err) {
+          last = err;
+        }
+      }
+      if (!ed || !sha2) throw last || new Error("embedded Ed25519 code could not be loaded");
+      ed.hashes.sha512 = sha2.sha512;
+      ed.hashes.sha512Async = async (message) => sha2.sha512(message);
+      return { ed, sha256: sha2.sha256 };
+    })();
+  }
+  return nobleEdPromise;
+}
+
 export async function sha256Hex(bytes, subtle = subtleOf()) {
-  return hex(await subtle.digest("SHA-256", bytes));
+  if (subtle) {
+    try {
+      return hex(await subtle.digest("SHA-256", bytes));
+    } catch { /* fall through to the local hash */ }
+  }
+  const noble = await loadNobleEd25519();
+  return hex(noble.sha256(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)));
 }
 
 async function kidOf(pubBytes, subtle) {
@@ -114,9 +160,15 @@ async function entryHash(e, subtle) {
 
 async function ed25519Verify(rawPub, sig, msg, subtle) {
   if (rawPub.length !== ED25519_PUB_LEN || sig.length !== ED25519_SIG_LEN) return false;
+  if (subtle) {
+    try {
+      const key = await subtle.importKey("raw", rawPub, { name: "Ed25519" }, false, ["verify"]);
+      return await subtle.verify({ name: "Ed25519" }, key, sig, msg);
+    } catch { /* fall through to the local verifier */ }
+  }
   try {
-    const key = await subtle.importKey("raw", rawPub, { name: "Ed25519" }, false, ["verify"]);
-    return await subtle.verify({ name: "Ed25519" }, key, sig, msg);
+    const noble = await loadNobleEd25519();
+    return noble.ed.verify(sig, msg, rawPub);
   } catch {
     return false;
   }
@@ -506,7 +558,11 @@ async function verifyHybrid(log, spec, options, subtle) {
  */
 export async function verifyReceipt(receipt, options = {}, subtle = subtleOf()) {
   try {
-    if (!subtle) return finishVerify(receipt, ["Web Crypto is not available in this browser"], options);
+    if (!subtle) {
+      try { await loadNobleEd25519(); } catch {
+        return finishVerify(receipt, ["Web Crypto is not available in this browser"], options);
+      }
+    }
     const leaked = privateKeyFieldErrors(receipt);
     if (leaked.length) return finishVerify(receipt, leaked, options);
     if (!Array.isArray(receipt) || !receipt.length) return finishVerify(receipt, ["empty log"], options);
@@ -581,7 +637,8 @@ export async function inspectReceipt(receipt, options = {}, subtle = subtleOf())
       try { hashOk = (await entryHash(e, subtle)) === e.entry_hash; } catch { hashOk = false; }
       const prevOk = i === 0 ? e.prev_hash === GENESIS_PREV : (isObj(receipt[i - 1]) && e.prev_hash === receipt[i - 1].entry_hash);
       const signatures = [];
-      const msg = canon(bodyOf(e));
+      let msg = null;
+      try { msg = canon(bodyOf(e)); } catch { msg = null; }
       const partyMap = {};
       for (const p of parties) partyMap[p.kid] = p;
       const genesisParties = Array.isArray(receipt[0] && receipt[0].content && receipt[0].content.parties)
@@ -591,7 +648,7 @@ export async function inspectReceipt(receipt, options = {}, subtle = subtleOf())
         const row = { kid: s.kid, alg: s.alg, ok: false };
         try {
           const party = genesisParties.find((p) => isObj(p) && p.kid === s.kid);
-          if (s.alg === "Ed25519" && party) {
+          if (s.alg === "Ed25519" && party && msg) {
             row.ok = await ed25519Verify(ub64u(party.pubkey), ub64u(s.sig), msg, subtle);
           } else if (s.alg === PQ_ALG && party && party.pq_pubkey) {
             if (!backend) backend = await pqBackend(subtle, ub64u(party.pq_pubkey));

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+Sprint 8, still package 0.4.1. The botvow/0.1 and botvow/0.3 wire formats are unchanged.
+
+- **Browser playground:** `/verify/` adds a **Generate & sign receipt** tab. It signs a `botvow/0.1` receipt locally with ephemeral Ed25519 keys (`js/botvow-sign-browser.mjs`), shows RFC 8785 canonical JSON, the SHA-256 digest, the signed receipt and a live verification result. A 1-character tamper fails immediately. PT, EN and FR.
+- **4-way interop:** `node tests/test_playground_interop.mjs` signs with the playground JS signer and verifies in Python, Node, Go and the browser verifier, then checks that a tampered copy is rejected by all four.
+- **Fuzz and adversarial suites:** Go `FuzzVerify` and `FuzzCanonicalize`; Python `tests/test_adversarial.py`; Node `tests/test_adversarial.mjs`. Hostile input is rejected with a structured error. See [SECURITY.md](SECURITY.md).
+
 ## [0.4.1] - 2026-12-29
 
 Package and documentation release. The botvow/0.3 receipt format is unchanged. There are no format or breaking API changes.

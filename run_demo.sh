@@ -45,6 +45,10 @@ if command -v node >/dev/null 2>&1; then
   node conformance/run-browser.mjs
   echo "--- /verify page static check ---"
   node tests/check_verify_page.mjs
+  echo "--- adversarial Node suite ---"
+  node --test tests/test_adversarial.mjs
+  echo "--- playground 4-way interop ---"
+  node tests/test_playground_interop.mjs
   echo "--- GitHub Action CLI tests ---"
   node tests/test_github_action.mjs
   echo "--- reusable verify Action tests ---"
