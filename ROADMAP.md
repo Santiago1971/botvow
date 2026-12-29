@@ -11,7 +11,7 @@ No dates are promised. Each phase is done when its checks pass.
 - [ ] A2A binding (chain as task metadata)
 
 ## Phase 2 — Test
-- [ ] RFC 8785 conformance tests for the canonical form
+- [x] RFC 8785 conformance tests for the canonical form (CI-tested across Python, Node.js and Go, including UTF-16 key order, escaping, integers, and float/NaN handling; see `tests/jcs_vectors.json`)
 - [x] Optional trusted timestamp (RFC 3161) for a published head hash (see `anchors/`)
 - [ ] Optional head-hash anchoring in a transparency log
 - [x] botvow/0.2: double signature Ed25519 + ML-DSA-87 (SPEC.md section 11), Python and browser verifiers, cross-language vectors; 0.1 receipts stay verifiable

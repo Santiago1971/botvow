@@ -26,8 +26,10 @@ Each entry is a JSON object with exactly these members (no more, no fewer; see `
 - `kind` is descriptive only: a party of kind `agent` has exactly the same obligations as a `bot`.
 
 ## 3. Canonical form
-`canonical(x)` = UTF-8 JSON with keys sorted lexicographically, no insignificant whitespace, no
-floating-point numbers. This is a strict subset of RFC 8785 (JCS).
+`canonical(x)` = UTF-8 JSON with object keys sorted by UTF-16 code units (RFC 8785 §3.2.3),
+no insignificant whitespace, no floating-point numbers. This is a strict subset of RFC 8785 (JCS).
+Duplicate object names, if present in the input text, follow the parser: the last value is kept.
+NaN and Infinity are not JSON and MUST be rejected.
 
 ## 4. Signatures and hashes
 - `body(e)` = `e` without `signatures` and `entry_hash`.

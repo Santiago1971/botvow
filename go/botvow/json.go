@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 	"unicode/utf8"
 )
 
@@ -108,6 +109,44 @@ func keysOf(m map[string]any) []string {
 	return out
 }
 
+// compareUTF16 orders keys by UTF-16 code units (RFC 8785 §3.2.3).
+// UTF-8 / Unicode code-point order would put U+E000 before U+1F600; UTF-16
+// encodes U+1F600 as a surrogate pair starting at 0xD83D, which sorts first.
+func compareUTF16(a, b string) int {
+	ua := utf16.Encode([]rune(a))
+	ub := utf16.Encode([]rune(b))
+	n := len(ua)
+	if len(ub) < n {
+		n = len(ub)
+	}
+	for i := 0; i < n; i++ {
+		if ua[i] < ub[i] {
+			return -1
+		}
+		if ua[i] > ub[i] {
+			return 1
+		}
+	}
+	if len(ua) < len(ub) {
+		return -1
+	}
+	if len(ua) > len(ub) {
+		return 1
+	}
+	return 0
+}
+
+func canonKeys(m map[string]any) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		return compareUTF16(out[i], out[j]) < 0
+	})
+	return out
+}
+
 func keysEqual(m map[string]any, allowed []string) bool {
 	if len(m) != len(allowed) {
 		return false
@@ -190,7 +229,7 @@ func writeCanon(b *bytes.Buffer, v any) {
 		b.WriteByte(']')
 	case map[string]any:
 		b.WriteByte('{')
-		keys := keysOf(x)
+		keys := canonKeys(x)
 		for i, k := range keys {
 			if i > 0 {
 				b.WriteByte(',')

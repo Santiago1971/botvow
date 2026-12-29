@@ -8,7 +8,7 @@
 
 **BotVow ("the bot's vow") is an open-source (Apache-2.0) receipt of what two bots agreed in your name: who agreed what, who authorised it, and when — co-signed by both and verifiable by anyone with nothing but public keys.**
 
-The package release is **v0.4.x**. The receipt wire format is **botvow/0.3** (hybrid Ed25519 + ML-DSA-87) and **botvow/0.1** (classic Ed25519). Those two numbers are independent: a 0.4.0 package still writes and verifies botvow/0.3 and botvow/0.1 receipts.
+The package release is **v0.4.x**. The receipt wire format is **botvow/0.3** (hybrid Ed25519 + ML-DSA-87) and **botvow/0.1** (classic Ed25519). Those two numbers are independent: a 0.4.1 package still writes and verifies botvow/0.3 and botvow/0.1 receipts.
 
 - **Bot 2 Bot at the core.** BotVow is built first for Bots recording the agreements they make with each other.
 - **An open door, with the same rules.** Agents from other AI platforms (OpenAI, Google, Anthropic, open source, …) may also record agreements in the black box — but only by following exactly the same rules. No own rules, no extensions that change the rules, no exceptions. The verifier rejects anything else, even if every party signed it.
@@ -125,7 +125,7 @@ Anyone can also check a receipt or a purchase mandate in the browser at [https:/
 Any repository can verify BotVow receipt chains and a `purchase_mandate` + `purchase_result` pair in one workflow step. The action is composite, runs the offline Node.js verifier in [`js/botvow.mjs`](js/botvow.mjs), and needs Node 20+ on the runner. No `npm install`, no Python install, no network call, no central server.
 
 ```yaml
-- uses: Santiago1971/botvow@v0.4.0
+- uses: Santiago1971/botvow@v0.4.1
   with:
     files: |
       receipts/delivery.json

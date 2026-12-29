@@ -59,7 +59,7 @@ export async function makeMcpServer(name = "catalog") {
     const mod = await import("@modelcontextprotocol/sdk/server/mcp.js");
     const McpServer = mod.McpServer || mod.default;
     if (typeof McpServer === "function") {
-      return { server: new McpServer({ name, version: "0.4.0" }), official: true };
+      return { server: new McpServer({ name, version: "0.4.1" }), official: true };
     }
   } catch {
     // Optional SDK is not installed; the stub is enough for the example.

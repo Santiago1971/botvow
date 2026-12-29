@@ -33,6 +33,8 @@ if command -v node >/dev/null 2>&1; then
   node --test tests/test_node_verifier.mjs
   echo "--- Node MCP middleware tests ---"
   node --test tests/test_mcp_middleware.mjs
+  echo "--- Node RFC 8785 JCS tests ---"
+  node --test tests/test_jcs_rfc8785.mjs
   echo "--- Node MCP SDK receipt example tests ---"
   node --test tests/test_mcp_server_receipts.mjs
   echo "--- Web Crypto browser verifier conformance kit ---"

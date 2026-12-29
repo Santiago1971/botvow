@@ -70,7 +70,26 @@ export function sortKeys(value) {
 }
 
 export function canonicalJson(obj) {
-  return JSON.stringify(sortKeys(obj));
+  const prepared = sortKeys(obj);
+  return canonText(prepared);
+}
+
+function canonText(v) {
+  if (v === null) return "null";
+  if (v === true) return "true";
+  if (v === false) return "false";
+  if (typeof v === "string") return JSON.stringify(v);
+  if (typeof v === "number") {
+    if (!Number.isFinite(v)) throw new Error("non-finite numbers are not allowed in canonical JSON");
+    if (Object.is(v, -0)) return "0";
+    return JSON.stringify(v);
+  }
+  if (Array.isArray(v)) return `[${v.map(canonText).join(",")}]`;
+  if (v && typeof v === "object") {
+    const keys = Object.keys(v).sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonText(v[k])}`).join(",")}}`;
+  }
+  throw new Error("unsupported type in canonical JSON");
 }
 
 export function canonicalBytes(obj) {

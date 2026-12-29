@@ -1,0 +1,224 @@
+{
+  "spec": "RFC 8785 JCS edge cases for the BotVow canonical form (SPEC.md section 3). Not part of conformance/.",
+  "valid": [
+    {
+      "id": "empty-object",
+      "note": "empty object",
+      "json": "{}",
+      "canonical": "{}",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "id": "empty-array",
+      "note": "empty array",
+      "json": "[]",
+      "canonical": "[]",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "id": "literals",
+      "note": "null and booleans; keys sorted",
+      "json": "{\"n\":null,\"t\":true,\"f\":false}",
+      "canonical": "{\"f\":false,\"n\":null,\"t\":true}",
+      "sha256": "22e00dc2f7b01420f940fbdbfbdf34fa0667cc6500186495023ba37722cbd05e"
+    },
+    {
+      "id": "ascii-key-order",
+      "note": "ASCII keys sorted",
+      "json": "{\"b\":2,\"a\":1,\"c\":3}",
+      "canonical": "{\"a\":1,\"b\":2,\"c\":3}",
+      "sha256": "e6a3385fb77c287a712e7f406a451727f0625041823ecf23bea7ef39b2e39805"
+    },
+    {
+      "id": "empty-key",
+      "note": "empty key sorts first",
+      "json": "{\"\":1,\"a\":2}",
+      "canonical": "{\"\":1,\"a\":2}",
+      "sha256": "9cf535828d5dbc2d87d9c4c0b99d9e7308b5fdbd22aac02bac1d60f6ac9aa127"
+    },
+    {
+      "id": "numeric-string-keys",
+      "note": "lexicographic order: 10 before 2",
+      "json": "{\"2\":\"b\",\"10\":\"a\",\"b\":\"c\"}",
+      "canonical": "{\"10\":\"a\",\"2\":\"b\",\"b\":\"c\"}",
+      "sha256": "b9b207860784bf0c8687f01ac0af72116ee9de9d077bc541204dee1a4aef91c6"
+    },
+    {
+      "id": "utf16-emoji-before-e000",
+      "note": "U+1F600 UTF-16 surrogates sort before U+E000",
+      "json": "{\"\\uE000\":1,\"\\uD83D\\uDE00\":2}",
+      "canonical": "{\"😀\":2,\"\":1}",
+      "sha256": "28c95d1bbb2209223307e62f489020e8f9e0cfa16adf2daf6d88127a1e8dd22a"
+    },
+    {
+      "id": "utf16-u10000-before-e000",
+      "note": "U+10000 UTF-16 surrogates sort before U+E000",
+      "json": "{\"\\uE000\":1,\"\\uD800\\uDC00\":2}",
+      "canonical": "{\"𐀀\":2,\"\":1}",
+      "sha256": "9d4cdc71dda603c42f9b21d88d0c2ffc31a76cd1bd461d7359406cf169845f1e"
+    },
+    {
+      "id": "utf16-uffff-after-emoji",
+      "note": "U+FFFF sorts after astral emoji in UTF-16",
+      "json": "{\"\\uFFFF\":1,\"\\uD83D\\uDE00\":2}",
+      "canonical": "{\"😀\":2,\"￿\":1}",
+      "sha256": "48c5d098713870a7b88be7fc0ffc0a79e912d20f80ea8a4a5604426f49add103"
+    },
+    {
+      "id": "accents-nfc-nfd-preserved",
+      "note": "NFC and NFD stay distinct and sort by UTF-16",
+      "json": "{\"é\":1,\"e\\u0301\":2,\"a\":3}",
+      "canonical": "{\"a\":3,\"é\":2,\"é\":1}",
+      "sha256": "1c568adc1a7eb5b6f669bb3f4996c5efcb0329979691d6efbfbd78a45baf6e11"
+    },
+    {
+      "id": "nested-utf16",
+      "note": "nested objects and arrays of objects",
+      "json": "{\"z\":{\"\\uE000\":1,\"\\uD83D\\uDE00\":2},\"a\":[{\"\\uE000\":1,\"\\uD83D\\uDE00\":2}]}",
+      "canonical": "{\"a\":[{\"😀\":2,\"\":1}],\"z\":{\"😀\":2,\"\":1}}",
+      "sha256": "4e2741ac8fd3b97219c640326d6de761b5a2d3086894057312d5d2d37938545b"
+    },
+    {
+      "id": "array-order-preserved",
+      "note": "array order is not sorted",
+      "json": "[3,1,2]",
+      "canonical": "[3,1,2]",
+      "sha256": "51bda7ab4e44726cde71fcb6e4b515357059bb6b6dd5146d1fc50f73f11678c6"
+    },
+    {
+      "id": "control-chars",
+      "note": "U+0000 through U+001F use short or \\u00xx escapes",
+      "json": "{\"s\":\"\\u0000\\u0001\\u0002\\u0003\\u0004\\u0005\\u0006\\u0007\\b\\t\\n\\u000b\\f\\r\\u000e\\u000f\\u0010\\u0011\\u0012\\u0013\\u0014\\u0015\\u0016\\u0017\\u0018\\u0019\\u001a\\u001b\\u001c\\u001d\\u001e\\u001f\"}",
+      "canonical": "{\"s\":\"\\u0000\\u0001\\u0002\\u0003\\u0004\\u0005\\u0006\\u0007\\b\\t\\n\\u000b\\f\\r\\u000e\\u000f\\u0010\\u0011\\u0012\\u0013\\u0014\\u0015\\u0016\\u0017\\u0018\\u0019\\u001a\\u001b\\u001c\\u001d\\u001e\\u001f\"}",
+      "sha256": "03850482fbc7152f63d9bf30cc9c9d258ea8fcd82747e6cff884acc3509e9710"
+    },
+    {
+      "id": "short-escapes",
+      "note": "short escapes for backspace, form feed, LF, CR, tab",
+      "json": "{\"s\":\"\\b\\f\\n\\r\\t\"}",
+      "canonical": "{\"s\":\"\\b\\f\\n\\r\\t\"}",
+      "sha256": "86e432364fb52224b4f1561a7a942cac4b1105e0d44d5e5e760218a710686e43"
+    },
+    {
+      "id": "quote-backslash",
+      "note": "quote and reverse solidus escaped",
+      "json": "{\"s\":\"\\\"\\\\\"}",
+      "canonical": "{\"s\":\"\\\"\\\\\"}",
+      "sha256": "8e094918f52f9adc6a011876bcfd9ff71d867ba58357c980fce5a0d2a977be0c"
+    },
+    {
+      "id": "solidus-unescaped",
+      "note": "solidus is not escaped",
+      "json": "{\"s\":\"a/b\"}",
+      "canonical": "{\"s\":\"a/b\"}",
+      "sha256": "9c264114e98db725a30993f561fc16c317f85758d9919128ca9102281570bd83"
+    },
+    {
+      "id": "non-ascii-utf8",
+      "note": "non-ASCII serialized as UTF-8, not \\u escapes",
+      "json": "{\"s\":\"é😀\"}",
+      "canonical": "{\"s\":\"é😀\"}",
+      "sha256": "ce17ae588f9a47bf4913d0bbf9801f86a4fb8d0075248878b9f4d9a3dfe3fd58"
+    },
+    {
+      "id": "del-unescaped",
+      "note": "U+007F is not a C0 control and stays unescaped",
+      "json": "{\"s\":\"\\u007f\"}",
+      "canonical": "{\"s\":\"\"}",
+      "sha256": "487ec760fe5ebe05d21893f0f63b6271963dc1ba0a133585a0fb03b663f7cfe1"
+    },
+    {
+      "id": "line-separators",
+      "note": "U+2028 and U+2029 stay UTF-8",
+      "json": "{\"s\":\"\\u2028\\u2029\"}",
+      "canonical": "{\"s\":\"  \"}",
+      "sha256": "37291683554efe5b232ef434c7f2ed8b3f39ce37f4a2d8db100eb4224e48edcd"
+    },
+    {
+      "id": "safe-integers",
+      "note": "0, negatives, and ±(2^53-1)",
+      "json": "{\"z\":0,\"n\":-1,\"max\":9007199254740991,\"min\":-9007199254740991}",
+      "canonical": "{\"max\":9007199254740991,\"min\":-9007199254740991,\"n\":-1,\"z\":0}",
+      "sha256": "85af20c847361ac33e52cd45823dd4eb01fd6b76a445248bc7989808806a9082"
+    },
+    {
+      "id": "negative-zero",
+      "note": "JSON -0 canonicalizes to 0",
+      "json": "-0",
+      "canonical": "0",
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+    },
+    {
+      "id": "negative-zero-in-object",
+      "note": "object -0 canonicalizes to 0",
+      "json": "{\"n\":-0}",
+      "canonical": "{\"n\":0}",
+      "sha256": "f3013f933b9fb80ab6d995e7ad9da36f683837ba1d81e950c943d40111eac2f0"
+    },
+    {
+      "id": "duplicate-keys-last-wins",
+      "note": "duplicate names keep the last value",
+      "json": "{\"a\":1,\"a\":2,\"b\":3}",
+      "canonical": "{\"a\":2,\"b\":3}",
+      "sha256": "206f7b5543e6f2ef39bf334988fd7097b725caeed16588cd9d785480f2f0f8f6"
+    },
+    {
+      "id": "escaped-key",
+      "note": "escaped key names decode before sorting",
+      "json": "{\"\\u0061\":1,\"b\":2}",
+      "canonical": "{\"a\":1,\"b\":2}",
+      "sha256": "43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777"
+    },
+    {
+      "id": "mixed-nested",
+      "note": "nested mix of objects, arrays, and solidus",
+      "json": "{\"b\":[{\"z\":1,\"a\":2},true],\"a\":{\"k\":\"v/\"}}",
+      "canonical": "{\"a\":{\"k\":\"v/\"},\"b\":[{\"a\":2,\"z\":1},true]}",
+      "sha256": "333c3b75a8a15c1d05fcfde972701007cf9d66b6494197d49306bf811487779c"
+    }
+  ],
+  "reject": [
+    {
+      "id": "float-fraction",
+      "note": "fractional numbers are outside the BotVow canonical subset",
+      "json": "1.5",
+      "reason": "float"
+    },
+    {
+      "id": "float-one-point-zero",
+      "note": "JSON 1.0 is a floating-point literal",
+      "json": "1.0",
+      "reason": "float"
+    },
+    {
+      "id": "float-exponent",
+      "note": "exponent form is a floating-point literal",
+      "json": "1e2",
+      "reason": "float"
+    },
+    {
+      "id": "nested-float",
+      "note": "nested floats are rejected",
+      "json": "{\"n\":1.25}",
+      "reason": "float"
+    },
+    {
+      "id": "nan",
+      "note": "NaN is not JSON",
+      "json": "NaN",
+      "reason": "nan"
+    },
+    {
+      "id": "infinity",
+      "note": "Infinity is not JSON",
+      "json": "Infinity",
+      "reason": "infinity"
+    },
+    {
+      "id": "neg-infinity",
+      "note": "-Infinity is not JSON",
+      "json": "-Infinity",
+      "reason": "infinity"
+    }
+  ]
+}
