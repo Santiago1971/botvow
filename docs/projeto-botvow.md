@@ -74,7 +74,7 @@ Hoje, quando dois Bots combinam alguma coisa, cada lado guarda o seu próprio re
 2. **Negociação.** Propostas e contrapropostas ficam registadas apenas como uma «impressão digital» (hash). O texto em si não é guardado, por privacidade.
 3. **Acordo.** O acordo final é **assinado pelos dois**. Pode incluir quem autorizou do lado humano, a referência ao mandato e o prazo.
 4. **Fecho.** Um «selo» final, também assinado pelos dois, fecha o caderno e indica quantas entradas tem.
-5. **Verificação.** Qualquer pessoa, com uma ferramenta gratuita e só com as chaves públicas, confirma que nada foi alterado, apagado ou reordenado. O resultado é «VERIFY OK» ou «TAMPER DETECTED».
+5. **Verificação.** Qualquer pessoa, com uma ferramenta de código aberto e só com as chaves públicas, confirma que nada foi alterado, apagado ou reordenado. O resultado é «VERIFY OK» ou «TAMPER DETECTED».
 
 **Os Bots no núcleo, com uma porta aberta e regras iguais para todos:**
 - **Núcleo: Bot 2 Bot.** O formato, os exemplos e as ferramentas são pensados primeiro para os Bots registarem os acordos entre si (por exemplo, um Bot de um cliente e o Bot de um fornecedor).
