@@ -93,6 +93,7 @@ def run(quick=False, receipt_dir=None):
     n_hybrid = 2 if quick else 12
     out = {
         "language": "python",
+        "mode": "in_process",
         "supports": {
             "ed25519_sign": True,
             "ed25519_verify": True,
@@ -102,6 +103,7 @@ def run(quick=False, receipt_dir=None):
             "receipt_v01_verify": True,
             "receipt_v03_create": True,
             "receipt_v03_verify": True,
+            "receipt_v03_chain_verify": True,
         },
         "metrics": {},
         "sizes_bytes": {},
@@ -144,6 +146,8 @@ def run(quick=False, receipt_dir=None):
         for i in range(4):
             vow.call("search_catalog", {"q": "item", "n": i}, lambda args: {"hits": 1, "n": args["n"]})
             chain_sizes.append(receipt_bytes(vow.last_receipt))
+        chain_receipt = vow.last_receipt
+        out["metrics"]["receipt_v03_chain_verify"] = measure(lambda: bv.verify(chain_receipt), warmup, n_hybrid)
         out["sizes_bytes"] = {
             "sealed_v01_mean": int(statistics.fmean(sizes01)),
             "sealed_v03_mean": int(statistics.fmean(sizes03)),

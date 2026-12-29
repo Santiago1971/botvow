@@ -69,7 +69,7 @@ func addQ(a, b int32) int32 { return modQ(a + b) }
 func subQ(a, b int32) int32 { return modQ(a - b) }
 func mulQ(a, b int32) int32 { return modQ(int32((int64(a) * int64(b)) % mldsaQ)) }
 
-func ntt(w poly) poly {
+func nttInPlace(w *poly) {
 	k := 0
 	for length := 128; length >= 1; length >>= 1 {
 		for start := 0; start < mldsaN; start += 2 * length {
@@ -82,10 +82,14 @@ func ntt(w poly) poly {
 			}
 		}
 	}
+}
+
+func ntt(w poly) poly {
+	nttInPlace(&w)
 	return w
 }
 
-func invNTT(w poly) poly {
+func invNTTInPlace(w *poly) {
 	k := 256
 	for length := 1; length < mldsaN; length <<= 1 {
 		for start := 0; start < mldsaN; start += 2 * length {
@@ -102,13 +106,18 @@ func invNTT(w poly) poly {
 	for j := 0; j < mldsaN; j++ {
 		w[j] = mulQ(w[j], f)
 	}
+}
+
+func invNTT(w poly) poly {
+	invNTTInPlace(&w)
 	return w
 }
 
 func nttPolyVec(v []poly) []poly {
 	out := make([]poly, len(v))
 	for i := range v {
-		out[i] = ntt(v[i])
+		out[i] = v[i]
+		nttInPlace(&out[i])
 	}
 	return out
 }
@@ -116,7 +125,8 @@ func nttPolyVec(v []poly) []poly {
 func invNTTPolyVec(v []poly) []poly {
 	out := make([]poly, len(v))
 	for i := range v {
-		out[i] = invNTT(v[i])
+		out[i] = v[i]
+		invNTTInPlace(&out[i])
 	}
 	return out
 }
@@ -431,13 +441,35 @@ func hintWeight(h []poly) int {
 	return n
 }
 
-// mldsa87Verify checks a pure ML-DSA-87 signature with a FIPS 204 context string.
-func mldsa87Verify(pk, sig, msg, ctx []byte) bool {
-	if len(pk) != mldsa87PubLen || len(sig) != mldsa87SigLen || len(ctx) > 255 {
-		return false
+// mldsaPrepared holds the public-key work that does not depend on the signature:
+// ExpandA(rho), NTT(t1 << d), and tr = SHAKE256(pk). A sealed hybrid receipt
+// reuses the same two party keys on every co-signed entry, so this is computed
+// once per key instead of once per ML-DSA signature.
+type mldsaPrepared struct {
+	ok    bool
+	aHat  [][]poly
+	t1NTT []poly
+	tr    []byte
+}
+
+func prepareMLDSA(pk []byte) *mldsaPrepared {
+	if len(pk) != mldsa87PubLen {
+		return &mldsaPrepared{}
 	}
 	rho, t1, ok := pkDecode(pk)
 	if !ok {
+		return &mldsaPrepared{}
+	}
+	return &mldsaPrepared{
+		ok:    true,
+		aHat:  expandA(rho),
+		t1NTT: nttPolyVec(shiftT1(t1)),
+		tr:    shake256(64, pk),
+	}
+}
+
+func mldsa87VerifyPrepared(prep *mldsaPrepared, sig, msg, ctx []byte) bool {
+	if prep == nil || !prep.ok || len(sig) != mldsa87SigLen || len(ctx) > 255 {
 		return false
 	}
 	cTilde, z, h, ok := sigDecode(sig)
@@ -450,16 +482,13 @@ func mldsa87Verify(pk, sig, msg, ctx []byte) bool {
 	if hintWeight(h) > mldsaOmega {
 		return false
 	}
-	aHat := expandA(rho)
-	tr := shake256(64, pk)
 	ctxLen := []byte{0x00, byte(len(ctx))}
-	mu := shake256(64, tr, ctxLen, ctx, msg)
+	mu := shake256(64, prep.tr, ctxLen, ctx, msg)
 	c := sampleInBall(cTilde)
 	cHat := ntt(c)
 	zHat := nttPolyVec(z)
-	t1Shift := nttPolyVec(shiftT1(t1))
-	az := matrixVectorNTT(aHat, zHat)
-	ct1 := scalarVecNTT(cHat, t1Shift)
+	az := matrixVectorNTT(prep.aHat, zHat)
+	ct1 := scalarVecNTT(cHat, prep.t1NTT)
 	wApprox := make([]poly, mldsaK)
 	w1 := make([]poly, mldsaK)
 	for i := 0; i < mldsaK; i++ {
@@ -470,4 +499,12 @@ func mldsa87Verify(pk, sig, msg, ctx []byte) bool {
 	}
 	cTilde2 := shake256(mldsaCTilde, mu, w1Encode(w1))
 	return subtle.ConstantTimeCompare(cTilde, cTilde2) == 1
+}
+
+// mldsa87Verify checks a pure ML-DSA-87 signature with a FIPS 204 context string.
+func mldsa87Verify(pk, sig, msg, ctx []byte) bool {
+	if len(pk) != mldsa87PubLen || len(sig) != mldsa87SigLen || len(ctx) > 255 {
+		return false
+	}
+	return mldsa87VerifyPrepared(prepareMLDSA(pk), sig, msg, ctx)
 }

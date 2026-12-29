@@ -103,6 +103,7 @@ async function run({ quick = false, receiptDir = null } = {}) {
   const nHybrid = quick ? 2 : 12;
   const out = {
     language: "node",
+    mode: "in_process",
     supports: {
       ed25519_sign: true,
       ed25519_verify: true,
@@ -112,6 +113,7 @@ async function run({ quick = false, receiptDir = null } = {}) {
       receipt_v01_verify: true,
       receipt_v03_create: true,
       receipt_v03_verify: true,
+      receipt_v03_chain_verify: true,
     },
     metrics: {},
     sizes_bytes: {},
@@ -145,6 +147,7 @@ async function run({ quick = false, receiptDir = null } = {}) {
     await vow.call("search_catalog", { q: "item", n: i }, async () => ({ hits: 1, n: i }));
     chainSizes.push(receiptBytes(vow.lastReceipt));
   }
+  out.metrics.receipt_v03_chain_verify = measure(() => verifyReceipt(vow.lastReceipt), warmup, nHybrid);
   out.sizes_bytes = {
     sealed_v01_mean: mean(sizes01),
     sealed_v03_mean: mean(sizes03),

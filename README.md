@@ -77,7 +77,13 @@ python3 tools/botvow.py verify examples/open-door-log.json                 # VER
 python3 tools/botvow.py verify examples/bot2bot-log-tampered.json          # REJECTED, exit 1
 python3 tools/botvow.py verify examples/open-door-own-rules-rejected.json  # REJECTED: own rules not allowed
 python3 tools/botvow.py verify LOG.json --head <hex>                       # also compare with a published head hash
+python3 tools/botvow.py verify receipts/                                  # batch: every .json file in a directory
+python3 tools/botvow.py verify a.json b.json --json                       # batch JSON: total, valid, rejected, elapsed_ms
+# from go/botvow:
+# go run ./cmd/botvow-verify verify ../../receipts/ --json
 ```
+
+Batch verify keeps one process for the whole list. Exit 0 means every receipt verified. A mixed or empty input exits 1.
 
 ## How it works
 

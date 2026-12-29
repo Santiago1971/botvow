@@ -94,14 +94,29 @@ function entryHash(e) {
   return sha256Hex(canon(withoutHash(e)));
 }
 
+const ed25519KeyCache = new Map();
+
+function ed25519PublicKey(rawPub) {
+  const id = Buffer.from(rawPub).toString("base64url");
+  let key = ed25519KeyCache.get(id);
+  if (!key) {
+    key = createPublicKey({
+      key: { kty: "OKP", crv: "Ed25519", x: id },
+      format: "jwk",
+    });
+    ed25519KeyCache.set(id, key);
+  }
+  return key;
+}
+
+function asU8(bytes) {
+  return bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+}
+
 function ed25519Verify(rawPub, sig, msg) {
   if (rawPub.length !== ED25519_PUB_LEN || sig.length !== ED25519_SIG_LEN) return false;
   try {
-    const key = createPublicKey({
-      key: { kty: "OKP", crv: "Ed25519", x: Buffer.from(rawPub).toString("base64url") },
-      format: "jwk",
-    });
-    return cryptoVerify(null, msg, key, sig);
+    return cryptoVerify(null, msg, ed25519PublicKey(rawPub), sig);
   } catch {
     return false;
   }
@@ -110,8 +125,8 @@ function ed25519Verify(rawPub, sig, msg) {
 function mldsaVerify(rawPub, sig, msg, context) {
   if (rawPub.length !== MLDSA87_PUB_LEN || sig.length !== MLDSA87_SIG_LEN) return false;
   try {
-    return ml_dsa87.verify(new Uint8Array(sig), new Uint8Array(msg), new Uint8Array(rawPub), {
-      context: new Uint8Array(context),
+    return ml_dsa87.verify(asU8(sig), asU8(msg), asU8(rawPub), {
+      context: asU8(context),
     });
   } catch {
     return false;

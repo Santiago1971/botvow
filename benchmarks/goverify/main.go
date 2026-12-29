@@ -29,6 +29,7 @@ type metric struct {
 
 type report struct {
 	Language string            `json:"language"`
+	Mode     string            `json:"mode"`
 	Supports map[string]bool   `json:"supports"`
 	Metrics  map[string]metric `json:"metrics"`
 	Sizes    map[string]int    `json:"sizes_bytes"`
@@ -128,15 +129,17 @@ func main() {
 	rec03 := readReceipt(*v03)
 	out := report{
 		Language: "go",
+		Mode:     "in_process",
 		Supports: map[string]bool{
-			"ed25519_sign":       true, // Go standard library primitive, not a BotVow receipt signer
-			"ed25519_verify":     true,
-			"mldsa87_sign":       false,
-			"mldsa87_verify":     true, // exercised inside botvow/0.3 VerifyChain
-			"receipt_v01_create": false,
-			"receipt_v01_verify": true,
-			"receipt_v03_create": false,
-			"receipt_v03_verify": true,
+			"ed25519_sign":             true, // Go standard library primitive, not a BotVow receipt signer
+			"ed25519_verify":           true,
+			"mldsa87_sign":             false,
+			"mldsa87_verify":           true, // exercised inside botvow/0.3 VerifyChain
+			"receipt_v01_create":       false,
+			"receipt_v01_verify":       true,
+			"receipt_v03_create":       false,
+			"receipt_v03_verify":       true,
+			"receipt_v03_chain_verify": true,
 		},
 		Metrics: map[string]metric{},
 		Sizes:   map[string]int{},

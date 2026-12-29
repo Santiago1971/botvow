@@ -3,6 +3,11 @@
 
 package botvow
 
+import (
+	"encoding/binary"
+	"math/bits"
+)
+
 // Keccak-f[1600] and SHAKE128/SHAKE256. Go 1.22 and 1.23 do not ship crypto/sha3,
 // so the ML-DSA-87 verifier carries this copy. SHA-256 still uses crypto/sha256.
 
@@ -25,10 +30,6 @@ var keccakPiln = [24]int{
 	15, 23, 19, 13, 12, 2, 20, 14, 22, 9, 6, 1,
 }
 
-func rotl64(x uint64, n uint) uint64 {
-	return (x << n) | (x >> (64 - n))
-}
-
 func keccakF1600(a *[25]uint64) {
 	var bc [5]uint64
 	for round := 0; round < 24; round++ {
@@ -36,7 +37,7 @@ func keccakF1600(a *[25]uint64) {
 			bc[i] = a[i] ^ a[i+5] ^ a[i+10] ^ a[i+15] ^ a[i+20]
 		}
 		for i := 0; i < 5; i++ {
-			t := bc[(i+4)%5] ^ rotl64(bc[(i+1)%5], 1)
+			t := bc[(i+4)%5] ^ bits.RotateLeft64(bc[(i+1)%5], 1)
 			for j := 0; j < 25; j += 5 {
 				a[j+i] ^= t
 			}
@@ -45,7 +46,7 @@ func keccakF1600(a *[25]uint64) {
 		for i := 0; i < 24; i++ {
 			j := keccakPiln[i]
 			bc[0] = a[j]
-			a[j] = rotl64(t, keccakRot[i])
+			a[j] = bits.RotateLeft64(t, int(keccakRot[i]))
 			t = bc[0]
 		}
 		for j := 0; j < 25; j += 5 {
@@ -70,18 +71,41 @@ type shake struct {
 func newSHAKE128() *shake { return &shake{rate: 168} }
 func newSHAKE256() *shake { return &shake{rate: 136} }
 
+func xorByte(st *[25]uint64, off int, b byte) {
+	st[off/8] ^= uint64(b) << (8 * (off % 8))
+}
+
 func (s *shake) Write(p []byte) {
 	if s.done {
 		panic("shake: write after read")
 	}
 	for len(p) > 0 {
+		if s.pos == 0 && len(p) >= s.rate {
+			nwords := s.rate / 8
+			for i := 0; i < nwords; i++ {
+				s.st[i] ^= binary.LittleEndian.Uint64(p[i*8 : i*8+8])
+			}
+			keccakF1600(&s.st)
+			p = p[s.rate:]
+			continue
+		}
 		n := s.rate - s.pos
 		if n > len(p) {
 			n = len(p)
 		}
-		for i := 0; i < n; i++ {
+		i := 0
+		for i < n && (s.pos+i)%8 != 0 {
+			xorByte(&s.st, s.pos+i, p[i])
+			i++
+		}
+		for i+8 <= n {
 			off := s.pos + i
-			s.st[off/8] ^= uint64(p[i]) << (8 * (off % 8))
+			s.st[off/8] ^= binary.LittleEndian.Uint64(p[i : i+8])
+			i += 8
+		}
+		for i < n {
+			xorByte(&s.st, s.pos+i, p[i])
+			i++
 		}
 		s.pos += n
 		p = p[n:]
@@ -109,9 +133,21 @@ func (s *shake) Read(out []byte) {
 		if n > len(out) {
 			n = len(out)
 		}
-		for i := 0; i < n; i++ {
+		i := 0
+		for i < n && (s.pos+i)%8 != 0 {
 			off := s.pos + i
 			out[i] = byte(s.st[off/8] >> (8 * (off % 8)))
+			i++
+		}
+		for i+8 <= n {
+			off := s.pos + i
+			binary.LittleEndian.PutUint64(out[i:i+8], s.st[off/8])
+			i += 8
+		}
+		for i < n {
+			off := s.pos + i
+			out[i] = byte(s.st[off/8] >> (8 * (off % 8)))
+			i++
 		}
 		s.pos += n
 		out = out[n:]
