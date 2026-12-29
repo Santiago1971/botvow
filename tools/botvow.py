@@ -14,6 +14,7 @@ Usage:
   python3 tools/botvow.py create --key A.key.json --key B.key.json --payload FILE --summary TEXT --out receipt.json
   python3 tools/botvow.py sign --key FILE.key.json --in receipt.json --out receipt.json
   python3 tools/botvow.py verify FILE [--head HEX]  # exit 0 = VERIFY OK, exit 1 = REJECTED
+  python3 tools/botvow.py verify DIR_OR_FILES [--json]  # batch: directory of .json files or several paths
   python3 tools/botvow.py check-mandate RECEIPT [RESULT ...]  # read-only purchase-mandate check
   python3 tools/botvow.py timestamp RECEIPT --out FILE.tsr --tsa-url URL   # optional RFC 3161 sidecar
   python3 tools/botvow.py verify-timestamp RECEIPT --tsr FILE.tsr --ca-file CA.pem
@@ -25,7 +26,7 @@ Copyright (c) 2026 Helder Manuel Viana and BotVow contributors.
 Licence: Apache License 2.0 (see LICENSE).
 SPDX-License-Identifier: Apache-2.0
 """
-import argparse, base64, copy, hashlib, json, os, re, shutil, subprocess, sys
+import argparse, base64, copy, hashlib, json, os, re, shutil, subprocess, sys, time
 import urllib.error, urllib.request
 from datetime import datetime, timezone
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
@@ -1987,23 +1988,136 @@ def cmd_verify_timestamp(args):
     print_timestamp_result(payload, args.json)
     return 0 if not errors else 1
 
+def _privkey_reject_result():
+    return {
+        "ok": False,
+        "errors": ["receipt contains a private key field; refuse to treat this as a BotVow receipt"],
+        "head": None,
+        "head_hash": None,
+        "valid_through_seq": None,
+        "as_of_ts": None,
+        "spec": None,
+        "revocations": [],
+        "refs": [],
+    }
+
+def verify_receipt_file(path, expected_head=None):
+    """Load one receipt file and return a verify_result dict. File errors become ok=False."""
+    try:
+        log = load_json(path)
+    except (OSError, ValueError, json.JSONDecodeError) as e:
+        return {
+            "ok": False,
+            "errors": [str(e)],
+            "head": None,
+            "head_hash": None,
+            "valid_through_seq": None,
+            "as_of_ts": None,
+            "spec": None,
+            "revocations": [],
+            "refs": [],
+            "log": None,
+        }
+    dumped = json.dumps(log)
+    if "privkey" in dumped:
+        result = _privkey_reject_result()
+        result["log"] = log
+        return result
+    result = verify_result(log, expected_head)
+    result["log"] = log
+    return result
+
+def collect_verify_paths(inputs):
+    """Expand a directory of .json files or a list of paths. Directory listings are sorted."""
+    paths = []
+    problems = []
+    for item in inputs:
+        if os.path.isdir(item):
+            found = sorted(
+                os.path.join(item, name)
+                for name in os.listdir(item)
+                if name.endswith(".json") and os.path.isfile(os.path.join(item, name))
+            )
+            if not found:
+                problems.append(f"{item}: no .json receipts")
+            paths.extend(found)
+        elif os.path.isfile(item):
+            paths.append(item)
+        else:
+            problems.append(f"{item}: not found")
+    return paths, problems
+
+def cmd_verify_batch(paths, problems, json_out=False):
+    started = time.perf_counter()
+    results = []
+    for path in paths:
+        one = verify_receipt_file(path)
+        results.append({
+            "file": path,
+            "ok": bool(one.get("ok")),
+            "errors": list(one.get("errors") or []),
+            "head": one.get("head"),
+            "spec": one.get("spec"),
+        })
+    for problem in problems:
+        results.append({
+            "file": problem.split(":", 1)[0],
+            "ok": False,
+            "errors": [problem],
+            "head": None,
+            "spec": None,
+        })
+    results.sort(key=lambda row: row["file"])
+    elapsed_ms = (time.perf_counter() - started) * 1000.0
+    valid = sum(1 for row in results if row["ok"])
+    rejected = len(results) - valid
+    payload = {
+        "total": len(results),
+        "valid": valid,
+        "rejected": rejected,
+        "elapsed_ms": round(elapsed_ms, 3),
+        "results": results,
+    }
+    if json_out:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    else:
+        print(f"BATCH {payload['total']} files: {valid} valid, {rejected} rejected ({payload['elapsed_ms']:.3f} ms)")
+        for row in results:
+            if row["ok"]:
+                print(f"VERIFY OK  {row['file']}")
+            else:
+                print(f"REJECTED   {row['file']}")
+                for err in row["errors"]:
+                    print(" - " + err)
+    if payload["total"] == 0 or rejected:
+        return 1
+    return 0
+
 def cmd_verify(args):
-    log = load_json(args.file)
+    files = list(getattr(args, "files", None) or ([args.file] if getattr(args, "file", None) else []))
+    if not files:
+        print("error: verify needs a receipt file, a list of files, or a directory", file=sys.stderr)
+        return 1
+    batch = len(files) > 1 or any(os.path.isdir(p) for p in files)
+    if batch:
+        if args.head:
+            print("error: --head applies to a single receipt file", file=sys.stderr)
+            return 1
+        paths, problems = collect_verify_paths(files)
+        if not paths and not problems:
+            print("error: no receipt files to verify", file=sys.stderr)
+            return 1
+        return cmd_verify_batch(paths, problems, json_out=getattr(args, "json", False))
+    path = files[0]
+    if not os.path.isfile(path):
+        print(f"error: {path}: not found", file=sys.stderr)
+        return 1
+    log = load_json(path)
     # A receipt must never carry a private key.
     dumped = json.dumps(log)
     if "privkey" in dumped:
         if getattr(args, "json", False):
-            print(json.dumps({
-                "ok": False,
-                "errors": ["receipt contains a private key field; refuse to treat this as a BotVow receipt"],
-                "head": None,
-                "head_hash": None,
-                "valid_through_seq": None,
-                "as_of_ts": None,
-                "spec": None,
-                "revocations": [],
-                "refs": [],
-            }, ensure_ascii=False, indent=2))
+            print(json.dumps(_privkey_reject_result(), ensure_ascii=False, indent=2))
             return 1
         print("REJECTED\n - receipt contains a private key field; refuse to treat this as a BotVow receipt")
         return 1
@@ -2098,8 +2212,8 @@ def build_parser():
     cm.add_argument("receipts", nargs="+", help="one receipt, or a mandate receipt followed by purchase-result receipt(s)")
     cm.set_defaults(func=cmd_check_mandate)
 
-    v = sub.add_parser("verify", help="verify a receipt (exit 0 = VERIFY OK)")
-    v.add_argument("file")
+    v = sub.add_parser("verify", help="verify a receipt, a list of receipts, or a directory of .json files (exit 0 = VERIFY OK)")
+    v.add_argument("files", nargs="+", metavar="file", help="receipt JSON file, several files, or a directory of .json receipts")
     v.add_argument("--head", default=None)
     v.add_argument("--json", action="store_true", help="print the structured verify result, including the coverage bound")
     v.set_defaults(func=cmd_verify)

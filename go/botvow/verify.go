@@ -394,8 +394,9 @@ func stringSet(keys []string) map[string]struct{} {
 }
 
 type hybridKeys struct {
-	ed []byte
-	pq []byte
+	ed    []byte
+	pq    []byte
+	mldsa *mldsaPrepared
 }
 
 func loadHybridKeys(log []any, spec string, errors *[]string) map[string]hybridKeys {
@@ -460,7 +461,7 @@ func loadHybridKeys(log []any, spec string, errors *[]string) map[string]hybridK
 			*errors = append(*errors, fmt.Sprintf("genesis: duplicate party %s", kid))
 			continue
 		}
-		keys[kid] = hybridKeys{ed: edRaw, pq: pqRaw}
+		keys[kid] = hybridKeys{ed: edRaw, pq: pqRaw, mldsa: prepareMLDSA(pqRaw)}
 	}
 	if len(keys) < 2 {
 		*errors = append(*errors, "genesis: needs at least two parties")
@@ -516,7 +517,7 @@ func hybridSignedBy(e map[string]any, keys map[string]hybridKeys, msg []byte, sp
 			if alg == "Ed25519" {
 				okSig = ed25519Verify(pair.ed, sig, msg)
 			} else {
-				okSig = mldsa87Verify(pair.pq, sig, msg, ctx)
+				okSig = mldsa87VerifyPrepared(pair.mldsa, sig, msg, ctx)
 			}
 		}
 		seen[kid][alg] = okSig

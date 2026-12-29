@@ -33,6 +33,8 @@ jobs:
         run: sh run_demo.sh
       - name: Pytest suite
         run: python3 -m pip install pytest && python3 -m pytest tests
+      - name: Batch verify CLI
+        run: python3 -m unittest tests.test_batch_verify
       - name: Framework adapter examples
         run: python3 examples/framework-adapters/run.py
       - name: Benchmark smoke run
@@ -85,3 +87,7 @@ jobs:
         run: go vet ./...
       - name: Vet and test the Go verifier
         run: go vet ./... && go test -v -race ./...
+      - name: Go batch verify tests
+        run: go test -count=1 ./cmd/botvow-verify
+      - name: Go in-process benchmark smoke
+        run: go test -bench=BenchmarkVerify -benchtime=1x -count=1 ./...

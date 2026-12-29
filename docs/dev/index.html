@@ -54,7 +54,12 @@ python3 tools/botvow.py keygen --name "Your Bot" --out /safe/local/your.key.json
 python3 tools/botvow.py create --key /safe/local/your.key.json --key /safe/local/their.key.json \
   --payload ./document.pdf --summary "Your Bot delivered document.pdf to Their Bot." \
   --out receipt.json
-python3 tools/botvow.py verify receipt.json</code></pre>
+python3 tools/botvow.py verify receipt.json
+python3 tools/botvow.py verify receipts/
+python3 tools/botvow.py verify a.json b.json --json
+# Go, from go/botvow:
+# go run ./cmd/botvow-verify verify ../../receipts/ --json</code></pre>
+  <p data-i18n="dev.batch.p">A verificação em lote aceita um directório de ficheiros .json ou vários caminhos numa só invocação. --json imprime total, valid, rejected, o resultado por ficheiro e elapsed_ms. O código de saída é 0 só quando todos os recibos são válidos.</p>
 </section>
 
 <section aria-labelledby="mcp-client">

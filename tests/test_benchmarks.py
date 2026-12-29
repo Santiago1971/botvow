@@ -59,6 +59,26 @@ class BenchmarkSmokeTests(unittest.TestCase):
         self.assertTrue(go["supports"]["receipt_v03_verify"])
         self.assertGreater(go["metrics"]["receipt_v03_verify"]["ops_per_sec"], 0)
         self.assertGreater(go["sizes_bytes"]["sealed_v03"], go["sizes_bytes"]["sealed_v01"])
+        self.assertIn("comparison", bundle)
+        specs = {(row["spec"], row["language"]) for row in bundle["comparison"]}
+        self.assertEqual(
+            specs,
+            {
+                ("botvow/0.1", "python"),
+                ("botvow/0.1", "node"),
+                ("botvow/0.1", "go"),
+                ("botvow/0.3", "python"),
+                ("botvow/0.3", "node"),
+                ("botvow/0.3", "go"),
+            },
+        )
+        self.assertIn("cli", bundle)
+        for lang in ("python", "node", "go"):
+            self.assertGreater(bundle["cli"][lang]["receipt_v01_verify"]["ops_per_sec"], 0)
+            self.assertTrue(bundle["cli"][lang]["receipt_v01_verify"]["includes_process_startup"])
+        bench = bundle["go_stdlib_bench"]["metrics"]
+        self.assertTrue(any(name.startswith("BenchmarkVerifyV01") for name in bench))
+        self.assertTrue(any("Parallel" in name for name in bench))
         dumped = json.dumps(bundle)
         self.assertNotIn("privkey", dumped)
         self.assertNotIn("pq_privkey", dumped)

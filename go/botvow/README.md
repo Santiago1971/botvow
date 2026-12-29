@@ -55,6 +55,9 @@ From `go/botvow`:
 
 ```bash
 go run ./cmd/botvow-verify verify ../../conformance/vectors/v01-valid-sealed.json
+go run ./cmd/botvow-verify verify ../../docs/verify/examples/valid-chain.json
+# batch: a directory of .json receipts, or several paths
+# go run ./cmd/botvow-verify verify /path/to/receipts --json
 go run ./cmd/botvow-verify check-mandate \
   ../../conformance/vectors/mandate-valid.json \
   ../../conformance/vectors/mandate-result-valid.json
