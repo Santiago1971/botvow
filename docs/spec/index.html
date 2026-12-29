@@ -120,6 +120,12 @@ python3 tools/botvow.py verify-timestamp receipt.json --tsr receipt.tsr --ca-fil
   <p class="small matrix-links" data-i18n-html="spec.matrix.links"><a href="/verify/">Experimentar no browser</a> · <a href="/schemas/">JSON Schemas Draft 2020-12</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/action.yml">GitHub Action</a> · <a href="/dev/">CLI e MCP</a></p>
 </section>
 
+<section aria-labelledby="desempenho">
+  <h2 id="desempenho" data-i18n="spec.perf.h2">Desempenho</h2>
+  <p data-i18n="spec.perf.p">Os tempos de criação e de verificação offline, em Python, Node.js e Go, estão medidos num único comando reproduzível. Python e Node.js criam e verificam recibos. O módulo Go verifica. Os números de uma máquina estão no relatório; não são uma garantia de serviço.</p>
+  <p><a href="https://github.com/Santiago1971/botvow/blob/main/docs/BENCHMARKS.md" data-i18n="spec.perf.link">docs/BENCHMARKS.md</a> · <code>python3 benchmarks/run.py</code></p>
+</section>
+
 <section aria-labelledby="interop">
   <h2 id="interop" data-i18n="interop.h2">Interoperabilidade e suites de teste públicas</h2>
   <p class="notice" data-i18n="spec.interop.disclaimer">Estes são adaptadores de interoperabilidade e suites de teste públicas independentes. Não há afiliação nem apoio. A verificação offline não é conformidade de produção.</p>

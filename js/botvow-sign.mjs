@@ -69,29 +69,21 @@ function pqContextFor(spec) {
   return spec === SPEC_V3 ? PQ_CONTEXT_V3 : PQ_CONTEXT;
 }
 
+// PKCS#8 prefix for a 32-byte Ed25519 seed. Node 24 rejects a JWK whose
+// dummy public "x" does not match the seed, so the public key is derived
+// from this encoding instead.
+const ED25519_PKCS8_PREFIX = Buffer.from("302e020100300506032b657004220420", "hex");
+
 function ed25519FromSeed(seed) {
-  const key = createPrivateKey({
-    key: {
-      kty: "OKP",
-      crv: "Ed25519",
-      d: Buffer.from(seed).toString("base64url"),
-      x: Buffer.from(ed25519PublicFromSeed(seed)).toString("base64url"),
-    },
-    format: "jwk",
+  return createPrivateKey({
+    key: Buffer.concat([ED25519_PKCS8_PREFIX, Buffer.from(seed)]),
+    format: "der",
+    type: "pkcs8",
   });
-  return key;
 }
 
 function ed25519PublicFromSeed(seed) {
-  const key = createPrivateKey({
-    key: {
-      kty: "OKP",
-      crv: "Ed25519",
-      d: Buffer.from(seed).toString("base64url"),
-      x: Buffer.alloc(32).toString("base64url"),
-    },
-    format: "jwk",
-  });
+  const key = ed25519FromSeed(seed);
   const pub = createPublicKey(key);
   const jwk = pub.export({ format: "jwk" });
   return new Uint8Array(Buffer.from(jwk.x, "base64url"));

@@ -31,6 +31,12 @@ jobs:
         run: python3 tools/scan_private_keys.py
       - name: Run the test suite
         run: sh run_demo.sh
+      - name: Pytest suite
+        run: python3 -m pip install pytest && python3 -m pytest tests
+      - name: Framework adapter examples
+        run: python3 examples/framework-adapters/run.py
+      - name: Benchmark smoke run
+        run: python3 benchmarks/run.py --quick
       - name: Short A2A, MCP, and AP2 examples
         run: python3 -m unittest tests.test_examples
       - name: Official JSON Schema validation
@@ -74,5 +80,8 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.23"
+      - name: Vet the Go benchmark helper
+        working-directory: benchmarks/goverify
+        run: go vet ./...
       - name: Vet and test the Go verifier
         run: go vet ./... && go test -v -race ./...

@@ -76,6 +76,10 @@ echo "--- AP2 purchase-mandate example ---"
 sh examples/ap2-purchase-mandate/run.sh
 echo "--- framework examples (no API key) ---"
 sh examples/frameworks/run.sh
+echo "--- framework adapters (independent stubs) ---"
+"$PY" examples/framework-adapters/run.py
+echo "--- benchmark smoke ---"
+"$PY" benchmarks/run.py --quick
 echo "--- module tests: translator ---"
 "$PY" modules/translator/tests/test_translate.py
 echo "--- module tests: agent-card ---"
