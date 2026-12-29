@@ -43,6 +43,29 @@ python3 tools/botvow.py verify /tmp/receipt.json
 
 When the two keys are on different machines, each party keeps only their own key. See [`examples/two-agents/run.sh`](examples/two-agents/run.sh). Agents can call the same steps through the local MCP server: `python3 tools/mcp_server.py` (`create_vow`, `verify_vow`, `check_mandate`). Instructions: [AGENTS.md](AGENTS.md), [llms.txt](llms.txt). Policy: [POLICY.md](POLICY.md).
 
+## MCP middleware (about 5 lines)
+
+Wrap a tool call and write a co-signed receipt. The receipt stores the tool name, the SHA-256 of the canonical arguments, and the SHA-256 of the canonical response. Raw arguments are not stored. botvow/0.3 needs hybrid keys (`botvow keygen --pq`).
+
+Python:
+
+```python
+from mcp_middleware import BotVowMCP
+vow = BotVowMCP(["caller.key.json", "server.key.json"], out_path="receipt.json")
+result = vow.call("search_catalog", {"q": "mug"}, lambda args: {"hits": 1})
+# receipt.json verifies with: botvow verify receipt.json
+```
+
+Node (from a clone, or the `botvow` npm package when it is published):
+
+```js
+import { BotVowMCP } from "./js/mcp-middleware.mjs";
+const vow = new BotVowMCP({ keyPaths: ["caller.key.json", "server.key.json"], outPath: "receipt.json" });
+const result = await vow.call("search_catalog", { q: "mug" }, async () => ({ hits: 1 }));
+```
+
+A two-minute Buyer and Supplier demo is in [`examples/two-agent-purchase/`](examples/two-agent-purchase/): `python3 examples/two-agent-purchase/demo.py`.
+
 ## Quick start (built-in samples)
 
 ```bash
@@ -75,6 +98,7 @@ Full rules: [SPEC.md](SPEC.md). Policy: [POLICY.md](POLICY.md). Plans: [ROADMAP.
 python3 conformance/run.py
 node conformance/run.mjs
 cd go/botvow && go test ./...
+# library import: github.com/Santiago1971/botvow/go/botvow
 ```
 
 `python3 conformance/run.py` checks the Python reference verifier (and the browser verifier where it applies). `node conformance/run.mjs` checks the independent Node.js / TypeScript verifier in [`js/botvow.mjs`](js/botvow.mjs) against all 38 vectors, with no Python and no `npm install` (Node 20+). `go test ./...` in [`go/botvow`](go/botvow/) checks the independent Go verifier against the same 38 vectors, with no third-party modules. A third-party verifier can load the same receipts and compare each outcome with `expect`. No vector needs a private key or a network call. See [conformance/README.md](conformance/README.md), [js/README.md](js/README.md) and [go/botvow/README.md](go/botvow/README.md).

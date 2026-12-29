@@ -15,6 +15,10 @@ It checks the same rules as `python3 tools/botvow.py verify` and `check-mandate`
 
 ## Library
 
+```bash
+go get github.com/Santiago1971/botvow/go/botvow
+```
+
 ```go
 package main
 
