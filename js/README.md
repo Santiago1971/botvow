@@ -2,7 +2,7 @@
 
 Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. Code is Apache License 2.0 (LICENSE). This note is CC BY 4.0 (LICENSE-docs).
 
-`js/botvow.mjs` is an independent offline verifier for BotVow receipts. It does not call Python. TypeScript types are in `js/botvow.d.ts`. `js/mcp-middleware.mjs` wraps an MCP tool call and writes a co-signed receipt. `js/botvow-sign.mjs` creates and seals receipts in Node.
+`js/botvow.mjs` is an independent offline verifier for BotVow receipts. It does not call Python. TypeScript types are in `js/botvow.d.ts`, `js/botvow-shared.d.ts`, `js/botvow-sign.d.ts` and `js/mcp-middleware.d.ts`. `js/mcp-middleware.mjs` wraps an MCP tool call and writes a co-signed receipt. `js/botvow-sign.mjs` creates and seals receipts in Node.
 
 It checks the same rules as `python3 tools/botvow.py verify` and `check-mandate`:
 

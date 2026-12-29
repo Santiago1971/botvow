@@ -54,6 +54,10 @@ jobs:
         run: node --test tests/test_mcp_middleware.mjs
       - name: RFC 8785 JCS tests (Python, Node, cross-runtime)
         run: python3 -m unittest tests.test_jcs_rfc8785 && node --test tests/test_jcs_rfc8785.mjs && python3 tests/check_jcs_cross_runtime.py
+      - name: TypeScript consumer check (strict, noEmit)
+        run: npx --yes -p typescript@5.9.3 tsc --noEmit -p tests/ts-consumer/tsconfig.json
+      - name: Reusable verify Action CLI tests
+        run: node tests/test_verify_action.mjs
       - name: Official MCP SDK receipt examples
         run: python3 examples/mcp-server-receipts/run_python.py && node --test tests/test_mcp_server_receipts.mjs && node examples/mcp-server-receipts/run_node.mjs
       - name: IETF Internet-Draft validation (not submitted)
@@ -75,6 +79,48 @@ jobs:
         with:
           mandate: docs/verify/examples/mandate-valid.json
           result: docs/verify/examples/mandate-result-valid.json
+      - name: Prepare receipts for the reusable verify Action
+        run: |
+          mkdir -p /tmp/botvow-receipts
+          cp docs/verify/examples/valid-chain.json /tmp/botvow-receipts/valid.botvow.json
+          cp examples/bot2bot-log.json /tmp/botvow-receipts/bot2bot.json
+      - name: Reusable verify Action (valid file)
+        id: verify_action_file
+        uses: ./.github/actions/verify
+        with:
+          path: docs/verify/examples/valid-chain.json
+          report-path: /tmp/botvow-verify-report.json
+      - name: Reusable verify Action report is valid JSON
+        run: |
+          python3 - <<'PY'
+          import json
+          report = json.load(open("/tmp/botvow-verify-report.json", encoding="utf-8"))
+          assert report["total"] == 1 and report["valid"] == 1 and report["rejected"] == 0
+          assert report["results"][0]["ok"] is True
+          assert "elapsed_ms" in report
+          print("REPORT OK", report["total"], report["valid"])
+          PY
+      - name: Reusable verify Action (glob)
+        uses: ./.github/actions/verify
+        with:
+          path: /tmp/botvow-receipts/*.botvow.json
+      - name: Reusable verify Action (directory)
+        uses: ./.github/actions/verify
+        with:
+          path: /tmp/botvow-receipts/
+      - name: Reusable verify Action (tampered receipt)
+        id: verify_action_tampered
+        continue-on-error: true
+        uses: ./.github/actions/verify
+        with:
+          path: examples/bot2bot-log-tampered.json
+      - name: Tampered receipt must fail the verify Action
+        run: |
+          if [ "${{ steps.verify_action_tampered.outcome }}" != "failure" ]; then
+            echo "expected the tampered receipt step to fail"
+            exit 1
+          fi
+          echo "tampered receipt failed as expected"
 
   bare-wheel:
     name: Bare wheel install (no pq extra)
@@ -101,6 +147,8 @@ jobs:
           PY
           /tmp/bare-venv/bin/botvow verify receipt.json
           /tmp/bare-venv/bin/botvow verify receipt-2.json
+          /tmp/bare-venv/bin/botvow demo
+          /tmp/bare-venv/bin/botvow inspect receipt.json --json
           /tmp/bare-venv/bin/python -c "import botvow; from mcp_middleware import BotVowMCP; print('IMPORT OK', botvow.verify_log)"
       - name: Fall back to botvow/0.1 when ML-DSA is unavailable
         run: |
@@ -120,6 +168,8 @@ jobs:
           PY
           /tmp/bare-nopq/bin/botvow verify receipt.json
           /tmp/bare-nopq/bin/botvow verify receipt-2.json
+          /tmp/bare-nopq/bin/botvow demo --profile ed25519
+          /tmp/bare-nopq/bin/botvow inspect receipt.json --json
 
   go:
     name: Go verifier

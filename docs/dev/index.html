@@ -57,11 +57,19 @@ python3 tools/botvow.py create --key /safe/local/your.key.json --key /safe/local
   --payload ./document.pdf --summary "Your Bot delivered document.pdf to Their Bot." \
   --out receipt.json
 python3 tools/botvow.py verify receipt.json
+python3 tools/botvow.py inspect receipt.json
+python3 tools/botvow.py inspect receipt.json --json
+python3 tools/botvow.py demo
 python3 tools/botvow.py verify receipts/
 python3 tools/botvow.py verify a.json b.json --json
 # Go, from go/botvow:
 # go run ./cmd/botvow-verify verify ../../receipts/ --json</code></pre>
   <p data-i18n="dev.batch.p">A verificação em lote aceita um directório de ficheiros .json ou vários caminhos numa só invocação. --json imprime total, valid, rejected, o resultado por ficheiro e elapsed_ms. O código de saída é 0 só quando todos os recibos são válidos.</p>
+  <p data-i18n="dev.demo.p">botvow demo gera chaves efémeras, assina uma chamada de ferramenta, mostra VERIFY OK e depois REJECTED numa cópia adulterada. Sem o extra pq usa botvow/0.1; com pq usa botvow/0.3. --profile auto|ed25519|pq escolhe o formato. botvow inspect FILE resume o recibo. --json imprime o mesmo em JSON. inspect sai 0 se o JSON for legível, mesmo com REJECTED; verify continua a ser o controlo. Ficheiro em falta ou JSON inválido sai 1.</p>
+  <p data-i18n="dev.action.p">No GitHub Actions, um passo verifica um ficheiro, um directório ou um glob de recibos:</p>
+  <pre><code>- uses: Santiago1971/botvow/.github/actions/verify@v0.4.1
+  with:
+    path: "receipts/*.botvow.json"</code></pre>
 </section>
 
 <section aria-labelledby="mcp-client">

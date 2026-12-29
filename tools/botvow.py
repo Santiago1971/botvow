@@ -18,7 +18,8 @@ Usage:
   python3 tools/botvow.py check-mandate RECEIPT [RESULT ...]  # read-only purchase-mandate check
   python3 tools/botvow.py timestamp RECEIPT --out FILE.tsr --tsa-url URL   # optional RFC 3161 sidecar
   python3 tools/botvow.py verify-timestamp RECEIPT --tsr FILE.tsr --ca-file CA.pem
-  python3 tools/botvow.py demo                     # write examples/*.json and run all tests
+  python3 tools/botvow.py demo [--profile auto|ed25519|pq]  # zero-config sign, verify, tamper check
+  python3 tools/botvow.py inspect FILE [--json]    # read-only receipt summary (exit 0 if JSON is readable)
 
 Private keys stay in the local key file. They are never written into a receipt.
 
@@ -26,7 +27,7 @@ Copyright (c) 2026 Helder Manuel Viana and BotVow contributors.
 Licence: Apache License 2.0 (see LICENSE).
 SPDX-License-Identifier: Apache-2.0
 """
-import argparse, base64, copy, hashlib, json, os, re, shutil, subprocess, sys, time
+import argparse, base64, copy, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 import urllib.error, urllib.request
 from datetime import datetime, timezone
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
@@ -565,7 +566,8 @@ def rehash_resign(entry, signers):
     for p in signers: sign(entry, p)
     entry["entry_hash"] = entry_hash(entry)
 
-def demo():
+def rebuild_samples():
+    """Write the repository sample logs and run the built-in tamper checks."""
     os.makedirs(EXAMPLES, exist_ok=True)
     def write(name, obj):
         with open(os.path.join(EXAMPLES, name), "w", encoding="utf-8") as f:
@@ -605,6 +607,259 @@ def demo():
     r.append(report("12. agent invents its own entry type and field", t, None, False))
     print(f"\nSUMMARY: {sum(r)}/{len(r)} checks behaved as expected")
     return all(r)
+
+
+def demo():
+    """Backwards-compatible name used by older callers: rebuild the sample logs."""
+    return rebuild_samples()
+
+
+def _pubkey_fingerprint(b64):
+    try:
+        return sha256_hex(ub64u(b64))[:16]
+    except (TypeError, ValueError):
+        return None
+
+
+def _receipt_parties(log):
+    parties = []
+    if not (isinstance(log, list) and log and isinstance(log[0], dict)):
+        return parties
+    content = log[0].get("content") if isinstance(log[0].get("content"), dict) else {}
+    for party in content.get("parties") or []:
+        if not isinstance(party, dict):
+            continue
+        item = {
+            "kid": party.get("kid"),
+            "name": party.get("name"),
+            "kind": party.get("kind") or "bot",
+            "ed25519": _pubkey_fingerprint(party.get("pubkey")) if isinstance(party.get("pubkey"), str) else None,
+            "mldsa87": None,
+        }
+        if isinstance(party.get("pq_pubkey"), str):
+            item["mldsa87"] = _pubkey_fingerprint(party["pq_pubkey"])
+            item["pq_alg"] = party.get("pq_alg") or PQ_ALG
+        parties.append(item)
+    return parties
+
+
+def _previous_head(log):
+    if not isinstance(log, list):
+        return None
+    for entry in log:
+        if not isinstance(entry, dict):
+            continue
+        content = entry.get("content") if isinstance(entry.get("content"), dict) else {}
+        for ref in content.get("refs") or []:
+            if isinstance(ref, dict) and ref.get("type") == "botvow.previous_head" and isinstance(ref.get("sha256"), str):
+                return ref["sha256"]
+    return None
+
+
+def _entry_timestamps(log):
+    rows = []
+    genesis = seal = None
+    if not isinstance(log, list):
+        return {"genesis": None, "seal": None, "entries": rows}
+    for entry in log:
+        if not isinstance(entry, dict):
+            continue
+        row = {"seq": entry.get("seq"), "type": entry.get("type"), "ts": entry.get("ts")}
+        rows.append(row)
+        if entry.get("type") == "genesis" and genesis is None:
+            genesis = entry.get("ts")
+        if entry.get("type") == "seal":
+            seal = entry.get("ts")
+    return {"genesis": genesis, "seal": seal, "entries": rows}
+
+
+def _key_fields(log):
+    summaries = []
+    payload = None
+    tool = None
+    if not isinstance(log, list):
+        return {"summaries": summaries, "payload_sha256": None, "tool": None}
+    for entry in log:
+        if not isinstance(entry, dict):
+            continue
+        content = entry.get("content") if isinstance(entry.get("content"), dict) else {}
+        if isinstance(content.get("summary"), str):
+            summaries.append({"seq": entry.get("seq"), "type": entry.get("type"), "summary": content["summary"]})
+        if isinstance(content.get("payload_sha256"), str) and payload is None:
+            payload = content["payload_sha256"]
+        for ref in content.get("refs") or []:
+            if isinstance(ref, dict) and ref.get("type") == "mcp.tool_call" and isinstance(ref.get("id"), str):
+                tool = ref["id"]
+    return {"summaries": summaries, "payload_sha256": payload, "tool": tool}
+
+
+def _sidecar_status(path):
+    stem, _ext = os.path.splitext(path)
+    tsr_candidates = [path + ".tsr", stem + ".tsr"]
+    meta_candidates = [path + ".tsr.json", stem + ".tsr.json"]
+    tsr = next((p for p in tsr_candidates if os.path.isfile(p)), None)
+    meta = next((p for p in meta_candidates if os.path.isfile(p)), None)
+    return {
+        "tsr": {"present": bool(tsr), "path": tsr},
+        "meta": {"present": bool(meta), "path": meta},
+    }
+
+
+def inspect_receipt(path):
+    """Read-only receipt summary. Does not require the receipt to verify."""
+    log = load_json(path)
+    result = verify_result(log) if isinstance(log, list) else {
+        "ok": False,
+        "errors": ["receipt must be a JSON array of entries"],
+        "head": None,
+        "spec": None,
+    }
+    parties = _receipt_parties(log)
+    fields = _key_fields(log)
+    stamps = _entry_timestamps(log)
+    spec = None
+    entries = 0
+    head = None
+    if isinstance(log, list):
+        entries = len(log)
+        if log and isinstance(log[0], dict) and isinstance(log[0].get("spec"), str):
+            spec = log[0]["spec"]
+        if log and isinstance(log[-1], dict) and isinstance(log[-1].get("entry_hash"), str):
+            head = log[-1]["entry_hash"]
+    ok = bool(result.get("ok"))
+    return {
+        "file": path,
+        "spec": spec or result.get("spec"),
+        "entries": entries,
+        "head": head or result.get("head"),
+        "previous_head": _previous_head(log),
+        "parties": parties,
+        "timestamps": stamps,
+        "summaries": fields["summaries"],
+        "tool": fields["tool"],
+        "payload_sha256": fields["payload_sha256"],
+        "anchors": _sidecar_status(path),
+        "valid": ok,
+        "status": "VERIFY OK" if ok else "REJECTED",
+        "errors": list(result.get("errors") or []),
+    }
+
+
+def _print_inspect(report):
+    print(f"file {report['file']}")
+    print(f"spec {report['spec']}")
+    print(f"entries {report['entries']}")
+    print(f"head {report['head']}")
+    if report.get("previous_head"):
+        print(f"previous_head {report['previous_head']}")
+    print("parties:")
+    for party in report.get("parties") or []:
+        line = f"  {party.get('kid')}  {party.get('name')}  kind={party.get('kind')}"
+        if party.get("ed25519"):
+            line += f"  ed25519={party['ed25519']}"
+        if party.get("mldsa87"):
+            line += f"  mldsa87={party['mldsa87']}"
+        print(line)
+    stamps = report.get("timestamps") or {}
+    print(f"genesis_ts {stamps.get('genesis')}")
+    print(f"seal_ts {stamps.get('seal')}")
+    for row in stamps.get("entries") or []:
+        print(f"  seq {row.get('seq')} {row.get('type')} {row.get('ts')}")
+    if report.get("tool"):
+        print(f"tool {report['tool']}")
+    if report.get("payload_sha256"):
+        print(f"payload_sha256 {report['payload_sha256']}")
+    for item in report.get("summaries") or []:
+        print(f"summary seq {item.get('seq')}: {item.get('summary')}")
+    anchors = report.get("anchors") or {}
+    tsr = (anchors.get("tsr") or {})
+    meta = (anchors.get("meta") or {})
+    print(f"rfc3161_tsr {'present ' + tsr['path'] if tsr.get('present') else 'absent'}")
+    print(f"rfc3161_meta {'present ' + meta['path'] if meta.get('present') else 'absent'}")
+    print(report["status"])
+    print(f"valid {str(report['valid']).lower()}")
+    for err in report.get("errors") or []:
+        print(" - " + err)
+
+
+def cmd_inspect(args):
+    path = args.file
+    if not os.path.isfile(path):
+        print(f"error: {path}: not found", file=sys.stderr)
+        return 1
+    try:
+        report = inspect_receipt(path)
+    except json.JSONDecodeError as exc:
+        print(f"error: {path}: malformed JSON ({exc})", file=sys.stderr)
+        return 1
+    except (OSError, ValueError, TypeError) as exc:
+        print(f"error: {path}: {exc}", file=sys.stderr)
+        return 1
+    if getattr(args, "json", False):
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        _print_inspect(report)
+    return 0
+
+
+def run_zero_config_demo(profile="auto"):
+    """Create, verify and tamper-check a receipt with ephemeral keys. Leaves no files in cwd."""
+    from mcp_middleware import BotVowMCP
+
+    work = tempfile.mkdtemp(prefix="botvow-demo-")
+    generated = None
+    try:
+        out_path = os.path.join(work, "receipt.json")
+        vow = BotVowMCP(out_path=out_path, profile=profile)
+        generated = getattr(vow, "_generated_dir", None)
+        print(f"BotVow demo  profile={vow.profile}  spec={vow.spec}")
+        print("parties:")
+        for rec in vow.key_recs:
+            line = f"  {rec.get('kid')}  {rec.get('name')}"
+            if rec.get("pubkey"):
+                line += f"  ed25519={_pubkey_fingerprint(rec['pubkey'])}"
+            if rec.get("pq_pubkey"):
+                line += f"  mldsa87={_pubkey_fingerprint(rec['pq_pubkey'])}"
+            print(line)
+        result = vow.call("search_catalog", {"q": "mug"}, lambda args: {"hits": 1, "q": args.get("q")})
+        print(f"tool search_catalog -> {json.dumps(result, ensure_ascii=False)}")
+        receipt = load_json(out_path)
+        verified = verify_result(receipt)
+        if not verified["ok"]:
+            print("REJECTED")
+            for err in verified["errors"]:
+                print(" - " + err)
+            return False
+        print("VERIFY OK")
+        print(f"head {receipt[-1]['entry_hash']}")
+        tampered = copy.deepcopy(receipt)
+        agreement = next((e for e in tampered if isinstance(e, dict) and e.get("type") == "agreement"), None)
+        if agreement and isinstance(agreement.get("content"), dict) and isinstance(agreement["content"].get("summary"), str):
+            agreement["content"]["summary"] = agreement["content"]["summary"] + " (tampered)"
+        else:
+            tampered[-1]["content"]["note"] = "tampered"
+        tampered_path = os.path.join(work, "receipt-tampered.json")
+        write_json(tampered_path, tampered)
+        rejected = verify_result(load_json(tampered_path))
+        if rejected["ok"]:
+            print("UNEXPECTED: tampered receipt verified")
+            return False
+        print("REJECTED")
+        for err in rejected["errors"][:4]:
+            print(" - " + err)
+        print("tamper detection: REJECTED as expected")
+        return True
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+        if generated:
+            shutil.rmtree(generated, ignore_errors=True)
+
+
+def cmd_demo(args):
+    if getattr(args, "rebuild_samples", False):
+        return 0 if rebuild_samples() else 1
+    profile = getattr(args, "profile", "auto") or "auto"
+    return 0 if run_zero_config_demo(profile) else 1
 
 
 # --- Create and sign (private keys never enter the receipt) ---
@@ -2268,8 +2523,18 @@ def build_parser():
     vt.add_argument("--json", action="store_true", help="print a JSON summary")
     vt.set_defaults(func=cmd_verify_timestamp)
 
-    d = sub.add_parser("demo", help="rebuild the sample logs and run the built-in checks")
-    d.set_defaults(func=lambda args: 0 if demo() else 1)
+    d = sub.add_parser("demo", help="zero-config: sign a tool call, verify it, then show tamper detection")
+    d.add_argument("--profile", choices=["auto", "ed25519", "pq"], default="auto",
+                   help="auto (default): botvow/0.3 when ML-DSA-87 is available, otherwise botvow/0.1")
+    d.add_argument("--rebuild-samples", dest="rebuild_samples", action="store_true",
+                   help="rebuild examples/*.json and run the built-in sample checks (repository clone)")
+    d.set_defaults(func=cmd_demo)
+
+    ins = sub.add_parser("inspect", help="read-only receipt summary; exit 0 if the JSON is readable, even when REJECTED")
+    ins.add_argument("file", help="receipt JSON")
+    ins.add_argument("--json", action="store_true", help="print the structured inspect result")
+    ins.set_defaults(func=cmd_inspect)
+
     m = sub.add_parser("mcp", help="run the local MCP server on stdio (create_vow, verify_vow, check_mandate)")
     m.set_defaults(func=lambda args: _run_mcp())
     return p
@@ -2288,7 +2553,7 @@ def main(argv=None):
     except SystemExit as e:
         return int(e.code or 0)
     if not getattr(args, "cmd", None):
-        return 0 if demo() else 1
+        return 0 if rebuild_samples() else 1
     try:
         return int(args.func(args) or 0)
     except (ValueError, OSError, KeyError, RuntimeError) as e:

@@ -27,7 +27,9 @@ botvow-mcp                  # local MCP server on stdio (also: uvx botvow)
 
 `pip install botvow` is enough for `BotVowMCP` in about five lines. `profile="auto"` writes hybrid `botvow/0.3` when ML-DSA-87 is available and falls back to classic Ed25519 (`botvow/0.1`) when it is not. `pip install "botvow[pq]"` requires `cryptography>=48`, which provides ML-DSA-87 for hybrid receipts. `profile="ed25519"` always writes `botvow/0.1`.
 
-The package exposes two console scripts: `botvow` (CLI) and `botvow-mcp` (MCP server). With no arguments, `botvow` starts the MCP server, so `uvx botvow` and `pipx run botvow` speak MCP on stdio. Subcommands (`keygen`, `pubkey`, `create`, `sign`, `revoke`, `check-ref`, `check-mandate`, `verify`, `timestamp`, `verify-timestamp`, `demo`, `mcp`) still run the CLI.
+The package exposes two console scripts: `botvow` (CLI) and `botvow-mcp` (MCP server). With no arguments, `botvow` starts the MCP server, so `uvx botvow` and `pipx run botvow` speak MCP on stdio. Subcommands (`keygen`, `pubkey`, `create`, `sign`, `revoke`, `check-ref`, `check-mandate`, `verify`, `inspect`, `timestamp`, `verify-timestamp`, `demo`, `mcp`) still run the CLI.
+
+After install, `botvow demo` signs a sample tool call with ephemeral keys, prints `VERIFY OK`, then tampers a copy and prints `REJECTED`. `--profile auto|ed25519|pq` selects the receipt format. `botvow inspect receipt.json` prints a read-only summary (spec, parties, head, timestamps, verification status). `--json` prints the same fields as JSON. `inspect` exits 0 when the file is readable JSON, even if the receipt is `REJECTED`; `verify` remains the gate. A missing or malformed file exits 1.
 
 ## 30-second example: create and verify a receipt
 
@@ -140,6 +142,14 @@ Any repository can verify BotVow receipt chains and a `purchase_mandate` + `purc
 ```
 
 Inputs: `files` (newline- or comma-separated paths or simple globs), optional `mandate` and `result`, optional `strict` (default `true`: fail if no files matched). Outputs: `valid` (`true` or `false`), `checked` (count of receipt chains), `summary` (one line). The step fails if a receipt is invalid or a mandate is violated.
+
+A second composite action verifies a file, directory, or glob with three lines of YAML. It writes a JSON report (`total`, `valid`, `rejected`, per-file results, `elapsed_ms`) and fails if any receipt is rejected or if no files match.
+
+```yaml
+- uses: Santiago1971/botvow/.github/actions/verify@v0.4.1
+  with:
+    path: "receipts/*.botvow.json"
+```
 
 ### Tests in `run_demo.sh`
 Bot 2 Bot log verifies · privacy (no raw messages) · selective disclosure · edit · edit + rehash · delete · reorder · outsider key · drop seal · single signature · edit genesis · **open door: Bot + agent of another AI verifies** · **agent adds its own rules/exceptions (even co-signed): rejected** · **agent invents its own entry type/field: rejected** — plus unit tests in `tests/`, the offline [Conformance Kit](conformance/) (38 vectors: 28 `verify` and 10 `check-mandate`; `python3 conformance/run.py` and `node conformance/run.mjs`), the two-agent delivery example in [`examples/two-agents/`](examples/two-agents/), the agent-purchase example in [`examples/agent-purchase/`](examples/agent-purchase/), the purchase-mandate example in [`examples/agent-purchase-mandate/`](examples/agent-purchase-mandate/), the A2A + MCP + `check_mandate` example in [`examples/a2a-mcp-mandate/`](examples/a2a-mcp-mandate/), the first-contact A2A receipt in [`examples/a2a-receipt/`](examples/a2a-receipt/), the MCP tool-call receipt in [`examples/mcp-tool-receipt/`](examples/mcp-tool-receipt/), the AP2-style purchase mandate in [`examples/ap2-purchase-mandate/`](examples/ap2-purchase-mandate/), framework wiring for `create_vow` and `verify_vow` in [`examples/frameworks/`](examples/frameworks/), and independent tool-call adapters in [`examples/framework-adapters/`](examples/framework-adapters/).
