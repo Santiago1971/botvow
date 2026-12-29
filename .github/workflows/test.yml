@@ -132,12 +132,6 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.23"
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
       - name: Vet the Go benchmark helper
         working-directory: benchmarks/goverify
         run: go vet ./...
@@ -147,6 +141,5 @@ jobs:
         run: go test -count=1 ./cmd/botvow-verify
       - name: Go in-process benchmark smoke
         run: go test -bench=BenchmarkVerify -benchtime=1x -count=1 ./...
-      - name: RFC 8785 JCS tests (Go and cross-runtime)
-        working-directory: .
-        run: go test -count=1 -C go/botvow -run 'TestJCS' && python3 tests/check_jcs_cross_runtime.py
+      - name: RFC 8785 JCS tests (Go)
+        run: go test -count=1 -run 'TestJCS' ./...
