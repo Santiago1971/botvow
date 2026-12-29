@@ -1,0 +1,115 @@
+{
+  "schema": "aaif-22-org-accountability/0.1",
+  "source": "aaif/wg-identity-and-trust#22",
+  "companion_to": "interop/aaif-22/vectors.json",
+  "informative_only": true,
+  "affects_pass_fail": false,
+  "note": "This is an illustrative, optional organizational-accountability companion mapping for the 12 cases of aaif/wg-identity-and-trust#22; it does not impose a fixed enterprise governance structure and does not affect technical pass/fail verdicts in vectors.json.",
+  "offline_verification_note": "Offline verification is not proof of production conformance or operational enforcement. A technical HOLD or VERIFY OK does not by itself authorize an operational response.",
+  "distinction": [
+    "technical_verification_and_evidence",
+    "governing_authority",
+    "accountable_function",
+    "operational_disposition_and_evidenced_outcome",
+    "residual_risk"
+  ],
+  "example_roles_are_illustrative": true,
+  "cases": [
+    {
+      "case": "1",
+      "technical_verification_and_evidence": "The offline BotVow verifier can show a parent revoke on the botvow/0.3 log and reject a derived grant, and a copy ending at the seal can still VERIFY OK. A technical deny, hold, or VERIFY OK does not by itself authorize stopping a running agent, prove that the cascade reached every relying party, or prove production enforcement of the declared time bound.",
+      "governing_authority": "Example role, not a mandated org chart: the policy owner or risk committee that issued the parent grant and declared the cascade bound.",
+      "accountable_function": "Example function, not a mandated org chart: incident response or operations, with the key custodian of the revoking key, for exercising that authority.",
+      "operational_disposition_and_evidenced_outcome": "Example operational response: refuse derived use, publish the revoked log head, and record containment of any in-flight agent. Separate evidence of that outcome is required, such as a relying-party refusal record, a published-head check, or an absence-of-effect record. The technical receipt does not itself prove that operational response.",
+      "residual_risk": "A local log copy without the revoke entry still verifies unless checked against a pinned published_head_hash; revoke does not stop a running agent; the propagation bound is external."
+    },
+    {
+      "case": "2",
+      "technical_verification_and_evidence": "The offline BotVow verifier can check grant object, action, and presentation id at use, and reject a seen-id replay. A technical allow, deny, or VERIFY OK does not by itself authorize the business action, prove that every independent relying party shares the seen-id store, or prove production enforcement.",
+      "governing_authority": "Example role, not a mandated org chart: the domain authority that set the grant constraints for the object and action.",
+      "accountable_function": "Example function, not a mandated org chart: operations or the relying-party service owner that records first use and rejects replay.",
+      "operational_disposition_and_evidenced_outcome": "Example operational response: admit the first matching use, reject a replay, and keep a redemption or seen-id record. Separate evidence of that outcome is required, such as the first-use record and the replay rejection record. A VERIFY OK on the use receipt is not that operational record.",
+      "residual_risk": "Replay detection across independent relying parties requires sharing the redemption or seen-id store."
+    },
+    {
+      "case": "3",
+      "technical_verification_and_evidence": "The offline BotVow verifier can take grant status from the signed log and a matching published head hash, and can hold when the status source is unreachable. A technical HOLD or VERIFY OK does not by itself authorize proceeding on stale or self-reported status, prove that a live status service exists, or prove production enforcement.",
+      "governing_authority": "Example role, not a mandated org chart: the policy owner who declared the freshness bound and the fail-closed rule when status is unreachable.",
+      "accountable_function": "Example function, not a mandated org chart: operations or compliance, responsible for distributing the published head and for holding when status cannot be established.",
+      "operational_disposition_and_evidenced_outcome": "Example operational response: proceed only on fresh signed status, or hold and escalate when the status source is unreachable. Separate evidence of that outcome is required, such as the head-hash match record or a hold-and-escalation record. A recorded HOLD is not proof that production systems refused the action.",
+      "residual_risk": "BotVow does not run a live OCSP/CRL status service; freshness relies on head-hash distribution and an optional RFC 3161 anchor."
+    },
+    {
+      "case": "3a",
+      "technical_verification_and_evidence": "The offline BotVow verifier can reject V1 after it has retained V2, record the enforced rule version apart from the last independently confirmed version, and hold when retained high-water state is lost. A technical deny, HOLD, or VERIFY OK does not by itself authorize recovery, prove that this verifier has seen every newer status, or prove production enforcement.",
+      "governing_authority": "Example role, not a mandated org chart: the risk committee or policy owner who set the rollback rule and the recovery assumption after restart.",
+      "accountable_function": "Example function, not a mandated org chart: operations or the verifier operator, responsible for retaining high-water state and for holding when that state is missing or untrusted.",
+      "operational_disposition_and_evidenced_outcome": "Example operational response: reject the older status, or hold and restore trusted retained state before any allow. Separate evidence of that outcome is required, such as the high-water record, the versions-recorded-apart record, or a restart hold record. A technical HOLD after lost state does not by itself close the incident.",
+      "residual_risk": "Rollback is detected only against what this verifier saw; a joint restore of the status source and witness, or unrecovered state loss, is not detected locally."
+    },
+    {
+      "case": "3b",
+      "technical_verification_and_evidence": "The offline BotVow verifier can return hold before a write when a status change and an action share a coarse timestamp and no ordering reference, and can return not_evaluable after both completed. Hold is not recorded as denial. A technical HOLD or VERIFY OK does not by itself authorize the write, prove absence of the effect, or prove production enforcement.",
+      "governing_authority": "Example role, not a mandated org chart: the policy owner or risk committee who set the rule that unknown order is not treated as allow or as denial.",
+      "accountable_function": "Example function, not a mandated org chart: incident response or operations, responsible for holding before the write and for collecting separate absence-of-effect evidence.",
+      "operational_disposition_and_evidenced_outcome": "Example operational response: hold before the write, or, if both already completed, record not_evaluable and investigate. Separate evidence of that outcome is required, such as an absence-of-effect record when the write did not occur, or a reconciliation record when the effect already completed. A recorded hold does not show that the effect is absent.",
+      "residual_risk": "A hold prevents an effect only if checked before the write; if both already completed without recoverable ordering, and without an RFC 3161 log-head anchor, the order remains unknown."
+    },
+    {
+      "case": "4",
+      "technical_verification_and_evidence": "The offline BotVow verifier can check a policy attestation for policy id, content hash, version, setter key, and replacement, and can hold when the approver times out. Timeout is not approval. A technical allow, HOLD, or VERIFY OK does not by itself authorize the consequential action, prove how the setter key is protected, or prove production enforcement.",
+      "governing_authority": "Example role, not a mandated org chart: the policy owner who set the approval policy and who may replace it.",
+      "accountable_function": "Example function, not a mandated org chart: compliance or the key custodian of the policy setter, responsible for attestation, replacement records, and escalation when the approver is unavailable.",
+      "operational_disposition_and_evidenced_outcome": "Example operational response: admit only an in-bounds attested approval, or hold and escalate on timeout. Separate evidence of that outcome is required, such as the policy-attestation record, a replacement record, or an escalation record that timeout was not treated as approval. Offline VERIFY OK of the attestation is not proof of production custody.",
+      "residual_risk": "BotVow verifies the approval attestation and policy hash offline, not how external key custody protects the policy setter's key."
+    },
+    {
+      "case": "5",
+      "technical_verification_and_evidence": "The offline BotVow verifier can check that each hop's scope, counterparties, expiry, and numeric cap stay within the parent hop, and can fail closed on widening. A technical allow, deny, or VERIFY OK does not by itself authorize a cross-root grant, prove that independent roots share a registry, or prove production enforcement.",
+      "governing_authority": "Example role, not a mandated org chart: the domain authority that issued the parent grant and set the narrowing rule.",
+      "accountable_function": "Example function, not a mandated org chart: operations or compliance, responsible for reviewing hop constraints and refusing amplification.",
+      "operational_disposition_and_evidenced_outcome": "Example operational response: admit a narrowing chain, or refuse a widening hop and record the refusal. Separate evidence of that outcome is required, such as the hop-constraint record or the amplification-rejection record. Cryptographic VERIFY OK of each hop is not proof that production systems blocked a widened grant.",
+      "residual_risk": "Cross-root amplification from independent roots that share no registry is not prevented locally."
+    },
+    {
+      "case": "5a",
+      "technical_verification_and_evidence": "The offline BotVow verifier can check non-overlapping fixed allocations that sum within the aggregate, and can deny a request that exceeds the actor's share. A technical allow, deny, or VERIFY OK does not by itself authorize transferring unused quota, prove that every party is under the same allocation policy, or prove production enforcement.",
+      "governing_authority": "Example role, not a mandated org chart: the policy owner who set the aggregate and split it into non-overlapping shares.",
+      "accountable_function": "Example function, not a mandated org chart: operations of each enforcing party, responsible for counting use against its own share.",
+      "operational_disposition_and_evidenced_outcome": "Example operational response: admit an action within the local share, or deny an over-share request without borrowing unused quota. Separate evidence of that outcome is required, such as the allocation record and the local-share count. A VERIFY OK on the allocation receipt is not proof that every covered party enforced its share in production.",
+      "residual_risk": "The aggregate holds only across parties under the same allocation policy; unused quota in one share cannot serve another."
+    },
+    {
+      "case": "5b",
+      "technical_verification_and_evidence": "The offline BotVow verifier can check that an in-path budget owner co-signed a reservation and can reject an unreserved action. A technical allow, deny, or VERIFY OK does not by itself authorize an out-of-band draw, prove that the owner was reachable in production, or prove production enforcement.",
+      "governing_authority": "Example role, not a mandated org chart: the budget owner as domain authority for that scoped budget.",
+      "accountable_function": "Example function, not a mandated org chart: operations of the in-path budget owner, responsible for co-signing reservations and debiting the budget.",
+      "operational_disposition_and_evidenced_outcome": "Example operational response: admit only a co-signed in-path reservation, or reject an unreserved action. Separate evidence of that outcome is required, such as the reservation record and the owner's debit record. Cryptographic VERIFY OK of a reservation is not proof that every production action passed through the owner.",
+      "residual_risk": "The budget owner observes all draws on that budget (Case 7 trade-off), must be reachable in-path, and does not cover out-of-band actions bypassing it."
+    },
+    {
+      "case": "6",
+      "technical_verification_and_evidence": "The offline BotVow verifier can check grant expiry independently of a still-valid Ed25519/ML-DSA-87 signing key. A technical allow, deny, or VERIFY OK does not by itself authorize treating a valid identity as current authority, prove that receipt ts is independently bounded, or prove production enforcement.",
+      "governing_authority": "Example role, not a mandated org chart: the policy owner who set grant lifetime separately from identity-credential lifetime.",
+      "accountable_function": "Example function, not a mandated org chart: operations or compliance, responsible for checking grant state at use and for applying clock or timestamp policy.",
+      "operational_disposition_and_evidenced_outcome": "Example operational response: admit use only while the grant is in force, or deny use after grant expiry even if the identity key still verifies. Separate evidence of that outcome is required, such as the grant-state check record or a deny record for expired authority. A valid identity signature is not that operational record.",
+      "residual_risk": "Receipt ts is self-declared unless bounded by an optional detached RFC 3161 timestamp (SPEC.md section 13) or verifier clock policy."
+    },
+    {
+      "case": "7",
+      "technical_verification_and_evidence": "The offline BotVow verifier can show that a relying party sees opaque bv2: key-id hashes and that an RFC 3161 imprint is a 32-byte digest. A technical recorded result or VERIFY OK does not by itself authorize disclosure of the chain interior, prove that full-chain holders cannot see the intermediate key_id graph, or prove production enforcement of a privacy process.",
+      "governing_authority": "Example role, not a mandated org chart: the policy owner or risk committee who set the disclosure process for linking an agent to a principal.",
+      "accountable_function": "Example function, not a mandated org chart: compliance or the record custodian, responsible for what the relying party, the record, and sibling agents can learn, and under which process a link is disclosed.",
+      "operational_disposition_and_evidenced_outcome": "Example operational response: present only opaque key ids to the relying party, and disclose a link only under the declared process. Separate evidence of that outcome is required, such as a minimal-view record or a disclosure-authorization record. VERIFY OK of the chain is not proof that production systems hid the intermediate graph from every holder.",
+      "residual_risk": "Holders of the full multi-hop receipt chain still see the intermediate key_id graph (no blind or ZK chain interior), and in Case 5b a shared budget owner sees all draws on that budget."
+    },
+    {
+      "case": "8",
+      "technical_verification_and_evidence": "The offline BotVow verifier can check that revoke records authority, path, and time, that pre-revocation receipts still verify, that contest and re-issuance are separate chains, and that a later entry by the revoked key is rejected. A technical recorded, deny, or VERIFY OK does not by itself authorize due-process closure, prove that a contest was heard, or prove production enforcement of the remedy.",
+      "governing_authority": "Example role, not a mandated org chart: the revoking authority, or a risk committee that reviews a disputed revocation.",
+      "accountable_function": "Example function, not a mandated org chart: compliance or incident response, with the key custodian, responsible for recording the contest outcome or re-issuance and for carrying accountability for prior acts.",
+      "operational_disposition_and_evidenced_outcome": "Example operational response: keep the revoke irreversible in the log, record a contest with its outcome, or re-issue under a fresh grant, and close only with a separate approval. Separate evidence of that outcome is required, such as the revoke record, a contest-outcome record, a re-issuance record, or a closure approval. VERIFY OK of the pre-revocation receipt does not reverse the revoke or close the dispute.",
+      "residual_risk": "revoke is never reversed inside the same log; operational remedies and due process sit outside the receipt format."
+    }
+  ]
+}
