@@ -30,6 +30,7 @@
   "main": "./js/botvow.mjs",
   "types": "./js/botvow.d.ts",
   "bin": {
+    "botvow": "./js/cli.mjs",
     "botvow-verify": "./js/cli-verify.mjs"
   },
   "exports": {
@@ -67,6 +68,8 @@
     "js/mcp-middleware.mjs",
     "js/mcp-middleware.d.ts",
     "js/cli-verify.mjs",
+    "js/cli.mjs",
+    "js/trust.mjs",
     "js/README.md",
     "docs/js/vendor/noble-post-quantum-0.7.1",
     "LICENSE",

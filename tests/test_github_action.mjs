@@ -70,6 +70,8 @@ test("action.yml is a composite action that runs action/verify.mjs via env input
   assert.match(yml, /INPUT_MANDATE:\s*\$\{\{ inputs\.mandate \}\}/);
   assert.match(yml, /INPUT_RESULT:\s*\$\{\{ inputs\.result \}\}/);
   assert.match(yml, /INPUT_STRICT:\s*\$\{\{ inputs\.strict \}\}/);
+  assert.match(yml, /INPUT_TRUSTED_KEYS:\s*\$\{\{ inputs\.trusted-keys \}\}/);
+  assert.match(yml, /trusted-keys:/);
   assert.doesNotMatch(yml, /run:.*\$\{\{\s*inputs\./);
   const script = fs.readFileSync(SCRIPT, "utf8");
   assert.match(script, /verifyReceipt/);
@@ -177,6 +179,34 @@ test("missing or empty input exits 1", () => {
   });
   assert.equal(unmatched.proc.status, 1, unmatched.proc.stdout + unmatched.proc.stderr);
   assert.equal(unmatched.outputs.valid, "false");
+});
+
+test("trusted-keys accepts a pinned receipt and rejects an unlisted signer", () => {
+  const receipt = JSON.parse(fs.readFileSync(path.join(ROOT, "docs/verify/examples/valid-chain.json"), "utf8"));
+  const parties = receipt[0].content.parties;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "botvow-action-trust-"));
+  const trusted = path.join(dir, "trusted.json");
+  const untrusted = path.join(dir, "untrusted.json");
+  fs.writeFileSync(trusted, JSON.stringify({ trusted_keys: parties }));
+  fs.writeFileSync(untrusted, JSON.stringify({ trusted_keys: ["sha256:" + "00".repeat(32)] }));
+  try {
+    const pass = runAction({
+      INPUT_FILES: "docs/verify/examples/valid-chain.json",
+      INPUT_TRUSTED_KEYS: trusted,
+    });
+    assert.equal(pass.proc.status, 0, pass.proc.stdout + pass.proc.stderr);
+    assert.equal(pass.outputs.valid, "true");
+
+    const fail = runAction({
+      INPUT_FILES: "docs/verify/examples/valid-chain.json",
+      INPUT_TRUSTED_KEYS: untrusted,
+    });
+    assert.equal(fail.proc.status, 1, fail.proc.stdout + fail.proc.stderr);
+    assert.equal(fail.outputs.valid, "false");
+    assert.match(fail.proc.stdout + fail.summaryMd, /untrusted_key/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("mandate without result exits 1", () => {

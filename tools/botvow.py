@@ -10,11 +10,12 @@ under exactly the same rules - no own rules, no extensions that change the rules
 
 Usage:
   python3 tools/botvow.py keygen --name NAME --out FILE.key.json
+  python3 tools/botvow.py keygen [--profile auto|ed25519|pq] [--out DIR] [--name PREFIX] [--json]
   python3 tools/botvow.py pubkey --key FILE.key.json --out FILE.pub.json
   python3 tools/botvow.py create --key A.key.json --key B.key.json --payload FILE --summary TEXT --out receipt.json
   python3 tools/botvow.py sign --key FILE.key.json --in receipt.json --out receipt.json
-  python3 tools/botvow.py verify FILE [--head HEX]  # exit 0 = VERIFY OK, exit 1 = REJECTED
-  python3 tools/botvow.py verify DIR_OR_FILES [--json]  # batch: directory of .json files or several paths
+  python3 tools/botvow.py verify FILE [--head HEX] [--trusted-keys PATH]  # exit 0 = VERIFY OK, exit 1 = REJECTED
+  python3 tools/botvow.py verify DIR_OR_FILES [--json] [--trusted-keys PATH]  # batch: directory of .json files or several paths
   python3 tools/botvow.py check-mandate RECEIPT [RESULT ...]  # read-only purchase-mandate check
   python3 tools/botvow.py timestamp RECEIPT --out FILE.tsr --tsa-url URL   # optional RFC 3161 sidecar
   python3 tools/botvow.py verify-timestamp RECEIPT --tsr FILE.tsr --ca-file CA.pem
@@ -35,6 +36,12 @@ from datetime import datetime, timezone
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from cryptography.hazmat.primitives import serialization
 from cryptography.exceptions import InvalidSignature
+from botvow_trust import (
+    UNTRUSTED_KEY,
+    apply_trust_store,
+    load_trust_store,
+    public_key_fingerprint,
+)
 
 __version__ = "0.5.0"
 SPEC = "botvow/0.1"
@@ -702,6 +709,13 @@ def _receipt_parties(log):
         if isinstance(party.get("pq_pubkey"), str):
             item["mldsa87"] = _pubkey_fingerprint(party["pq_pubkey"])
             item["pq_alg"] = party.get("pq_alg") or PQ_ALG
+        try:
+            ed_raw = ub64u(party["pubkey"]) if isinstance(party.get("pubkey"), str) else None
+            pq_raw = ub64u(party["pq_pubkey"]) if isinstance(party.get("pq_pubkey"), str) else None
+            if ed_raw:
+                item["fingerprint"] = public_key_fingerprint(ed_raw, pq_raw)
+        except (TypeError, ValueError):
+            pass
         parties.append(item)
     return parties
 
@@ -822,6 +836,8 @@ def _print_inspect(report):
             line += f"  ed25519={party['ed25519']}"
         if party.get("mldsa87"):
             line += f"  mldsa87={party['mldsa87']}"
+        if party.get("fingerprint"):
+            line += f"  fingerprint={party['fingerprint']}"
         print(line)
     stamps = report.get("timestamps") or {}
     print(f"genesis_ts {stamps.get('genesis')}")
@@ -845,6 +861,12 @@ def _print_inspect(report):
         print(" - " + err)
 
 
+def _load_cli_trust_store(args):
+    path = getattr(args, "trusted_keys", None)
+    if not path:
+        return None
+    return load_trust_store(path)
+
 def cmd_inspect(args):
     path = args.file
     if not os.path.isfile(path):
@@ -858,11 +880,32 @@ def cmd_inspect(args):
     except (OSError, ValueError, TypeError) as exc:
         print(f"error: {path}: {exc}", file=sys.stderr)
         return 1
+    store = _load_cli_trust_store(args)
+    untrusted = False
+    if store is not None:
+        try:
+            log = load_json(path)
+        except (OSError, ValueError, json.JSONDecodeError):
+            log = None
+        checked = apply_trust_store(
+            {"ok": bool(report.get("valid")), "errors": list(report.get("errors") or [])},
+            log,
+            store,
+        )
+        if checked.get("error") == UNTRUSTED_KEY:
+            untrusted = True
+            report["valid"] = False
+            report["status"] = "REJECTED"
+            report["error"] = UNTRUSTED_KEY
+            report["reason"] = UNTRUSTED_KEY
+            report["errors"] = list(checked.get("errors") or [])
     if getattr(args, "json", False):
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
         _print_inspect(report)
-    return 0
+        if untrusted:
+            print(UNTRUSTED_KEY)
+    return 1 if untrusted else 0
 
 
 def run_zero_config_demo(profile="auto"):
@@ -979,6 +1022,14 @@ def public_party(rec):
     if rec.get("agent_card"):
         party["agent_card"] = rec["agent_card"]
     return party
+
+def party_fingerprint(rec):
+    try:
+        ed_raw = ub64u(rec["pubkey"])
+        pq_raw = ub64u(rec["pq_pubkey"]) if rec.get("pq_pubkey") else None
+        return public_key_fingerprint(ed_raw, pq_raw)
+    except (TypeError, ValueError, KeyError):
+        return None
 
 def write_json(path, obj, mode=0o644):
     directory = os.path.dirname(os.path.abspath(path))
@@ -1617,14 +1668,77 @@ def keygen(name, out_path, kind="bot", platform="bot", agent_card=None, pq=False
 def write_pubkey(rec, path):
     pub = public_party(rec)
     pub["spec"] = "botvow/0.2-pub" if "pq_pubkey" in pub else "botvow/0.1-pub"
+    fp = party_fingerprint(rec)
+    if fp:
+        pub["fingerprint"] = fp
+        pub["ed25519_public_key"] = rec["pubkey"]
+        if rec.get("pq_pubkey"):
+            pub["mldsa87_public_key"] = rec["pq_pubkey"]
     write_json(path, pub, mode=0o644)
     return pub
 
+def _keygen_slug(name):
+    text = re.sub(r"[^A-Za-z0-9._-]+", "-", (name or "botvow").strip()) or "botvow"
+    return text.strip("-._") or "botvow"
+
+def _legacy_keygen_out(path):
+    if not path:
+        return False
+    if os.path.isdir(path):
+        return False
+    lower = path.lower()
+    return lower.endswith(".key.json") or (lower.endswith(".json") and not lower.endswith(".pub.json"))
+
 def cmd_keygen(args):
-    rec, pub_path = keygen(args.name, args.out, kind=args.kind, platform=args.platform, agent_card=args.agent_card, pq=args.pq)
-    print(f"private key written to {args.out} (mode 600). public key written to {pub_path}.")
-    print(f"kid {rec['kid']}")
-    print("Keep the private key on this machine. Never put it in a receipt, a chat, or a repository.")
+    profile = getattr(args, "profile", None)
+    json_out = bool(getattr(args, "json", False))
+    out = getattr(args, "out", None)
+    name = getattr(args, "name", None)
+    legacy = (not profile and not json_out and _legacy_keygen_out(out) and bool(name))
+    if legacy:
+        rec, pub_path = keygen(name, out, kind=args.kind, platform=args.platform, agent_card=args.agent_card, pq=args.pq)
+        print(f"private key written to {out} (mode 600). public key written to {pub_path}.")
+        print(f"kid {rec['kid']}")
+        fp = party_fingerprint(rec)
+        if fp:
+            print(f"fingerprint {fp}")
+        print("Keep the private key on this machine. Never put it in a receipt, a chat, or a repository.")
+        return 0
+
+    chosen = profile or ("pq" if args.pq else "auto")
+    if chosen not in ("auto", "ed25519", "pq"):
+        raise ValueError("keygen --profile must be auto, ed25519 or pq")
+    use_pq = chosen == "pq" or (chosen == "auto" and has_mldsa())
+    if chosen == "pq" and not has_mldsa():
+        raise ValueError(MLDSA_MISSING)
+    directory = out or os.getcwd()
+    if _legacy_keygen_out(directory):
+        # --out FILE.key.json with --profile/--json still writes that file pair.
+        key_path = directory
+        directory = os.path.dirname(os.path.abspath(key_path)) or os.getcwd()
+        prefix = os.path.basename(key_path)[:-9] if key_path.endswith(".key.json") else os.path.splitext(os.path.basename(key_path))[0]
+    else:
+        os.makedirs(directory, exist_ok=True)
+        prefix = _keygen_slug(name or "botvow")
+        key_path = os.path.join(directory, prefix + ".key.json")
+    rec, pub_path = keygen(name or prefix, key_path, kind=args.kind, platform=args.platform, agent_card=args.agent_card, pq=use_pq)
+    payload = {
+        "profile": "pq" if use_pq else "ed25519",
+        "kid": rec["kid"],
+        "fingerprint": party_fingerprint(rec),
+        "private_key_path": key_path,
+        "public_key_path": pub_path,
+    }
+    if json_out:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    else:
+        print(f"profile {payload['profile']}")
+        print(f"public key written to {pub_path}")
+        print(f"private key written to {key_path} (mode 600)")
+        print(f"kid {rec['kid']}")
+        if payload["fingerprint"]:
+            print(f"fingerprint {payload['fingerprint']}")
+        print("Keep the private key on this machine. Never put it in a receipt, a chat, or a repository.")
     return 0
 
 def cmd_pubkey(args):
@@ -2350,7 +2464,7 @@ def _privkey_reject_result():
         "refs": [],
     }
 
-def verify_receipt_file(path, expected_head=None):
+def verify_receipt_file(path, expected_head=None, trust_store=None):
     """Load one receipt file and return a verify_result dict. File errors become ok=False."""
     try:
         log = load_json(path)
@@ -2373,6 +2487,7 @@ def verify_receipt_file(path, expected_head=None):
         result["log"] = log
         return result
     result = verify_result(log, expected_head)
+    result = apply_trust_store(result, log, trust_store)
     result["log"] = log
     return result
 
@@ -2396,17 +2511,18 @@ def collect_verify_paths(inputs):
             problems.append(f"{item}: not found")
     return paths, problems
 
-def cmd_verify_batch(paths, problems, json_out=False):
+def cmd_verify_batch(paths, problems, json_out=False, trust_store=None):
     started = time.perf_counter()
     results = []
     for path in paths:
-        one = verify_receipt_file(path)
+        one = verify_receipt_file(path, trust_store=trust_store)
         results.append({
             "file": path,
             "ok": bool(one.get("ok")),
             "errors": list(one.get("errors") or []),
             "head": one.get("head"),
             "spec": one.get("spec"),
+            "error": one.get("error"),
         })
     for problem in problems:
         results.append({
@@ -2456,7 +2572,7 @@ def cmd_verify(args):
         if not paths and not problems:
             print("error: no receipt files to verify", file=sys.stderr)
             return 1
-        return cmd_verify_batch(paths, problems, json_out=getattr(args, "json", False))
+        return cmd_verify_batch(paths, problems, json_out=getattr(args, "json", False), trust_store=_load_cli_trust_store(args))
     path = files[0]
     if not os.path.isfile(path):
         print(f"error: {path}: not found", file=sys.stderr)
@@ -2470,11 +2586,17 @@ def cmd_verify(args):
             return 1
         print("REJECTED\n - receipt contains a private key field; refuse to treat this as a BotVow receipt")
         return 1
-    result = verify_result(log, args.head)
+    result = apply_trust_store(verify_result(log, args.head), log, _load_cli_trust_store(args))
     if getattr(args, "json", False):
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0 if result["ok"] else 1
     errs = result["errors"]
+    if result.get("error") == UNTRUSTED_KEY:
+        print("REJECTED")
+        print(UNTRUSTED_KEY)
+        for e in errs:
+            print(" - " + e)
+        return 1
     report_lines, _, _ = format_report_lines(log)
     if errs:
         print("REJECTED\n" + "\n".join(" - " + e for e in errs))
@@ -2658,8 +2780,8 @@ def collect_receipt_paths(inputs):
     return paths, skipped, problems
 
 
-def _load_chain_receipt(path):
-    result = verify_receipt_file(path)
+def _load_chain_receipt(path, trust_store=None):
+    result = verify_receipt_file(path, trust_store=trust_store)
     log = result.get("log")
     head = None
     spec = result.get("spec")
@@ -2690,12 +2812,12 @@ def _load_chain_receipt(path):
     return row
 
 
-def audit_chain(paths, problems=None):
+def audit_chain(paths, problems=None, trust_store=None):
     """Verify receipts and check previous_head linkage, forks, duplicates and time order."""
     errors = list(problems or [])
     receipts = []
     for path in paths:
-        receipts.append(_load_chain_receipt(path))
+        receipts.append(_load_chain_receipt(path, trust_store=trust_store))
     for row in receipts:
         if not row["ok"]:
             for err in row["errors"]:
@@ -2812,11 +2934,16 @@ def cmd_chain(args):
         print("error: chain needs a receipt file, a list of files, or a directory", file=sys.stderr)
         return 1
     paths, skipped, problems = collect_receipt_paths(inputs)
-    report = audit_chain(paths, problems)
+    report = audit_chain(paths, problems, trust_store=_load_cli_trust_store(args))
     if skipped and not args.json:
         for path in skipped:
             print(f"skipped {path} (not a BotVow receipt)", file=sys.stderr)
+    if any(UNTRUSTED_KEY in str(err) for err in (report.get("errors") or [])):
+        report["error"] = UNTRUSTED_KEY
+        report["reason"] = UNTRUSTED_KEY
     print_chain_report(report, getattr(args, "json", False))
+    if not getattr(args, "json", False) and report.get("error") == UNTRUSTED_KEY:
+        print(UNTRUSTED_KEY)
     return 0 if report["ok"] else 1
 
 
@@ -2829,7 +2956,7 @@ def _party_export_label(parties):
     return ";".join(labels)
 
 
-def export_record(path, verify=True):
+def export_record(path, verify=True, trust_store=None):
     """Public receipt metadata for SIEM / CSV / OpenTelemetry. Never includes private keys."""
     inspected = inspect_receipt(path)
     log = None
@@ -2844,6 +2971,18 @@ def export_record(path, verify=True):
         chain_id = log[0].get("chain_id")
     verified = bool(inspected.get("valid")) if verify else None
     status = inspected.get("status") if verify else "NOT CHECKED"
+    extra_errors = []
+    if verify and trust_store is not None:
+        checked = apply_trust_store(
+            {"ok": bool(inspected.get("valid")), "errors": list(inspected.get("errors") or [])},
+            log,
+            trust_store,
+        )
+        if not checked.get("ok"):
+            verified = False
+            status = "REJECTED"
+            extra_errors = list(checked.get("errors") or [])
+            inspected["errors"] = extra_errors
     summaries = inspected.get("summaries") or []
     summary = summaries[-1]["summary"] if summaries else None
     anchors = inspected.get("anchors") or {}
@@ -2864,7 +3003,7 @@ def export_record(path, verify=True):
         "rfc3161_tsr": bool(tsr.get("present")),
         "verified": verified,
         "status": status,
-        "errors": list(inspected.get("errors") or []) if verify else [],
+        "errors": extra_errors or (list(inspected.get("errors") or []) if verify else []),
     }
 
 
@@ -3024,10 +3163,11 @@ def cmd_export(args):
         print("error: no receipt files to export", file=sys.stderr)
         return 1
     verify = bool(getattr(args, "verify", True))
+    store = _load_cli_trust_store(args) if verify else None
     records = []
     failed = []
     for path in paths:
-        record = export_record(path, verify=verify)
+        record = export_record(path, verify=verify, trust_store=store)
         records.append(record)
         if verify and not record.get("verified"):
             failed.append(record)
@@ -3059,13 +3199,16 @@ def build_parser():
     p = argparse.ArgumentParser(prog="botvow", description="BotVow: create and verify co-signed receipts between Bots.")
     sub = p.add_subparsers(dest="cmd")
 
-    g = sub.add_parser("keygen", help="generate a local Ed25519 key pair (private key stays on this machine)")
-    g.add_argument("--name", required=True)
-    g.add_argument("--out", required=True, help="path ending in .key.json")
+    g = sub.add_parser("keygen", help="generate a local key pair (private key stays on this machine)")
+    g.add_argument("--name", default=None, help="party name, or file prefix when --out is a directory")
+    g.add_argument("--out", default=None, help="path ending in .key.json, or a directory for the profile keygen")
     g.add_argument("--kind", choices=sorted(PARTY_KINDS), default="bot")
     g.add_argument("--platform", default="bot")
     g.add_argument("--agent-card", dest="agent_card", default=None)
     g.add_argument("--pq", action="store_true", help="botvow/0.2 hybrid key: Ed25519 + ML-DSA-87 (needs cryptography>=48)")
+    g.add_argument("--profile", choices=["auto", "ed25519", "pq"], default=None,
+                   help="auto uses hybrid keys when ML-DSA-87 is available, otherwise Ed25519")
+    g.add_argument("--json", action="store_true", help="print public paths, profile and fingerprint as JSON")
     g.set_defaults(func=cmd_keygen)
 
     u = sub.add_parser("pubkey", help="write a public-only party file from a key file")
@@ -3115,6 +3258,8 @@ def build_parser():
     v.add_argument("files", nargs="+", metavar="file", help="receipt JSON file, several files, or a directory of .json receipts")
     v.add_argument("--head", default=None)
     v.add_argument("--json", action="store_true", help="print the structured verify result, including the coverage bound")
+    v.add_argument("--trusted-keys", dest="trusted_keys", default=None,
+                   help="JSON trust store or directory of public keys; unlisted signers fail with untrusted_key")
     v.set_defaults(func=cmd_verify)
 
     ts = sub.add_parser("timestamp", help="optional RFC 3161 sidecar: hash locally, send only the SHA-256 digest")
@@ -3150,12 +3295,16 @@ def build_parser():
     ins = sub.add_parser("inspect", help="read-only receipt summary; exit 0 if the JSON is readable, even when REJECTED")
     ins.add_argument("file", help="receipt JSON")
     ins.add_argument("--json", action="store_true", help="print the structured inspect result")
+    ins.add_argument("--trusted-keys", dest="trusted_keys", default=None,
+                     help="JSON trust store or directory of public keys; unlisted signers fail with untrusted_key")
     ins.set_defaults(func=cmd_inspect)
 
     ch = sub.add_parser("chain", help="audit a receipt chain: verify, linkage, forks, duplicates, timestamps (exit 0 = CHAIN OK)")
     ch.add_argument("paths", nargs="+", metavar="file_or_dir",
                     help="receipt JSON files and/or directories (directories are walked recursively)")
     ch.add_argument("--json", action="store_true", help="print the structured chain audit")
+    ch.add_argument("--trusted-keys", dest="trusted_keys", default=None,
+                    help="JSON trust store or directory of public keys; unlisted signers fail with untrusted_key")
     ch.set_defaults(func=cmd_chain)
 
     ex = sub.add_parser("export", help="export verified receipt metadata as JSONL, CSV or OpenTelemetry JSON")
@@ -3168,6 +3317,8 @@ def build_parser():
                     help="verify every receipt before export (default)")
     ex.add_argument("--no-verify", dest="verify", action="store_false",
                     help="export metadata without refusing unverified receipts")
+    ex.add_argument("--trusted-keys", dest="trusted_keys", default=None,
+                    help="JSON trust store or directory of public keys; used when --verify is active")
     ex.set_defaults(func=cmd_export)
 
     m = sub.add_parser("mcp", help="run the local MCP server on stdio (create_vow, verify_vow, check_mandate)")

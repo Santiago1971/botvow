@@ -38,16 +38,19 @@ type ChainReport struct {
 	Receipts []ChainReceipt `json:"receipts"`
 	Errors   []string       `json:"errors"`
 	Skipped  []string       `json:"-"`
+	Error    string         `json:"error,omitempty"`
+	Reason   string         `json:"reason,omitempty"`
 }
 
 // InspectParty is one genesis party in an inspect report.
 type InspectParty struct {
-	Kid     any    `json:"kid"`
-	Name    any    `json:"name"`
-	Kind    string `json:"kind"`
-	Ed25519 any    `json:"ed25519"`
-	MLDSA87 any    `json:"mldsa87"`
-	PQAlg   string `json:"pq_alg,omitempty"`
+	Kid         any    `json:"kid"`
+	Name        any    `json:"name"`
+	Kind        string `json:"kind"`
+	Ed25519     any    `json:"ed25519"`
+	MLDSA87     any    `json:"mldsa87"`
+	PQAlg       string `json:"pq_alg,omitempty"`
+	Fingerprint string `json:"fingerprint,omitempty"`
 }
 
 // InspectReport is the read-only summary printed by `botvow inspect`.
@@ -66,6 +69,8 @@ type InspectReport struct {
 	Valid         bool           `json:"valid"`
 	Status        string         `json:"status"`
 	Errors        []string       `json:"errors"`
+	Error         string         `json:"error,omitempty"`
+	Reason        string         `json:"reason,omitempty"`
 }
 
 func looksLikeReceipt(v any) bool {
@@ -240,6 +245,10 @@ type loadedReceipt struct {
 }
 
 func loadChainReceipt(path string) loadedReceipt {
+	return loadChainReceiptWithStore(path, nil)
+}
+
+func loadChainReceiptWithStore(path string, store *TrustStore) loadedReceipt {
 	row := loadedReceipt{ChainReceipt: ChainReceipt{File: path, Errors: []string{}}}
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -252,7 +261,7 @@ func loadChainReceipt(path string) loadedReceipt {
 		return row
 	}
 	row.log = asList(parsed)
-	result, err := VerifyChain(raw)
+	result, err := VerifyWithOptions(raw, VerifyOptions{TrustStore: store})
 	if err != nil {
 		row.Errors = []string{err.Error()}
 		return row
@@ -385,10 +394,14 @@ func uniqKeep(items []string) []string {
 
 // AuditChain verifies receipts and checks previous_head linkage, forks, duplicates and time order.
 func AuditChain(paths []string, problems []string) *ChainReport {
+	return auditChain(paths, problems, nil)
+}
+
+func auditChain(paths []string, problems []string, store *TrustStore) *ChainReport {
 	errors := append([]string{}, problems...)
 	var loaded []loadedReceipt
 	for _, path := range paths {
-		loaded = append(loaded, loadChainReceipt(path))
+		loaded = append(loaded, loadChainReceiptWithStore(path, store))
 	}
 	for _, row := range loaded {
 		if row.OK {
@@ -518,7 +531,7 @@ func AuditChain(paths []string, problems []string) *ChainReport {
 	if ok {
 		status = "CHAIN OK"
 	}
-	return &ChainReport{
+	report := &ChainReport{
 		OK:       ok,
 		Status:   status,
 		Count:    len(loaded),
@@ -528,6 +541,11 @@ func AuditChain(paths []string, problems []string) *ChainReport {
 		Receipts: public,
 		Errors:   errors,
 	}
+	if ReceiptHasUntrustedKey(errors) {
+		report.Error = UntrustedKey
+		report.Reason = UntrustedKey
+	}
+	return report
 }
 
 // VerifyChainFiles audits one or more receipt files or directories.
@@ -537,6 +555,17 @@ func VerifyChainFiles(inputs []string) (*ChainReport, error) {
 	}
 	paths, skipped, problems := CollectReceiptPaths(inputs)
 	report := AuditChain(paths, problems)
+	report.Skipped = skipped
+	return report, nil
+}
+
+// VerifyChainFilesWithTrustStore audits receipts and rejects untrusted signers.
+func VerifyChainFilesWithTrustStore(inputs []string, store *TrustStore) (*ChainReport, error) {
+	if len(inputs) == 0 {
+		return &ChainReport{OK: false, Status: "CHAIN FAILED", Errors: []string{"no receipt files to audit"}, Roots: []string{}, Heads: []string{}, Formats: []string{}, Receipts: []ChainReceipt{}}, nil
+	}
+	paths, skipped, problems := CollectReceiptPaths(inputs)
+	report := AuditChainWithTrustStore(paths, problems, store)
 	report.Skipped = skipped
 	return report, nil
 }
@@ -583,10 +612,23 @@ func InspectFile(path string) (*InspectReport, error) {
 	if err != nil {
 		return nil, err
 	}
-	return inspectValue(path, parsed, raw), nil
+	return inspectValue(path, parsed, raw, nil), nil
 }
 
-func inspectValue(path string, parsed any, raw []byte) *InspectReport {
+// InspectFileWithTrustStore inspects a receipt and marks untrusted signers.
+func InspectFileWithTrustStore(path string, store *TrustStore) (*InspectReport, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	parsed, err := parseJSON(raw)
+	if err != nil {
+		return nil, err
+	}
+	return inspectValue(path, parsed, raw, store), nil
+}
+
+func inspectValue(path string, parsed any, raw []byte, store *TrustStore) *InspectReport {
 	report := &InspectReport{
 		File:       path,
 		Parties:    []InspectParty{},
@@ -602,7 +644,7 @@ func inspectValue(path string, parsed any, raw []byte) *InspectReport {
 		report.Status = "REJECTED"
 		return report
 	}
-	verified, err := VerifyChain(raw)
+	verified, err := VerifyWithOptions(raw, VerifyOptions{TrustStore: store})
 	if err != nil {
 		report.Errors = []string{err.Error()}
 		report.Status = "REJECTED"
@@ -616,6 +658,10 @@ func inspectValue(path string, parsed any, raw []byte) *InspectReport {
 		report.Status = "VERIFY OK"
 	} else {
 		report.Status = "REJECTED"
+	}
+	if ReceiptHasUntrustedKey(report.Errors) {
+		report.Error = UntrustedKey
+		report.Reason = UntrustedKey
 	}
 	if result.Spec != "" {
 		report.Spec = result.Spec
@@ -642,15 +688,23 @@ func inspectValue(path string, parsed any, raw []byte) *InspectReport {
 						kind = k
 					}
 					row := InspectParty{Kid: party["kid"], Name: party["name"], Kind: kind}
+					var edRaw, pqRaw []byte
 					if pub, ok := party["pubkey"].(string); ok {
 						row.Ed25519 = pubkeyFingerprint(pub)
+						edRaw, _ = ub64u(pub)
 					}
 					if pq, ok := party["pq_pubkey"].(string); ok {
 						row.MLDSA87 = pubkeyFingerprint(pq)
+						pqRaw, _ = ub64u(pq)
 						if alg, ok := party["pq_alg"].(string); ok && alg != "" {
 							row.PQAlg = alg
 						} else {
 							row.PQAlg = pqAlg
+						}
+					}
+					if len(edRaw) > 0 {
+						if fp, err := PublicKeyFingerprint(edRaw, pqRaw); err == nil {
+							row.Fingerprint = fp
 						}
 					}
 					report.Parties = append(report.Parties, row)
@@ -718,5 +772,5 @@ func InspectJSON(path string, raw []byte) (*InspectReport, error) {
 	if err != nil {
 		return nil, err
 	}
-	return inspectValue(path, parsed, raw), nil
+	return inspectValue(path, parsed, raw, nil), nil
 }

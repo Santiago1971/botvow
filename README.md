@@ -35,6 +35,12 @@ After install, `botvow demo` signs a sample tool call with ephemeral keys, print
 
 `botvow export receipts/ --format jsonl|csv|otel` writes verified receipt metadata for SIEM, spreadsheets or OpenTelemetry. `--verify` is the default: a tampered receipt refuses the export and writes nothing. `--no-verify` skips that gate. `--output FILE` writes a file; otherwise the export goes to stdout. Private keys are never exported.
 
+`botvow keygen --profile auto|ed25519|pq --out DIR --name PREFIX` writes a private key file (mode 600) and a public `.pub.json` file that includes the canonical fingerprint `sha256:<hex>`. `auto` uses hybrid Ed25519 + ML-DSA-87 when the pq extra is installed, otherwise Ed25519. The command prints the public path, private path, profile and fingerprint. It does not print private key material. The older form `botvow keygen --name NAME --out FILE.key.json` still works.
+
+`botvow verify|chain|inspect|export --trusted-keys PATH` is an additive policy. The receipt is verified as usual. Then every genesis signer must match a key or fingerprint in the trust store. `PATH` is a JSON file or a directory of `.json` / `.pub` public-key files. The JSON may be an array of fingerprints, base64/base64url public keys or public-key objects, or an object with a `trusted_keys` or `keys` array. If any signer is missing, the command fails with `untrusted_key` and a non-zero exit. `--json` includes `"error": "untrusted_key"`. Wire formats botvow/0.1 and botvow/0.3 are unchanged.
+
+The Node CLI is `npx botvow verify receipt.json`, `npx botvow inspect receipt.json` and `npx botvow demo`. It uses the offline verifier in `js/botvow.mjs`. `--trusted-keys` and `--json` work on `verify` and `inspect`. `--version` prints the package version.
+
 ### Static Go CLI binaries
 
 A published GitHub Release whose tag starts with `v` attaches five CGO-free binaries and `SHA256SUMS.txt`:
@@ -193,7 +199,7 @@ Any repository can verify BotVow receipt chains and a `purchase_mandate` + `purc
     result: receipts/purchase-result.json
 ```
 
-Inputs: `files` (newline- or comma-separated paths or simple globs), optional `mandate` and `result`, optional `strict` (default `true`: fail if no files matched). Outputs: `valid` (`true` or `false`), `checked` (count of receipt chains), `summary` (one line). The step fails if a receipt is invalid or a mandate is violated.
+Inputs: `files` (newline- or comma-separated paths or simple globs), optional `mandate` and `result`, optional `strict` (default `true`: fail if no files matched), optional `trusted-keys` (JSON trust store or directory of public keys). Outputs: `valid` (`true` or `false`), `checked` (count of receipt chains), `summary` (one line). The step fails if a receipt is invalid or a mandate is violated. With `trusted-keys`, a cryptographically valid receipt whose signer is not in the store fails with `untrusted_key`.
 
 A second composite action verifies a file, directory, or glob with three lines of YAML. It writes a JSON report (`total`, `valid`, `rejected`, per-file results, `elapsed_ms`) and fails if any receipt is rejected or if no files match.
 
@@ -201,6 +207,7 @@ A second composite action verifies a file, directory, or glob with three lines o
 - uses: Santiago1971/botvow/.github/actions/verify@v0.5.0
   with:
     path: "receipts/*.botvow.json"
+    trusted-keys: "trust/allowed.json"
 ```
 
 ### Tests in `run_demo.sh`

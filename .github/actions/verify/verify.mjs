@@ -11,6 +11,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { verifyReceipt } from "../../../js/botvow.mjs";
+import { applyTrustStore, loadTrustStore } from "../../../js/trust.mjs";
+
+let TRUST_STORE = null;
 
 const ROOT = process.cwd();
 const STARTED = process.hrtime.bigint();
@@ -173,13 +176,14 @@ function verifyFile(filePath) {
       : `could not read JSON (${err && err.message ? err.message : err})`;
     return { file: label, ok: false, errors: [reason], spec: null, head: null };
   }
-  const result = verifyReceipt(receipt);
+  const result = applyTrustStore(verifyReceipt(receipt), receipt, TRUST_STORE);
   return {
     file: label,
     ok: Boolean(result.ok),
     errors: result.errors || [],
     spec: result.spec || null,
     head: result.head || null,
+    error: result.error || undefined,
   };
 }
 
@@ -238,6 +242,16 @@ function failEarly(message, file) {
 
 function main() {
   const pathRaw = env("INPUT_PATH").trim();
+  const trustedRaw = env("INPUT_TRUSTED_KEYS").trim();
+  TRUST_STORE = null;
+  if (trustedRaw) {
+    try {
+      TRUST_STORE = loadTrustStore(path.resolve(ROOT, trustedRaw));
+    } catch (err) {
+      failEarly(`trusted-keys: ${err && err.message ? err.message : err}`, trustedRaw);
+      return;
+    }
+  }
   if (!pathRaw) {
     failEarly("path is required");
     return;

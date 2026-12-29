@@ -78,10 +78,40 @@ jobs:
         run: node tests/test_playground_interop.mjs
       - name: GitHub Action CLI tests
         run: node tests/test_github_action.mjs
+      - name: Node CLI tests
+        run: node tests/test_node_cli.mjs
       - name: GitHub Action self-test (valid receipt)
         uses: ./
         with:
           files: docs/verify/examples/valid-chain.json
+      - name: Prepare trusted-keys stores from sample receipt public keys
+        run: |
+          python3 - <<'PY'
+          import json
+          receipt = json.load(open("docs/verify/examples/valid-chain.json", encoding="utf-8"))
+          parties = receipt[0]["content"]["parties"]
+          json.dump({"trusted_keys": parties}, open("/tmp/botvow-trusted-keys.json", "w", encoding="utf-8"))
+          json.dump({"trusted_keys": ["sha256:" + ("00" * 32)]}, open("/tmp/botvow-untrusted-keys.json", "w", encoding="utf-8"))
+          PY
+      - name: GitHub Action self-test (trusted-keys pass)
+        uses: ./
+        with:
+          files: docs/verify/examples/valid-chain.json
+          trusted-keys: /tmp/botvow-trusted-keys.json
+      - name: GitHub Action self-test (trusted-keys untrusted_key)
+        id: action_untrusted
+        continue-on-error: true
+        uses: ./
+        with:
+          files: docs/verify/examples/valid-chain.json
+          trusted-keys: /tmp/botvow-untrusted-keys.json
+      - name: Untrusted signer must fail the root Action
+        run: |
+          if [ "${{ steps.action_untrusted.outcome }}" != "failure" ]; then
+            echo "expected the untrusted-keys step to fail"
+            exit 1
+          fi
+          echo "untrusted_key failed as expected"
       - name: GitHub Action self-test (valid mandate pair)
         uses: ./
         with:
@@ -116,6 +146,25 @@ jobs:
         uses: ./.github/actions/verify
         with:
           path: /tmp/botvow-receipts/
+      - name: Reusable verify Action (trusted-keys pass)
+        uses: ./.github/actions/verify
+        with:
+          path: docs/verify/examples/valid-chain.json
+          trusted-keys: /tmp/botvow-trusted-keys.json
+      - name: Reusable verify Action (trusted-keys untrusted_key)
+        id: verify_action_untrusted
+        continue-on-error: true
+        uses: ./.github/actions/verify
+        with:
+          path: docs/verify/examples/valid-chain.json
+          trusted-keys: /tmp/botvow-untrusted-keys.json
+      - name: Untrusted signer must fail the reusable verify Action
+        run: |
+          if [ "${{ steps.verify_action_untrusted.outcome }}" != "failure" ]; then
+            echo "expected the untrusted-keys reusable action to fail"
+            exit 1
+          fi
+          echo "reusable action untrusted_key failed as expected"
       - name: Reusable verify Action (tampered receipt)
         id: verify_action_tampered
         continue-on-error: true
@@ -159,6 +208,7 @@ jobs:
           /tmp/bare-venv/bin/botvow export receipt.json receipt-2.json --format jsonl
           /tmp/bare-venv/bin/botvow demo
           /tmp/bare-venv/bin/botvow inspect receipt.json --json
+          /tmp/bare-venv/bin/botvow keygen --profile auto --out /tmp/bare-keys --name bare --json
           /tmp/bare-venv/bin/python -c "import botvow; from mcp_middleware import BotVowMCP; print('IMPORT OK', botvow.verify_log)"
       - name: Fall back to botvow/0.1 when ML-DSA is unavailable
         run: |
@@ -182,6 +232,19 @@ jobs:
           /tmp/bare-nopq/bin/botvow export receipt.json receipt-2.json --format jsonl
           /tmp/bare-nopq/bin/botvow demo --profile ed25519
           /tmp/bare-nopq/bin/botvow inspect receipt.json --json
+          /tmp/bare-nopq/bin/botvow keygen --profile auto --out /tmp/bare-nopq-keys --name bare --json
+          mkdir -p /tmp/bare-trust
+          /tmp/bare-nopq/bin/python - <<'PY'
+          import json, pathlib
+          receipt = json.loads(pathlib.Path("receipt.json").read_text(encoding="utf-8"))
+          pathlib.Path("/tmp/bare-trust/trusted.json").write_text(json.dumps({"trusted_keys": receipt[0]["content"]["parties"]}), encoding="utf-8")
+          pathlib.Path("/tmp/bare-trust/other.json").write_text(json.dumps({"trusted_keys": ["sha256:" + ("11" * 32)]}), encoding="utf-8")
+          PY
+          /tmp/bare-nopq/bin/botvow verify receipt.json --trusted-keys /tmp/bare-trust/trusted.json
+          if /tmp/bare-nopq/bin/botvow verify receipt.json --trusted-keys /tmp/bare-trust/other.json --json; then
+            echo "expected untrusted_key failure"
+            exit 1
+          fi
 
   go:
     name: Go verifier
