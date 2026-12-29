@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "skipLibCheck": false,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": false,
+    "forceConsistentCasingInFileNames": true,
+    "types": [],
+    "baseUrl": ".",
+    "paths": {
+      "botvow": ["../../js/botvow.d.ts"],
+      "botvow/shared": ["../../js/botvow-shared.d.ts"],
+      "botvow/sign": ["../../js/botvow-sign.d.ts"],
+      "botvow/middleware": ["../../js/mcp-middleware.d.ts"]
+    }
+  },
+  "include": ["check.ts", "../../js/*.d.ts"]
+}

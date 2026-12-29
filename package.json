@@ -38,12 +38,18 @@
       "import": "./js/botvow.mjs",
       "default": "./js/botvow.mjs"
     },
+    "./shared": {
+      "types": "./js/botvow-shared.d.ts",
+      "import": "./js/botvow-shared.mjs",
+      "default": "./js/botvow-shared.mjs"
+    },
     "./middleware": {
       "types": "./js/mcp-middleware.d.ts",
       "import": "./js/mcp-middleware.mjs",
       "default": "./js/mcp-middleware.mjs"
     },
     "./sign": {
+      "types": "./js/botvow-sign.d.ts",
       "import": "./js/botvow-sign.mjs",
       "default": "./js/botvow-sign.mjs"
     },
@@ -53,8 +59,10 @@
     "js/botvow.mjs",
     "js/botvow.d.ts",
     "js/botvow-shared.mjs",
+    "js/botvow-shared.d.ts",
     "js/botvow-browser.mjs",
     "js/botvow-sign.mjs",
+    "js/botvow-sign.d.ts",
     "js/mcp-middleware.mjs",
     "js/mcp-middleware.d.ts",
     "js/cli-verify.mjs",

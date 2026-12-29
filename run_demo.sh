@@ -7,7 +7,11 @@ set -e
 cd "$(dirname "$0")"
 # PYTHON=/path/to/venv/bin/python sh run_demo.sh  -> use a Python whose cryptography has ML-DSA (>=48) to test botvow/0.2 too.
 PY="${PYTHON:-python3}"
+"$PY" tools/botvow.py demo --rebuild-samples
+echo "--- zero-config demo ---"
 "$PY" tools/botvow.py demo
+echo "--- inspect sample receipt ---"
+"$PY" tools/botvow.py inspect examples/bot2bot-log.json --json >/dev/null
 echo
 echo "--- CLI verify: Bot 2 Bot original ---"
 "$PY" tools/botvow.py verify examples/bot2bot-log.json
@@ -43,6 +47,10 @@ if command -v node >/dev/null 2>&1; then
   node tests/check_verify_page.mjs
   echo "--- GitHub Action CLI tests ---"
   node tests/test_github_action.mjs
+  echo "--- reusable verify Action tests ---"
+  node tests/test_verify_action.mjs
+  echo "--- TypeScript consumer check ---"
+  npx --yes -p typescript@5.9.3 tsc --noEmit -p tests/ts-consumer/tsconfig.json
   echo "--- browser verifier tests (Node) ---"
   # Node's WebCrypto ML-DSA is experimental: hide only that warning when this Node supports the flag.
   if node --disable-warning=ExperimentalWarning -e 0 2>/dev/null; then

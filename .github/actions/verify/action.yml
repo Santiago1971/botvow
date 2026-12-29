@@ -1,0 +1,45 @@
+# Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Reusable GitHub Action: verify BotVow receipts in CI with the offline Node.js
+# verifier. Needs Node 20+ on the runner. No npm install, no Python, no network.
+
+name: BotVow Verify receipts
+description: Verify BotVow .json / .botvow.json receipts offline. Fails if any receipt is rejected or if no files match.
+author: BotVow contributors
+
+branding:
+  icon: check-circle
+  color: orange
+
+inputs:
+  path:
+    description: >
+      Receipt file, directory of .json / .botvow.json receipts, or glob
+      (for example receipts/*.botvow.json, receipts/, or receipt.json).
+    required: true
+  report-path:
+    description: Optional path to write the JSON verification report.
+    required: false
+    default: ""
+
+outputs:
+  report:
+    description: JSON summary with total, valid, rejected, elapsed_ms, and per-file results.
+    value: ${{ steps.verify.outputs.report }}
+  valid:
+    description: '"true" if every matched receipt verified, otherwise "false".'
+    value: ${{ steps.verify.outputs.valid }}
+  total:
+    description: Integer count of matched receipt files.
+    value: ${{ steps.verify.outputs.total }}
+
+runs:
+  using: composite
+  steps:
+    - id: verify
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_REPORT_PATH: ${{ inputs.report-path }}
+      run: node "${{ github.action_path }}/verify.mjs"
