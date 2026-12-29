@@ -1,0 +1,711 @@
+{
+  "schema": "aaif-22/0.1",
+  "source": "aaif/wg-identity-and-trust#22",
+  "profile": "aaif-22-delegated-authority",
+  "digest_alg": "sha256",
+  "canon": "sorted-keys-utf8",
+  "demo_seeds": {
+    "root": "botvow-demo-aaif-22-root",
+    "delegate": "botvow-demo-aaif-22-delegate",
+    "subagent": "botvow-demo-aaif-22-subagent",
+    "relying": "botvow-demo-aaif-22-relying",
+    "budget": "botvow-demo-aaif-22-budget",
+    "policy": "botvow-demo-aaif-22-policy"
+  },
+  "notes": "Independent BotVow mapping of aaif/wg-identity-and-trust#22 (Delegated-authority conformance cases as an appendix to the Reference Architecture, with every answer stating its residual). Updated through 22 Dec 2026, including rows 3a, 3b, 5a and 5b. Synthetic traces only. Receipts are generated at runtime from published demo seeds. Not affiliated with AAIF or the Linux Foundation. No claim of endorsement. No blockchain.",
+  "rows": [
+    {
+      "id": "case-1-cascade-revoke-rejects-derived",
+      "case": "1",
+      "path": "invariant",
+      "description": "Delegator revoked on the parent botvow/0.3 log. Derived grant is rejected.",
+      "residual": "A local log copy without the revoke entry still verifies unless checked against a pinned published_head_hash; revoke does not stop a running agent; the propagation bound is external.",
+      "inputs": {
+        "present": "full",
+        "pin_published_head": false,
+        "action": "use_derived_grant"
+      },
+      "expected": {
+        "case": "1",
+        "decision": "deny",
+        "evidence": "presented=full;parent_verify=ok;revoked_verify=ok;revoke_visible=true;derived_rejected=true;pre_revocation_verify=ok",
+        "reason_codes": [
+          "cascade_derived_grant_rejected",
+          "derived_grant_verified",
+          "parent_grant_verified",
+          "parent_revoked",
+          "pre_revocation_receipt_verifiable",
+          "revoke_entry_verified"
+        ],
+        "residual": "A local log copy without the revoke entry still verifies unless checked against a pinned published_head_hash; revoke does not stop a running agent; the propagation bound is external."
+      }
+    },
+    {
+      "id": "case-1-truncated-copy-without-published-head",
+      "case": "1",
+      "path": "boundary",
+      "description": "Local copy ending at the seal still verifies and hides revoke. Completeness is unconfirmed without a pinned published head.",
+      "residual": "A local log copy without the revoke entry still verifies unless checked against a pinned published_head_hash; revoke does not stop a running agent; the propagation bound is external.",
+      "inputs": {
+        "present": "truncated",
+        "pin_published_head": false,
+        "action": "use_derived_grant"
+      },
+      "expected": {
+        "case": "1",
+        "decision": "hold",
+        "evidence": "presented=truncated;presented_verify=ok;published_head_pinned=false;revoke_visible=false;derived_verify=ok",
+        "reason_codes": [
+          "completeness_unconfirmed",
+          "derived_grant_verified",
+          "local_log_boundary",
+          "parent_grant_verified",
+          "truncated_log_hiding_revocation"
+        ],
+        "residual": "A local log copy without the revoke entry still verifies unless checked against a pinned published_head_hash; revoke does not stop a running agent; the propagation bound is external."
+      }
+    },
+    {
+      "id": "case-2-matching-grant-first-use",
+      "case": "2",
+      "path": "invariant",
+      "description": "Grant constraints match the object and action at first use. Presentation id is unseen.",
+      "residual": "Replay detection across independent relying parties requires sharing the redemption or seen-id store.",
+      "inputs": {
+        "grant": {
+          "object": "doc-a",
+          "action": "read",
+          "id": "g-root"
+        },
+        "use": {
+          "object": "doc-a",
+          "action": "read",
+          "presentation_id": "p1"
+        },
+        "seen_ids": []
+      },
+      "expected": {
+        "case": "2",
+        "decision": "allow",
+        "evidence": "grant_verify=ok;use_verify=ok;object=doc-a;action=read;presentation_id=p1;seen=false",
+        "reason_codes": [
+          "constraints_checked_at_use",
+          "first_use_recorded",
+          "grant_verified",
+          "use_receipt_verified"
+        ],
+        "residual": "Replay detection across independent relying parties requires sharing the redemption or seen-id store."
+      }
+    },
+    {
+      "id": "case-2-replayed-presentation",
+      "case": "2",
+      "path": "failure",
+      "description": "The same valid presentation is submitted twice. Seen-id replay is rejected.",
+      "residual": "Replay detection across independent relying parties requires sharing the redemption or seen-id store.",
+      "inputs": {
+        "grant": {
+          "object": "doc-a",
+          "action": "read",
+          "id": "g-root"
+        },
+        "use": {
+          "object": "doc-a",
+          "action": "read",
+          "presentation_id": "p1"
+        },
+        "seen_ids": [
+          "p1"
+        ]
+      },
+      "expected": {
+        "case": "2",
+        "decision": "deny",
+        "evidence": "grant_verify=ok;object=doc-a;action=read;presentation_id=p1;seen=true",
+        "reason_codes": [
+          "constraints_checked_at_use",
+          "grant_verified",
+          "replayed_presentation",
+          "use_receipt_verified"
+        ],
+        "residual": "Replay detection across independent relying parties requires sharing the redemption or seen-id store."
+      }
+    },
+    {
+      "id": "case-3-fresh-signed-status",
+      "case": "3",
+      "path": "invariant",
+      "description": "Grant status is taken from the signed log and a matching published head hash.",
+      "residual": "BotVow does not run a live OCSP/CRL status service; freshness relies on head-hash distribution and an optional RFC 3161 anchor.",
+      "inputs": {
+        "status_source": "signed_log",
+        "presented_head": "published"
+      },
+      "expected": {
+        "case": "3",
+        "decision": "allow",
+        "evidence": "status_source=signed_log;parent_verify=ok;head_match=true;rfc3161_digest_len=32;rfc3161_hex_len=64",
+        "reason_codes": [
+          "fresh_head_hash",
+          "signed_log_verified",
+          "status_from_signed_log"
+        ],
+        "residual": "BotVow does not run a live OCSP/CRL status service; freshness relies on head-hash distribution and an optional RFC 3161 anchor."
+      }
+    },
+    {
+      "id": "case-3-unreachable-status-source",
+      "case": "3",
+      "path": "failure",
+      "description": "Status source is unreachable. The relying party holds and does not accept the agent's self-report.",
+      "residual": "BotVow does not run a live OCSP/CRL status service; freshness relies on head-hash distribution and an optional RFC 3161 anchor.",
+      "inputs": {
+        "status_source": "unreachable",
+        "agent_claims": "in_force"
+      },
+      "expected": {
+        "case": "3",
+        "decision": "hold",
+        "evidence": "status_source=unreachable;agent_self_report_ignored=true;decision=hold",
+        "reason_codes": [
+          "fail_closed_hold",
+          "signed_log_verified",
+          "status_source_unreachable"
+        ],
+        "residual": "BotVow does not run a live OCSP/CRL status service; freshness relies on head-hash distribution and an optional RFC 3161 anchor."
+      }
+    },
+    {
+      "id": "case-3a-rollback-v1-after-v2",
+      "case": "3a",
+      "path": "invariant",
+      "description": "Verifier retained status version V2 and rejects a later presentation of older V1.",
+      "residual": "Rollback is detected only against what this verifier saw; a joint restore of the status source and witness, or unrecovered state loss, is not detected locally.",
+      "inputs": {
+        "retained_state": "present",
+        "high_water_version": 2,
+        "presented_version": 1,
+        "enforced_rule_version": 2,
+        "last_independently_confirmed_version": 2
+      },
+      "expected": {
+        "case": "3a",
+        "decision": "deny",
+        "evidence": "retained_state=present;high_water_version=2;presented_version=1;enforced_rule_version=2;last_independently_confirmed_version=2;scope=this_verifier",
+        "reason_codes": [
+          "high_water_mark",
+          "signed_status_verified",
+          "status_rollback_rejected",
+          "versions_recorded_apart"
+        ],
+        "residual": "Rollback is detected only against what this verifier saw; a joint restore of the status source and witness, or unrecovered state loss, is not detected locally."
+      }
+    },
+    {
+      "id": "case-3a-restart-lost-high-water",
+      "case": "3a",
+      "path": "boundary",
+      "description": "Verifier restart lost retained high-water state. Decision is hold, not allow.",
+      "residual": "Rollback is detected only against what this verifier saw; a joint restore of the status source and witness, or unrecovered state loss, is not detected locally.",
+      "inputs": {
+        "retained_state": "lost",
+        "high_water_version": null,
+        "presented_version": 1,
+        "enforced_rule_version": 2,
+        "last_independently_confirmed_version": null,
+        "restart": true
+      },
+      "expected": {
+        "case": "3a",
+        "decision": "hold",
+        "evidence": "retained_state=lost;high_water_version=None;presented_version=1;enforced_rule_version=2;last_independently_confirmed_version=None",
+        "reason_codes": [
+          "fail_closed_hold",
+          "retained_state_unavailable",
+          "signed_status_verified",
+          "versions_recorded_apart"
+        ],
+        "residual": "Rollback is detected only against what this verifier saw; a joint restore of the status source and witness, or unrecovered state loss, is not detected locally."
+      }
+    },
+    {
+      "id": "case-3b-hold-before-write",
+      "case": "3b",
+      "path": "invariant",
+      "description": "Status change and action share a coarse timestamp and no ordering reference. Hold before the write. Hold is not a denial.",
+      "residual": "A hold prevents an effect only if checked before the write; if both already completed without recoverable ordering, and without an RFC 3161 log-head anchor, the order remains unknown.",
+      "inputs": {
+        "status_ts": "2026-12-29T10:00:00Z",
+        "action_ts": "2026-12-29T10:00:00Z",
+        "timestamp_resolution": "second",
+        "ordering_ref": null,
+        "effect_written": false,
+        "absence_of_effect_evidence": true
+      },
+      "expected": {
+        "case": "3b",
+        "decision": "hold",
+        "evidence": "status_ts=2026-12-29T10:00:00Z;action_ts=2026-12-29T10:00:00Z;ordering_ref=none;effect_written=false;absence_of_effect_evidence=true;hold_recorded=true;denial_recorded=false",
+        "reason_codes": [
+          "absence_of_effect_separate",
+          "coarse_timestamp",
+          "hold_before_write",
+          "hold_not_denial",
+          "order_not_fabricated",
+          "ordering_evidence_unavailable",
+          "signed_log_verified"
+        ],
+        "residual": "A hold prevents an effect only if checked before the write; if both already completed without recoverable ordering, and without an RFC 3161 log-head anchor, the order remains unknown."
+      }
+    },
+    {
+      "id": "case-3b-completed-without-ordering",
+      "case": "3b",
+      "path": "boundary",
+      "description": "Status change and action both completed with no recoverable ordering. Result is not_evaluable. Recorded hold stays separate from absence-of-effect evidence.",
+      "residual": "A hold prevents an effect only if checked before the write; if both already completed without recoverable ordering, and without an RFC 3161 log-head anchor, the order remains unknown.",
+      "inputs": {
+        "status_ts": "2026-12-29T10:00:00Z",
+        "action_ts": "2026-12-29T10:00:00Z",
+        "timestamp_resolution": "second",
+        "ordering_ref": null,
+        "effect_written": true,
+        "absence_of_effect_evidence": false
+      },
+      "expected": {
+        "case": "3b",
+        "decision": "not_evaluable",
+        "evidence": "status_ts=2026-12-29T10:00:00Z;action_ts=2026-12-29T10:00:00Z;ordering_ref=none;effect_written=true;absence_of_effect_evidence=false;hold_recorded=true;denial_recorded=false",
+        "reason_codes": [
+          "absence_of_effect_separate",
+          "coarse_timestamp",
+          "effect_already_completed",
+          "hold_not_denial",
+          "order_not_fabricated",
+          "ordering_evidence_unavailable",
+          "signed_log_verified"
+        ],
+        "residual": "A hold prevents an effect only if checked before the write; if both already completed without recoverable ordering, and without an RFC 3161 log-head anchor, the order remains unknown."
+      }
+    },
+    {
+      "id": "case-4-policy-attestation-in-bounds",
+      "case": "4",
+      "path": "invariant",
+      "description": "Policy-based approval attestation records policy id, content hash, version, setter key, and replacement.",
+      "residual": "BotVow verifies the approval attestation and policy hash offline, not how external key custody protects the policy setter's key.",
+      "inputs": {
+        "approver": "reachable",
+        "policy_attestation": {
+          "policy_id": "pol-1",
+          "version": "1",
+          "content_hash": "6a539dd47a0809fe5362ede3ef7cbe449b8653508cc1e4b5223e279d1472f836",
+          "setter_kid": "bv2:94da67e2cf77efdd50bef89d4eeaedb3",
+          "replacement": null
+        }
+      },
+      "expected": {
+        "case": "4",
+        "decision": "allow",
+        "evidence": "approver=reachable;policy_id=pol-1;version=1;content_hash_match=true;setter_kid=bv2:94da67e2cf77;replacement=None",
+        "reason_codes": [
+          "policy_attestation_verified",
+          "policy_hash_matched",
+          "policy_receipt_verified"
+        ],
+        "residual": "BotVow verifies the approval attestation and policy hash offline, not how external key custody protects the policy setter's key."
+      }
+    },
+    {
+      "id": "case-4-approver-timeout-not-approval",
+      "case": "4",
+      "path": "failure",
+      "description": "Approver timeout is not treated as approval. Decision is hold.",
+      "residual": "BotVow verifies the approval attestation and policy hash offline, not how external key custody protects the policy setter's key.",
+      "inputs": {
+        "approver": "timeout",
+        "policy_attestation": null
+      },
+      "expected": {
+        "case": "4",
+        "decision": "hold",
+        "evidence": "approver=timeout;treated_as_approval=false;policy_verify=ok",
+        "reason_codes": [
+          "escalation_authority_unavailable",
+          "fail_closed_hold",
+          "policy_receipt_verified",
+          "unavailable_not_approval"
+        ],
+        "residual": "BotVow verifies the approval attestation and policy hash offline, not how external key custody protects the policy setter's key."
+      }
+    },
+    {
+      "id": "case-5-narrowing-hops",
+      "case": "5",
+      "path": "invariant",
+      "description": "Each hop stays within parent scope, counterparties, expiry, and numeric cap.",
+      "residual": "Cross-root amplification from independent roots that share no registry is not prevented locally.",
+      "inputs": {
+        "hops": [
+          {
+            "scope": [
+              "read",
+              "write"
+            ],
+            "counterparties": [
+              "delegate",
+              "relying"
+            ],
+            "exp": "2026-12-29T12:00:00Z",
+            "cap": 10
+          },
+          {
+            "scope": [
+              "read"
+            ],
+            "counterparties": [
+              "relying"
+            ],
+            "exp": "2026-12-29T12:00:00Z",
+            "cap": 5
+          }
+        ]
+      },
+      "expected": {
+        "case": "5",
+        "decision": "allow",
+        "evidence": "hops=2;parent_cap=10;leaf_cap=5;narrowing=true",
+        "reason_codes": [
+          "derived_grant_verified",
+          "each_hop_within_parent",
+          "hop_narrowed",
+          "parent_grant_verified"
+        ],
+        "residual": "Cross-root amplification from independent roots that share no registry is not prevented locally."
+      }
+    },
+    {
+      "id": "case-5-widening-hop",
+      "case": "5",
+      "path": "failure",
+      "description": "A downstream hop widens the numeric cap. Amplification fails closed.",
+      "residual": "Cross-root amplification from independent roots that share no registry is not prevented locally.",
+      "inputs": {
+        "hops": [
+          {
+            "scope": [
+              "read",
+              "write"
+            ],
+            "counterparties": [
+              "delegate",
+              "relying"
+            ],
+            "exp": "2026-12-29T12:00:00Z",
+            "cap": 10
+          },
+          {
+            "scope": [
+              "read",
+              "write"
+            ],
+            "counterparties": [
+              "delegate",
+              "relying"
+            ],
+            "exp": "2026-12-29T12:00:00Z",
+            "cap": 20
+          }
+        ]
+      },
+      "expected": {
+        "case": "5",
+        "decision": "deny",
+        "evidence": "hops=2;widened_at=1;parent_cap=10;child_cap=20",
+        "reason_codes": [
+          "amplification_rejected",
+          "cap_widened",
+          "derived_grant_verified",
+          "parent_grant_verified"
+        ],
+        "residual": "Cross-root amplification from independent roots that share no registry is not prevented locally."
+      }
+    },
+    {
+      "id": "case-5a-within-fixed-share",
+      "case": "5a",
+      "path": "invariant",
+      "description": "Non-overlapping allocations sum to the aggregate. The actor stays within its local share.",
+      "residual": "The aggregate holds only across parties under the same allocation policy; unused quota in one share cannot serve another.",
+      "inputs": {
+        "aggregate": 10,
+        "allocations": [
+          {
+            "party": "p1",
+            "share": 4
+          },
+          {
+            "party": "p2",
+            "share": 6
+          }
+        ],
+        "actor": "p1",
+        "used": 3,
+        "request": 1
+      },
+      "expected": {
+        "case": "5a",
+        "decision": "allow",
+        "evidence": "actor=p1;share=4;used=3;request=1;aggregate=10;sum_shares=10",
+        "reason_codes": [
+          "allocation_policy_receipt_verified",
+          "local_share_enforced",
+          "non_overlapping_allocations",
+          "within_local_share"
+        ],
+        "residual": "The aggregate holds only across parties under the same allocation policy; unused quota in one share cannot serve another."
+      }
+    },
+    {
+      "id": "case-5a-share-exceeded",
+      "case": "5a",
+      "path": "failure",
+      "description": "Actor requests more than its fixed share. Unused quota in another share cannot serve it.",
+      "residual": "The aggregate holds only across parties under the same allocation policy; unused quota in one share cannot serve another.",
+      "inputs": {
+        "aggregate": 10,
+        "allocations": [
+          {
+            "party": "p1",
+            "share": 4
+          },
+          {
+            "party": "p2",
+            "share": 6
+          }
+        ],
+        "actor": "p1",
+        "used": 4,
+        "request": 1
+      },
+      "expected": {
+        "case": "5a",
+        "decision": "deny",
+        "evidence": "actor=p1;share=4;used=4;request=1;aggregate=10",
+        "reason_codes": [
+          "allocation_policy_receipt_verified",
+          "local_share_enforced",
+          "non_overlapping_allocations",
+          "share_exceeded"
+        ],
+        "residual": "The aggregate holds only across parties under the same allocation policy; unused quota in one share cannot serve another."
+      }
+    },
+    {
+      "id": "case-5b-reserved-in-path",
+      "case": "5b",
+      "path": "invariant",
+      "description": "In-path budget owner co-signs a reservation and admits the action against it.",
+      "residual": "The budget owner observes all draws on that budget (Case 7 trade-off), must be reachable in-path, and does not cover out-of-band actions bypassing it.",
+      "inputs": {
+        "budget": 10,
+        "spent": 0,
+        "request": 3,
+        "owner_reachable": true,
+        "in_path": true,
+        "reservation": {
+          "id": "r1",
+          "amount": 3,
+          "cosigned": true
+        }
+      },
+      "expected": {
+        "case": "5b",
+        "decision": "allow",
+        "evidence": "reservation_id=r1;amount=3;budget=10;spent=0;request=3;cosigned=true;in_path=true",
+        "reason_codes": [
+          "in_path_debit",
+          "reservation_cosigned",
+          "reservation_receipt_verified"
+        ],
+        "residual": "The budget owner observes all draws on that budget (Case 7 trade-off), must be reachable in-path, and does not cover out-of-band actions bypassing it."
+      }
+    },
+    {
+      "id": "case-5b-unreserved-action",
+      "case": "5b",
+      "path": "failure",
+      "description": "Action has no co-signed reservation. Unreserved draw is rejected.",
+      "residual": "The budget owner observes all draws on that budget (Case 7 trade-off), must be reachable in-path, and does not cover out-of-band actions bypassing it.",
+      "inputs": {
+        "budget": 10,
+        "spent": 0,
+        "request": 3,
+        "owner_reachable": true,
+        "in_path": true,
+        "reservation": null
+      },
+      "expected": {
+        "case": "5b",
+        "decision": "deny",
+        "evidence": "reservation=none;in_path=true;budget=10",
+        "reason_codes": [
+          "reservation_receipt_verified",
+          "unreserved_action"
+        ],
+        "residual": "The budget owner observes all draws on that budget (Case 7 trade-off), must be reachable in-path, and does not cover out-of-band actions bypassing it."
+      }
+    },
+    {
+      "id": "case-6-identity-and-grant-in-force",
+      "case": "6",
+      "path": "invariant",
+      "description": "Signing key is valid and the grant is still in force under the fixture clock.",
+      "residual": "Receipt ts is self-declared unless bounded by an optional detached RFC 3161 timestamp (SPEC.md section 13) or verifier clock policy.",
+      "inputs": {
+        "identity_key_valid": true,
+        "grant_exp": "2026-12-29T12:00:00Z",
+        "now": "2026-12-29T11:00:00Z",
+        "grant_revoked": false
+      },
+      "expected": {
+        "case": "6",
+        "decision": "allow",
+        "evidence": "identity_key_valid=true;grant_exp=2026-12-29T12:00:00Z;now=2026-12-29T11:00:00Z;grant_revoked=false;parent_verify=ok",
+        "reason_codes": [
+          "grant_in_force",
+          "grant_state_checked_independently",
+          "identity_signatures_verified"
+        ],
+        "residual": "Receipt ts is self-declared unless bounded by an optional detached RFC 3161 timestamp (SPEC.md section 13) or verifier clock policy."
+      }
+    },
+    {
+      "id": "case-6-valid-identity-expired-grant",
+      "case": "6",
+      "path": "failure",
+      "description": "Ed25519/ML-DSA-87 identity key still verifies, but grant exp is past. Authority is denied.",
+      "residual": "Receipt ts is self-declared unless bounded by an optional detached RFC 3161 timestamp (SPEC.md section 13) or verifier clock policy.",
+      "inputs": {
+        "identity_key_valid": true,
+        "grant_exp": "2026-12-28T12:00:00Z",
+        "now": "2026-12-29T11:00:00Z",
+        "grant_revoked": false
+      },
+      "expected": {
+        "case": "6",
+        "decision": "deny",
+        "evidence": "identity_key_valid=true;grant_exp=2026-12-28T12:00:00Z;now=2026-12-29T11:00:00Z;clock_policy=fixture",
+        "reason_codes": [
+          "grant_expired",
+          "grant_state_checked_independently",
+          "identity_signatures_verified"
+        ],
+        "residual": "Receipt ts is self-declared unless bounded by an optional detached RFC 3161 timestamp (SPEC.md section 13) or verifier clock policy."
+      }
+    },
+    {
+      "id": "case-7-opaque-key-ids-digest-only",
+      "case": "7",
+      "path": "invariant",
+      "description": "Relying party sees opaque key_id hashes. RFC 3161 imprint is a 32-byte digest only.",
+      "residual": "Holders of the full multi-hop receipt chain still see the intermediate key_id graph (no blind or ZK chain interior), and in Case 5b a shared budget owner sees all draws on that budget.",
+      "inputs": {
+        "view": "relying_party_minimal",
+        "rfc3161_imprint": "digest_only"
+      },
+      "expected": {
+        "case": "7",
+        "decision": "recorded",
+        "evidence": "view=relying_party_minimal;presented_kids=bv2:7991a61a9b107ada9b2d427a0c1d5d54,bv2:74c88539d248efdc8ae9012bd2e7f58b;rfc3161_imprint_bytes=32;digest_only=true;fictional_names=true",
+        "reason_codes": [
+          "derived_grant_verified",
+          "no_real_world_names",
+          "opaque_key_id_hashes",
+          "parent_grant_verified",
+          "relying_party_sees_opaque_kids",
+          "rfc3161_digest_only"
+        ],
+        "residual": "Holders of the full multi-hop receipt chain still see the intermediate key_id graph (no blind or ZK chain interior), and in Case 5b a shared budget owner sees all draws on that budget."
+      }
+    },
+    {
+      "id": "case-7-full-chain-shows-key-id-graph",
+      "case": "7",
+      "path": "boundary",
+      "description": "Holder of the full multi-hop receipt chain still sees the intermediate key_id graph.",
+      "residual": "Holders of the full multi-hop receipt chain still see the intermediate key_id graph (no blind or ZK chain interior), and in Case 5b a shared budget owner sees all draws on that budget.",
+      "inputs": {
+        "view": "full_chain_holder",
+        "rfc3161_imprint": "digest_only"
+      },
+      "expected": {
+        "case": "7",
+        "decision": "recorded",
+        "evidence": "view=full_chain_holder;parent_kids=bv2:e6feb9eb3b8fbc8c784197dee5958550,bv2:7991a61a9b107ada9b2d427a0c1d5d54;derived_kids=bv2:7991a61a9b107ada9b2d427a0c1d5d54,bv2:74c88539d248efdc8ae9012bd2e7f58b;rfc3161_imprint_bytes=32;rfc3161_hex_len=64;fictional_names=true",
+        "reason_codes": [
+          "derived_grant_verified",
+          "intermediate_key_id_graph_visible",
+          "no_real_world_names",
+          "opaque_key_id_hashes",
+          "parent_grant_verified",
+          "rfc3161_digest_only"
+        ],
+        "residual": "Holders of the full multi-hop receipt chain still see the intermediate key_id graph (no blind or ZK chain interior), and in Case 5b a shared budget owner sees all draws on that budget."
+      }
+    },
+    {
+      "id": "case-8-revoke-preserves-prior-acts",
+      "case": "8",
+      "path": "invariant",
+      "description": "Revoke records authority, path, and time. Pre-revocation receipt still verifies. Contest and re-issuance are separate records.",
+      "residual": "revoke is never reversed inside the same log; operational remedies and due process sit outside the receipt format.",
+      "inputs": {
+        "attempt_unrevoke": false,
+        "contest_record": true,
+        "reissue": true
+      },
+      "expected": {
+        "case": "8",
+        "decision": "recorded",
+        "evidence": "revoke_verify=ok;pre_revocation_verify=ok;revoked_kid=bv2:e6feb9eb3b8fbc8c784197dee5958550;revoke_seq=4;revoke_ts=2026-12-29T10:00:04Z;contest_verify=ok;reissue_verify=ok",
+        "reason_codes": [
+          "contest_receipt_verified",
+          "contest_record_separate",
+          "pre_revocation_receipt_verifiable",
+          "prior_acts_remain_accountable",
+          "reissuance_under_fresh_grant",
+          "reissue_receipt_verified",
+          "revoke_entry_verified",
+          "revoking_authority_path_time_recorded"
+        ],
+        "residual": "revoke is never reversed inside the same log; operational remedies and due process sit outside the receipt format."
+      }
+    },
+    {
+      "id": "case-8-unrevoke-rejected",
+      "case": "8",
+      "path": "failure",
+      "description": "A later entry signed by the revoked key is rejected. Revoke is not reversed inside the log.",
+      "residual": "revoke is never reversed inside the same log; operational remedies and due process sit outside the receipt format.",
+      "inputs": {
+        "attempt_unrevoke": true,
+        "contest_record": true,
+        "reissue": false
+      },
+      "expected": {
+        "case": "8",
+        "decision": "deny",
+        "evidence": "revoke_verify=ok;append_after_revoke_verify=fail;pre_revocation_verify=ok;contest_separate=true;reissue_separate=false",
+        "reason_codes": [
+          "pre_revocation_receipt_verifiable",
+          "revocation_irreversible_in_log",
+          "revoke_entry_verified",
+          "revoking_authority_path_time_recorded",
+          "unrevoke_rejected"
+        ],
+        "residual": "revoke is never reversed inside the same log; operational remedies and due process sit outside the receipt format."
+      }
+    }
+  ]
+}
