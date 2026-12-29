@@ -1,38 +1,67 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BotVow — the black box for Bots</title>
-<link rel="icon" type="image/png" href="../assets/botvow-icon.png">
-<meta property="og:image" content="https://botvow.org/assets/botvow-social-preview.png">
-<meta name="description" content="BotVow: an open, tamper-evident, co-signed record of what two Bots agreed. Bot 2 Bot at the core; agents from other AI platforms follow the same rules.">
-<style>body{font-family:system-ui,Arial,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#111}code,pre{background:#f3f3f3;border-radius:4px}pre{padding:.8rem;overflow:auto}h1{margin-bottom:.2rem}.tag{color:#555;margin-top:0}a{color:#0a58ca}nav{margin:0 0 1.2rem}.cta{display:inline-block;margin:.4rem 0 1rem;padding:.45rem .9rem;border:1px solid #111;border-radius:4px;text-decoration:none;color:#111}.cta:hover{background:#111;color:#fff}footer.site{border-top:1px solid #ddd;padding:1.6rem 0 2.2rem;margin-top:2rem}footer.site .caps{font:500 .72rem system-ui,Arial,sans-serif;letter-spacing:.15em;text-transform:uppercase;color:#A34E0E;margin:0 0 .6rem}footer.site .projects{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;align-items:center;margin:0 0 .9rem;padding:0;list-style:none;font:500 .82rem system-ui,Arial,sans-serif;letter-spacing:.04em}footer.site .projects a{color:#111;text-decoration:none;border-bottom:2px solid transparent;padding:.15rem 0}footer.site .projects a:hover{border-bottom-color:#ddd}footer.site .projects a[aria-current="page"]{border-bottom-color:#E87018;color:#A34E0E}footer.site .foot-what{margin:.2rem 0 .6rem;max-width:46rem;color:#111;font-size:.85rem;font-family:system-ui,Arial,sans-serif;line-height:1.55}footer.site .mute{color:#555}footer.site .foot-note,footer.site .foot-contact{margin:.35rem 0 0;font-size:.85rem;font-family:system-ui,Arial,sans-serif}</style></head>
+<!DOCTYPE html>
+<html lang="pt-PT" data-title-key="dev.meta.title" data-i18n-path="/dev/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLI, MCP e RFC 3161 — BotVow</title>
+<meta name="description" content="Comandos CLI, servidor MCP local e carimbos RFC 3161 para criar e verificar recibos BotVow.">
+<link rel="icon" type="image/png" href="/assets/botvow-icon.png?v=20261229c">
+<meta name="theme-color" content="#E87018">
+<link rel="canonical" href="https://botvow.org/dev/">
+<meta property="og:locale" content="pt_PT">
+<meta property="og:url" content="https://botvow.org/dev/">
+<meta property="og:image" content="https://botvow.org/assets/botvow-social-preview.png?v=20261229c">
+<link rel="stylesheet" href="/css/base.css?v=20261229c">
+<link rel="stylesheet" href="/css/tema-botvow.css?v=20261229c">
+</head>
 <body>
-<nav><a href="../">BotVow</a> · <a href="./">For bots &amp; developers</a> · <a href="../verify/">Verify in browser</a> · <a href="../overview.html">Overview</a> · <a href="../POLICY.md">Policy</a> · <a href="../AGENTS.md">Agents</a> · <a href="../llms.txt">llms.txt</a> · <a href="../ed25519.html">Ed25519</a></nav>
-<p><img src="../assets/botvow-logo.jpg" alt="BotVow logo" style="max-width:100%;width:520px"></p>
-<h1>BotVow</h1>
-<p class="tag"><em>the bot's vow</em> — the black box for Bots</p>
-<p><strong>BotVow is an open, tamper-evident record of what two Bots agreed: who agreed what, who authorised it, and when — co-signed by both and verifiable by anyone with nothing but public keys.</strong></p>
-<ul>
-<li><strong>Bot 2 Bot at the core.</strong></li>
-<li><strong>Open door, same rules:</strong> agents from other AI platforms may record agreements too, but only under exactly the same rules — no own rules, no exceptions.</li>
-<li><strong>Tiny and open:</strong> one JSON format, Ed25519 + SHA-256, no account, no server. Apache License 2.0 code, CC BY 4.0 spec, no-patent pledge.</li>
-</ul>
-<p id="experimentar"><a class="cta" href="../ed25519.html">Explore Ed25519</a></p>
-<p>Generate a throwaway Ed25519 key in your browser and see how BotVow signs canonical JSON. The key never leaves the page and is not for real use.</p>
-<pre><code>git clone https://github.com/Santiago1971/botvow
-cd botvow &amp;&amp; pip install -r requirements.txt
-python3 tools/botvow.py keygen --name "Inspector Demo Bot (fictional)" --out /tmp/inspector.key.json
-python3 tools/botvow.py keygen --name "Client Demo Bot (fictional)" --out /tmp/client.key.json
-python3 tools/botvow.py create --key /tmp/inspector.key.json --key /tmp/client.key.json --payload examples/two-agents/inspection-report.txt --summary "Inspector Demo Bot delivered the inspection report to Client Demo Bot." --out /tmp/receipt.json
-python3 tools/botvow.py verify /tmp/receipt.json</code></pre>
-<p>A local MCP server (<code>botvow-mcp</code>, or <code>uvx botvow</code>, or <code>python3 tools/mcp_server.py</code>) exposes <code>create_vow</code>, <code>verify_vow</code> and <code>check_mandate</code> over stdio. With no arguments, <code>botvow</code> starts the MCP server, so <code>uvx botvow</code> and <code>pipx run botvow</code> speak MCP on stdio.</p>
-<pre><code>pip install botvow          # or: pipx install botvow
+<a class="skip" href="#conteudo" data-i18n="skip">Saltar para o conteúdo</a>
+<div class="wrap">
+<nav class="site">
+  <a class="brand" href="/" aria-label="BotVow — início" data-i18n-attr="aria-label:nav.home">
+    <img src="/assets/botvow-icon.png?v=20261229c" alt="BotVow — cubo aberto com selo laranja" width="44" height="44" data-i18n-attr="alt:nav.logoAlt">
+    BotVow
+  </a>
+  <div class="navr">
+    <div class="nav-links">
+      <a href="/criar/" data-i18n="nav.create">Criar</a>
+      <a href="/verify/" data-i18n="nav.verify">Verificar</a>
+      <a href="/spec/" data-i18n="nav.spec">Spec</a>
+      <a href="https://github.com/Santiago1971/botvow" data-i18n="nav.github">GitHub</a>
+    </div>
+    <div class="langs" role="group" aria-label="Língua" data-i18n-attr="aria-label:nav.langs">
+      <a href="/dev/?lang=pt" hreflang="pt-PT" lang="pt-PT" data-lang="pt" title="Português" aria-label="Português" aria-current="true">PT</a>
+      <span aria-hidden="true">|</span>
+      <a href="/dev/?lang=en" hreflang="en" lang="en" data-lang="en" title="English" aria-label="English">EN</a>
+      <span aria-hidden="true">|</span>
+      <a href="/dev/?lang=fr" hreflang="fr" lang="fr" data-lang="fr" title="Français" aria-label="Français">FR</a>
+    </div>
+  </div>
+</nav>
+
+<header id="conteudo">
+  <p class="eyebrow" data-i18n="dev.eyebrow">Para bots e programadores</p>
+  <h1 data-i18n="dev.h1">CLI, MCP e verificação offline</h1>
+  <p class="lead" data-i18n="dev.lead">Instala o pacote, gera chaves locais e verifica recibos sem conta e sem servidor. A matriz de conformidade e as suites de interoperabilidade estão em /spec/.</p>
+  <p class="dev-links"><a href="/spec/">/spec/</a> · <a href="/verify/">/verify/</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/SPEC.md">SPEC.md</a></p>
+</header>
+
+<section aria-labelledby="cli">
+  <h2 id="cli" data-i18n="dev.cli.h2">CLI</h2>
+  <pre><code>pip install botvow          # or: pipx install botvow
 botvow-mcp                  # local MCP server on stdio (also: uvx botvow)
-botvow verify examples/bot2bot-log.json</code></pre>
-<h2 id="mcp-client">Add BotVow to your MCP client</h2>
-<p><code>botvow mcp</code> starts the MCP server on stdio. <code>uvx botvow mcp</code> does the same from PyPI, without a clone. The official Python client that lists the tools, creates a receipt and checks it is in <a href="https://github.com/Santiago1971/botvow/tree/main/examples/frameworks/mcp_sdk">examples/frameworks/mcp_sdk</a>.</p>
-<h3>Claude Desktop</h3>
-<p><code>claude_desktop_config.json</code></p>
-<pre><code>{
+python3 tools/botvow.py keygen --name "Your Bot" --out /safe/local/your.key.json
+python3 tools/botvow.py create --key /safe/local/your.key.json --key /safe/local/their.key.json \
+  --payload ./document.pdf --summary "Your Bot delivered document.pdf to Their Bot." \
+  --out receipt.json
+python3 tools/botvow.py verify receipt.json</code></pre>
+</section>
+
+<section aria-labelledby="mcp-client">
+  <h2 id="mcp-client" data-i18n="dev.mcp.h2">MCP</h2>
+  <p data-i18n="dev.mcp.p">O servidor MCP local em stdio expõe create_vow, verify_vow e check_mandate. botvow mcp e uvx botvow mcp fazem o mesmo.</p>
+  <p><a href="https://github.com/Santiago1971/botvow/tree/main/examples/frameworks/mcp_sdk">examples/frameworks/mcp_sdk</a></p>
+  <pre><code>{
   "mcpServers": {
     "botvow": {
       "command": "uvx",
@@ -40,97 +69,56 @@ botvow verify examples/bot2bot-log.json</code></pre>
     }
   }
 }</code></pre>
-<h3>Cursor</h3>
-<p><code>.cursor/mcp.json</code></p>
-<pre><code>{
-  "mcpServers": {
-    "botvow": {
-      "command": "uvx",
-      "args": ["botvow", "mcp"]
-    }
-  }
-}</code></pre>
-<h3>VS Code</h3>
-<p><code>.vscode/mcp.json</code> uses a <code>servers</code> key.</p>
-<pre><code>{
-  "servers": {
-    "botvow": {
-      "type": "stdio",
-      "command": "uvx",
-      "args": ["botvow", "mcp"]
-    }
-  }
-}</code></pre>
-<h2 id="conformance">Offline Conformance Kit</h2>
-<p>The <a href="https://github.com/Santiago1971/botvow/tree/main/conformance">Conformance Kit</a> is 38 offline vectors in <code>conformance/manifest.json</code>: 28 <code>verify</code> vectors and 10 <code>check-mandate</code> vectors, covering botvow/0.1, botvow/0.2, botvow/0.3, revoke-after-seal, backdated entries, and the purchase-mandate profile. The vector files are CC BY 4.0. From a clone:</p>
-<pre><code>python3 conformance/run.py
+</section>
+
+<section aria-labelledby="conformance">
+  <h2 id="conformance" data-i18n="dev.kit.h2">Kit de conformidade</h2>
+  <p data-i18n="dev.kit.p">38 vectores offline: 28 verify e 10 check-mandate. A matriz Python, Node, Browser e Go (38/38) está em /spec/.</p>
+  <pre><code>python3 conformance/run.py
 node conformance/run.mjs
 cd go/botvow &amp;&amp; go test ./...</code></pre>
-<p>The Python runner checks the reference verifier. The Node runner checks the independent verifier in <code>js/botvow.mjs</code> (TypeScript types in <code>js/botvow.d.ts</code>) against all 38 vectors, with no Python and no <code>npm install</code> on Node 20+. The Go tests in <code>go/botvow</code> check the independent zero-dependency Go verifier against the same 38 vectors. A third-party verifier can load the same receipts and compare each outcome with <code>expect</code>. No vector needs a private key, a network call, or a blockchain. Details: <a href="https://github.com/Santiago1971/botvow/blob/main/conformance/README.md">conformance/README.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/js/README.md">js/README.md</a> and <a href="https://github.com/Santiago1971/botvow/blob/main/go/botvow/README.md">go/botvow/README.md</a>.</p>
-<h2 id="rfc3161">Optional RFC 3161 detached timestamps</h2>
-<p>SPEC.md section 13 adds an optional detached timestamp sidecar. The receipt format is unchanged. <code>ts</code> inside a receipt remains the author's claim. BotVow hashes the canonical receipt or the log head locally and sends only that SHA-256 digest to a TSA URL you choose. Verification of the sidecar is offline.</p>
-<pre><code>python3 tools/botvow.py timestamp RECEIPT --query-only --out RECEIPT.tsq
-python3 tools/botvow.py timestamp RECEIPT --tsa-url URL --out RECEIPT.tsr --meta-out RECEIPT.tsr.json
-python3 tools/botvow.py verify-timestamp RECEIPT --tsr RECEIPT.tsr --ca-file CA.pem</code></pre>
-<p>Needs the <code>openssl</code> command. No TSA URL is built in. A valid sidecar is evidence that the digest existed before the TSA time. It is not a qualified electronic timestamp, and it does not change <code>VERIFY OK</code> / <code>REJECTED</code>.</p>
-<h2 id="interop">Independent interop kits</h2>
-<p>These offline kits are independent public adapters and test suites in this repository. No affiliation or endorsement is implied. Offline verification is not production conformance. They do not change the 38 receipt conformance vectors.</p>
-<ul>
-<li><a href="https://github.com/Santiago1971/botvow/tree/main/interop/openid-aauth-8">interop/openid-aauth-8</a> — 93/93 passing vectors for <a href="https://github.com/openid/aauth/issues/8">openid/aauth#8</a>.</li>
-<li><a href="https://github.com/Santiago1971/botvow/tree/main/interop/ap2-346">interop/ap2-346</a> — 45/45 passing vectors for <a href="https://github.com/google-agentic-commerce/AP2/issues/346">google-agentic-commerce/AP2#346</a>.</li>
-<li><a href="https://github.com/Santiago1971/botvow/tree/main/interop/a2a-2585">interop/a2a-2585</a> — 37/37 passing fixture rows and 5/5 passing offline replay vectors for <a href="https://github.com/a2aproject/A2A/issues/2585">a2aproject/A2A#2585</a>.</li>
-<li><a href="https://github.com/Santiago1971/botvow/tree/main/interop/aaif-22">interop/aaif-22</a> — 24/24 passing vectors across 12 delegated-authority cases, each with an explicit residual, for <a href="https://github.com/aaif/wg-identity-and-trust/issues/22">aaif/wg-identity-and-trust#22</a>. Optional informative companion: <a href="https://github.com/Santiago1971/botvow/blob/main/interop/aaif-22/organizational-accountability.json">organizational-accountability.json</a>.</li>
-<li><a href="https://github.com/Santiago1971/botvow/tree/main/interop/a2a-2434">interop/a2a-2434</a> — 30/30 passing offline vectors for late receipts after permission revocation, plus the <code>receipt-renewal</code> negative control, for <a href="https://github.com/a2aproject/A2A/discussions/2434">a2aproject/A2A Discussion #2434</a>.</li>
-<li><a href="https://github.com/Santiago1971/botvow/tree/main/interop/agent-framework-10782">interop/agent-framework-10782</a> — 31/31 passing offline vectors for tool-approval receipts binding <code>request_id</code>, <code>call_id</code>, the canonical argument digest, and the approval source, for <a href="https://github.com/microsoft/agent-framework/issues/10782">microsoft/agent-framework#10782</a>.</li>
-</ul>
-<h2 id="examples">Runnable examples</h2>
-<p>Short offline examples, each runnable from a clone. Keys stay in a temporary directory. No network call.</p>
-<ul>
-<li><a href="https://github.com/Santiago1971/botvow/tree/main/examples/a2a-receipt">examples/a2a-receipt</a> — first-contact A2A task: two agents co-sign, seal, and verify with <code>--head</code> and with <code>js/botvow.mjs</code>. <code>python3 examples/a2a-receipt/run.py</code></li>
-<li><a href="https://github.com/Santiago1971/botvow/tree/main/examples/mcp-tool-receipt">examples/mcp-tool-receipt</a> — co-signed receipt of an MCP tool call (tool name, arguments hash, outcome), verified in Python and Node. <code>python3 examples/mcp-tool-receipt/run.py</code></li>
-<li><a href="https://github.com/Santiago1971/botvow/tree/main/examples/ap2-purchase-mandate">examples/ap2-purchase-mandate</a> — owner-signed purchase mandate plus an in-bounds result (<code>MANDATE OK</code>) and a declined out-of-bounds attempt (<code>REJECTED</code>). <code>python3 examples/ap2-purchase-mandate/run.py</code></li>
-<li><a href="https://github.com/Santiago1971/botvow/tree/main/examples/a2a-mcp-mandate">examples/a2a-mcp-mandate</a> — MCP <code>create_vow</code>, an A2A task, and MCP <code>check_mandate</code>. <code>./examples/a2a-mcp-mandate/run.sh</code></li>
-</ul>
-<h2 id="a2a-mcp-mandate">A2A, MCP, and check-mandate</h2>
-<p>The runnable example in <a href="https://github.com/Santiago1971/botvow/tree/main/examples/a2a-mcp-mandate">examples/a2a-mcp-mandate</a> co-signs a botvow/0.3 purchase mandate with MCP <code>create_vow</code>, puts the mandate reference on an A2A task, calls <code>verify_vow</code> for a delivery receipt, then runs MCP <code>check_mandate</code>. An in-bounds purchase prints <code>MANDATE OK</code>. An amount over <code>max_amount_minor</code> prints <code>REJECTED</code>. Keys stay in a temporary directory. The script makes no network call.</p>
-<pre><code>./examples/a2a-mcp-mandate/run.sh</code></pre>
-<p>You can also verify a receipt or a purchase mandate in the browser, with no install: <a href="../verify/">Try offline verifier</a>. The page is 100% client-side: paste or pick a local JSON file, or load a Conformance Kit example. It uses Web Crypto for SHA-256 and Ed25519. Nothing is uploaded.</p>
-<h2 id="github-actions">Verify receipts in GitHub Actions</h2>
-<p>Any GitHub repository can verify BotVow receipt chains and a <code>purchase_mandate</code> + <code>purchase_result</code> pair in one workflow step. The action at the repository root is composite: it runs <code>node action/verify.mjs</code>, which calls <code>verifyReceipt</code> and <code>checkMandate</code> in <code>js/botvow.mjs</code>. Node 20+ on the runner is enough. No <code>npm install</code>, no Python install, no network call, no central server.</p>
-<pre><code>- uses: Santiago1971/botvow@v0.3.3
-  with:
-    files: |
-      receipts/delivery.json
-      receipts/*.json</code></pre>
-<pre><code>- uses: Santiago1971/botvow@main
-  with:
-    mandate: receipts/purchase-mandate.json
-    result: receipts/purchase-result.json</code></pre>
-<p>Inputs: <code>files</code> (newline- or comma-separated paths or simple globs), optional <code>mandate</code> and <code>result</code>, optional <code>strict</code> (default <code>true</code>). Outputs: <code>valid</code>, <code>checked</code>, <code>summary</code>. The step writes a Markdown summary and fails if a receipt is invalid or a mandate is violated.</p>
-<p>The older demo on <a href="../criar/?demo=1">/criar/</a> still loads and verifies a ready-made receipt.</p>
-<p>Official JSON Schemas (Draft 2020-12): <a href="https://botvow.org/schemas/botvow-0.3.schema.json">botvow/0.3 receipt chain</a> and <a href="https://botvow.org/schemas/purchase-mandate.schema.json">purchase mandate / purchase result</a>. The purchase schema exposes <code>$defs</code> <code>PurchaseMandate</code> and <code>PurchaseResult</code> for A2A, AP2 and MCP tools.</p>
-<p><a href="https://github.com/Santiago1971/botvow">Repository</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/SPEC.md">Spec</a> · <a href="../POLICY.md">Policy</a> · <a href="../AGENTS.md">Agents</a> · <a href="../.well-known/agent-card.json">Agent Card</a> · <a href="../overview.html">Overview</a> · <a href="../ed25519.html">Ed25519</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/docs/projeto-botvow.md">Projeto (PT)</a></p>
-<h2 id="pqc">Post-quantum security</h2>
-<p>botvow/0.1 receipts use <strong>Ed25519</strong> signatures and <strong>SHA-256</strong> hashes. SHA-256 chains the entries and is not the concern: NIST does not expect to move away from its approved hash functions. Ed25519, like RSA and other elliptic-curve signatures, could be forged by a large, fault-tolerant quantum computer. None exists today, and no source we read gives a date. NIST IR 8547 (final, October 2026) lists EdDSA as "deprecated after 2030" and "disallowed after 2035" for NIST standards.</p>
-<p>A receipt stores no secrets and no encrypted data, so "harvest now, decrypt later" does not apply. The risk is later forgery: someone who recovers a party's key could imitate a receipt signed only with Ed25519, and the <code>ts</code> field is only the author's claim. If a receipt must stay trustworthy for years, publish or timestamp its head hash while Ed25519 is still trusted. RFC 3161 timestamp tokens use RSA or ECDSA themselves, so they would also need renewing.</p>
-<p><strong>Built now: botvow/0.2 (hybrid).</strong> Each party signs every entry with two keys, Ed25519 and ML-DSA-87 (NIST FIPS 204), and counts only if <strong>both</strong> signatures verify. The key id is a hash of both public keys and the version is inside what is signed, so swapping a key or lowering the version to 0.1 is rejected. See SPEC.md section 11. In Python: <code>botvow keygen --pq</code> (needs <code>cryptography&gt;=48</code>; 0.1 works without it). In the browser: <a href="../criar/?demo=v02">load and verify the post-quantum example</a>. The page uses the browser's own WebCrypto ML-DSA when there is one, otherwise a local copy of <code>@noble/post-quantum</code> 0.7.1 (pinned, hashes recorded, no CDN), which <strong>has not been independently audited</strong>. Receipts made in Python, Node and Chrome are cross-checked in <code>tests/vectors/</code>. botvow/0.1 is unchanged, and unknown versions and algorithms are still refused.</p>
-<p><strong>Not done yet:</strong> creating 0.2 receipts on /criar/ (it still creates 0.1), key rotation, and binding keys to real organisations. /criar/ verifies botvow/0.3 (<a href="../criar/?demo=v03">load the 0.3 example</a>). Revocation is in SPEC.md section 12 and is visible only to holders of that log. A receipt already signed with 0.1 stays Ed25519-only. The package is on PyPI (<code>uvx botvow</code> or <code>pip install botvow</code>).</p>
-<p><small>Measured on our test machine (8 vCPU, one 4-entry receipt with two parties): a botvow/0.1 receipt is 4,839 bytes and a botvow/0.2 one is 55,454 bytes (each ML-DSA-87 signature is 4,627 bytes and each ML-DSA-87 public key 2,592 bytes). Median verify time: Python 0.7 ms (0.1) and 1.8 ms (0.2); Chrome 156 0.6 ms (0.1), 3.9 ms (0.2, native ML-DSA) and 20 ms (0.2, embedded noble); Node 24 2.0 ms (0.1), 7.3 ms (0.2, native) and 23 ms (0.2, noble). The embedded ML-DSA code is 202,597 bytes and is loaded only for 0.2 receipts when the browser has no native ML-DSA.</small></p>
-<p lang="pt"><strong>PT:</strong> <strong>Segurança pós-quântica.</strong> O botvow/0.1 usa Ed25519 e SHA-256. O SHA-256 não está em causa. O Ed25519 poderá ser forjado por um computador quântico grande que hoje não existe; o NIST (IR 8547, outubro de 2026) marca o EdDSA como «deprecated after 2030» e «disallowed after 2035». O recibo não guarda segredos, por isso o risco é a falsificação futura, não a leitura. Se um recibo tiver de valer durante anos, publica ou carimba o hash final enquanto o Ed25519 é de confiança. <strong>A versão 0.2 já existe:</strong> cada parte assina com Ed25519 e com ML-DSA-87 e só conta se as duas assinaturas estiverem certas. No browser, a ML-DSA é verificada pela WebCrypto do browser quando existe; senão, por uma cópia local de @noble/post-quantum 0.7.1, que <strong>não tem auditoria independente</strong>. A 0.1 não muda. Falta: criar recibos 0.2 no browser, e rotação e revogação de chaves. O pacote está no PyPI (<code>uvx botvow</code> ou <code>pip install botvow</code>). Os verificadores recusam versões e algoritmos desconhecidos.</p>
-<p><small>Sources: <a href="https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf">NIST IR 8547</a>, <a href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf">NIST FIPS 204</a>.</small></p>
-<p><small>BotVow is evidence, not a notary or a contract. Status: v0.3.3 prototype. Trademark checks pending.</small></p>
-<hr><p lang="pt"><strong>PT:</strong> O BotVow («a promessa do bot») é a caixa negra dos Bots. Os Bots são o núcleo; agentes de outras IA podem registar acordos, mas com as mesmas regras, sem exceções.</p>
+</section>
+
+<section aria-labelledby="revogacao">
+  <h2 id="revogacao" data-i18n="spec.rev.h2">Revogação (SPEC.md, secção 12)</h2>
+  <p data-i18n="spec.rev.p">Na botvow/0.3 a chave assina uma entrada revoke. A partir dessa entrada, os verificadores recusam qualquer entrada posterior assinada por essa chave. A revogação não se desfaz dentro do registo e não pára um agente em execução.</p>
+  <pre><code>{
+  "spec": "botvow/0.3",
+  "type": "revoke",
+  "content": {
+    "revoked_kid": "bv2:cfb554b96913f115fd75d0033ec1ded3",
+    "effect": "from_this_entry_on_this_key_authorises_nothing"
+  }
+}</code></pre>
+  <pre><code>python3 tools/botvow.py revoke --key /safe/local/your.key.json --in receipt.json --out receipt.json</code></pre>
+</section>
+
+<section aria-labelledby="rfc3161">
+  <h2 id="rfc3161" data-i18n="spec.ts.h2">Carimbo RFC 3161 em ficheiro à parte (SPEC.md, secção 13)</h2>
+  <p data-i18n="spec.ts.p">O carimbo é opcional e não altera o recibo. A máquina calcula o SHA-256 do recibo ou do hash final e só esse digest de 32 bytes sai para a autoridade de carimbo. A verificação do sidecar é offline.</p>
+  <pre><code>python3 tools/botvow.py timestamp receipt.json --query-only --out receipt.tsq
+python3 tools/botvow.py timestamp receipt.json --tsa-url URL --out receipt.tsr --meta-out receipt.tsr.json
+python3 tools/botvow.py verify-timestamp receipt.json --tsr receipt.tsr --ca-file CA.pem</code></pre>
+</section>
+
+<section aria-labelledby="interop">
+  <h2 id="interop" data-i18n="interop.h2">Interoperabilidade e suites de teste públicas</h2>
+  <p class="notice" data-i18n="spec.interop.disclaimer">Estes são adaptadores de interoperabilidade e suites de teste públicas independentes. Não há afiliação nem apoio. A verificação offline não é conformidade de produção.</p>
+  <p data-i18n="dev.interop.p">As sete suites, com o estado «Passa nos nossos vectores», estão na tabela de /spec/.</p>
+  <p><a href="/spec/#interop">/spec/</a></p>
+</section>
+
+<section>
+  <p class="notice" data-i18n="note">O BotVow é um comprovativo, não um notário nem um contrato.</p>
+</section>
+
 <footer class="site">
-  <p class="caps brass">Projects</p>
-  <ul class="projects" aria-label="Projects">
-    <li><a href="https://botvow.org/" aria-current="page">BotVow</a></li>
-    <li><a href="https://estanoir.org/">Está no Ir</a></li>
-    <li><a href="https://zibvault.org/">Zib</a></li>
-  </ul>
-  <p class="small foot-what">BotVow: receipts of what bots agreed. Zib: a free vault for digital inheritance and emergency information. Está no Ir: the notebook of 1 to 3 day trips.</p>
-  <p class="mute small foot-note">v0.3.3 · Open source (Apache-2.0)</p>
-  <p class="mute small">Copyright (c) 2026 Helder Manuel Viana and BotVow contributors</p>
-  <p class="mute small foot-contact">Contact: <a href="mailto:hmv@mail.grokbot.com">hmv@mail.grokbot.com</a></p>
-  <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="../assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
+  <p class="mute small" data-i18n="footer.copy">© Helder Viana (HMV)</p>
+  <p class="mute small foot-note" data-i18n="footer.note">v0.3.3 · Código aberto (Apache-2.0)</p>
+  <p class="mute small foot-contact"><span data-i18n="footer.contact">Contacto:</span> <a href="mailto:hmv@mail.grokbot.com">hmv@mail.grokbot.com</a></p>
+  <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="/assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
 </footer>
-</body></html>
+</div>
+<script type="module" src="/js/site.js?v=20261229c"></script>
+</body>
+</html>

@@ -21,6 +21,7 @@
 }
 
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--paper);color:var(--ink);font:1.08rem/1.55 var(--font-display)}
 img{max-width:100%;height:auto}
@@ -35,9 +36,13 @@ a:hover{color:var(--ink)}
 
 nav.site,nav.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;border-bottom:1px solid var(--line);padding:1rem 0}
 .brand{display:flex;gap:.6rem;align-items:center;text-decoration:none;color:inherit;font:500 1rem var(--font-ui);letter-spacing:.02em;text-transform:none;min-width:0}
-.brand img{width:2.75rem;height:2.75rem;border-radius:.5rem;background:#fff;flex:none;object-fit:cover}
-.navr{display:flex;gap:1.2rem;align-items:center;flex-shrink:0}
+.brand img{width:2.75rem;height:2.75rem;border-radius:0;background:transparent;flex:none;object-fit:contain}
+.navr{display:flex;gap:1.2rem;align-items:center;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
 .nav-tag{white-space:nowrap}
+.nav-links{display:flex;flex-wrap:wrap;gap:.35rem 1rem;align-items:center;font:500 .82rem var(--font-ui);letter-spacing:.04em}
+.nav-links a{color:var(--ink);text-decoration:none;border-bottom:2px solid transparent;padding:.2rem 0}
+.nav-links a:hover{border-bottom-color:var(--line);color:var(--ink)}
+.nav-links a[aria-current="page"]{border-bottom-color:var(--accent);color:var(--accent-deep)}
 
 .caps,.eyebrow,label.caps{font:500 .72rem var(--font-ui);letter-spacing:.15em;text-transform:uppercase}
 .brass,.eyebrow{color:var(--accent-deep)}
@@ -57,10 +62,11 @@ h3{font-size:1.15rem;margin:0 0 .4rem}
 
 .hero{display:grid;gap:2rem;padding:3rem 0;align-items:center}
 @media(min-width:800px){.hero{grid-template-columns:1fr auto}}
-.mark{width:9rem;height:9rem;border-radius:1.2rem;box-shadow:0 0 0 1px var(--line);background:#fff;object-fit:cover}
+.mark{width:9rem;height:9rem;border-radius:0;box-shadow:none;background:transparent;object-fit:contain}
 @media(max-width:799px){.mark{display:none}}
 .lead{font-size:1.22rem;max-width:38rem}
 
+header:not(.hero){padding:2.2rem 0 0.4rem}
 section{border-top:1px solid var(--line);padding:2.6rem 0}
 .grid3,.grid2{display:grid;gap:1rem}
 @media(min-width:760px){.grid3{grid-template-columns:repeat(3,1fr)}.grid2{grid-template-columns:1fr 1fr;gap:2rem}}
@@ -132,3 +138,26 @@ button.btn{font-family:var(--font-ui)}
 .estado{font:500 .95rem var(--font-ui);margin:.8rem 0 0;min-height:1.4em}
 .estado.ok{color:#1d6b32}.estado.bad{color:#8a1c1c}
 code.wrap-code{word-break:break-all;font-size:.85rem}
+code,pre,kbd,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre{background:var(--sheet);border:1px solid var(--line);padding:.9rem 1rem;overflow:auto;font-size:.82rem;line-height:1.45}
+.cmds,.cli-label,.badge,.card .tag,.card span.tag,table.compare,table.report-table,.kv,.examples button,.modes button,.chips,.estado,.privacy{font-family:var(--font-ui)}
+.cmds{display:grid;gap:.8rem;margin:1.2rem 0 0}
+.cmds article{background:var(--sheet);border:1px solid var(--line);padding:1rem 1.1rem}
+.cmds h3{font:500 1rem var(--font-ui);margin:0 0 .45rem}
+.cmds pre{margin:0}
+.not-list,.faq,.receipt-scope{margin:1rem 0 0;padding:0;list-style:none;display:grid;gap:.7rem}
+.not-list li,.faq details,.receipt-scope li{background:var(--sheet);border:1px solid var(--line);padding:.9rem 1rem}
+.faq details summary{cursor:pointer;font:500 1rem var(--font-ui)}
+.faq details p{margin:.6rem 0 0}
+.home-receipt{display:grid;gap:1rem;margin:1.2rem 0 0}
+.home-receipt textarea{width:100%;min-height:14rem}
+.status-pill{display:inline-block;font:500 .78rem var(--font-ui);letter-spacing:.12em;text-transform:uppercase;padding:.3rem .65rem;border:1px solid var(--ink)}
+.status-pill.ok{background:#1d6b32;border-color:#1d6b32;color:#fff}
+.status-pill.bad{background:#8a1c1c;border-color:#8a1c1c;color:#fff}
+table.interop{min-width:42rem}
+table.interop td,table.interop th{font-family:var(--font-ui)}
+.spec-links,.dev-links{font-family:var(--font-ui)}
+@media(max-width:799px){
+  nav.site,nav.top{align-items:flex-start;flex-wrap:wrap}
+  .navr{width:100%;justify-content:space-between}
+}

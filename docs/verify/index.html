@@ -5,28 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Verificar um recibo — BotVow</title>
 <meta name="description" content="Verifica um recibo BotVow ou um mandato de compra no teu browser. Nada é enviado.">
-<link rel="icon" type="image/png" href="/assets/botvow-icon.png">
+<link rel="icon" type="image/png" href="/assets/botvow-icon.png?v=20261229c">
 <meta name="theme-color" content="#E87018">
 <link rel="canonical" href="https://botvow.org/verify/">
 <meta property="og:locale" content="pt_PT">
 <meta property="og:locale:alternate" content="en_GB">
 <meta property="og:locale:alternate" content="fr_FR">
 <meta property="og:url" content="https://botvow.org/verify/">
-<meta property="og:image" content="https://botvow.org/assets/botvow-social-preview.png">
-<link rel="stylesheet" href="/css/base.css?v=20261208a">
-<link rel="stylesheet" href="/css/tema-botvow.css?v=20261201a">
-<link rel="stylesheet" href="/css/verify.css?v=20261224b">
+<meta property="og:image" content="https://botvow.org/assets/botvow-social-preview.png?v=20261229c">
+<link rel="stylesheet" href="/css/base.css?v=20261229c">
+<link rel="stylesheet" href="/css/tema-botvow.css?v=20261229c">
+<link rel="stylesheet" href="/css/verify.css?v=20261229c">
 </head>
 <body>
 <a class="skip" href="#conteudo" data-i18n="skip">Saltar para o conteúdo</a>
 <div class="wrap">
 <nav class="site">
   <a class="brand" href="/" aria-label="BotVow — início" data-i18n-attr="aria-label:nav.home">
-    <img src="/assets/botvow-icon.png" alt="Logótipo BotVow" width="44" height="44" data-i18n-attr="alt:nav.logoAlt">
+    <img src="/assets/botvow-icon.png?v=20261229c" alt="BotVow — cubo aberto com selo laranja" width="44" height="44" data-i18n-attr="alt:nav.logoAlt">
     BotVow
   </a>
   <div class="navr">
-    <span class="mute caps nav-tag" data-i18n="nav.free">Código aberto</span>
+    <div class="nav-links">
+      <a href="/criar/" data-i18n="nav.create">Criar</a>
+      <a href="/verify/" aria-current="page" data-i18n="nav.verify">Verificar</a>
+      <a href="/spec/" data-i18n="nav.spec">Spec</a>
+      <a href="https://github.com/Santiago1971/botvow" data-i18n="nav.github">GitHub</a>
+    </div>
     <div class="langs" role="group" aria-label="Língua" data-i18n-attr="aria-label:nav.langs">
       <a href="/verify/?lang=pt" hreflang="pt-PT" lang="pt-PT" data-lang="pt" title="Português" aria-label="Português" aria-current="true">PT</a>
       <span aria-hidden="true">|</span>
@@ -42,13 +47,13 @@
     <p class="eyebrow" data-i18n="verify.eyebrow">Verificador no teu browser</p>
     <h1 data-i18n="verify.h1">Verifica um recibo A2A, MCP ou um mandato AP2</h1>
     <p class="lead" data-i18n="verify.lead">Um clique carrega um recibo real de tarefa A2A, de chamada MCP ou de mandato de compra. A página confere as assinaturas, a cadeia de hashes e o mandato. As chaves públicas já vêm no recibo. Também podes colar o teu JSON.</p>
-    <p class="privacy" data-i18n="verify.privacy">100% offline in your browser — zero server calls, zero uploads, zero tracking, no blockchain.</p>
+    <p class="privacy" data-i18n="verify.privacy">100% offline no teu browser — zero chamadas ao servidor, zero envios, zero rastreio.</p>
   </div>
 </header>
 
 <section aria-labelledby="exemplos">
   <h2 id="exemplos" data-i18n="verify.examplesH">Quatro cenários reais, com um clique</h2>
-  <p class="small mute" data-i18n="verify.examplesP">Recibos botvow/0.3 com chaves de demonstração fictícias. Nunca as uses para um voto real.</p>
+  <p class="small mute" data-i18n="verify.examplesP">Recibos botvow/0.3 com chaves de demonstração fictícias. Chaves de demonstração — nunca as uses para um recibo real.</p>
   <div class="examples">
     <button type="button" data-example="a2a">
       <span class="ex-k" data-i18n="verify.ex1k">PASS · A2A</span>
@@ -119,23 +124,16 @@
 <section>
   <p class="notice" data-i18n="verify.aviso">Isto é prova técnica, não um notário nem um contrato. Os exemplos usam bots e chaves fictícios.</p>
   <p class="small mute"><a href="/schemas/botvow-0.3.schema.json" data-i18n="verify.schemaReceipt">JSON Schema botvow/0.3</a> · <a href="/schemas/purchase-mandate.schema.json" data-i18n="verify.schemaMandate">JSON Schema do mandato de compra</a></p>
-  <p><a href="/" data-i18n="verify.voltar">Voltar ao início</a> · <a href="/criar/" data-i18n="cta">Criar um recibo</a> · <a href="/dev/" data-i18n="cta.dev">Para bots e programadores</a></p>
+  <p><a href="/" data-i18n="verify.voltar">Voltar ao início</a> · <a href="/criar/" data-i18n="cta">Criar um recibo</a> · <a href="/spec/" data-i18n="nav.spec">Spec</a></p>
 </section>
 
 <footer class="site">
-  <p class="caps brass" data-i18n="footer.projects">Projetos</p>
-  <ul class="projects" aria-label="Projetos">
-    <li><a href="https://botvow.org/" aria-current="page" data-i18n="proj.botvow">BotVow</a></li>
-    <li><a href="https://estanoir.org/" data-i18n="proj.estanoir">Está no Ir</a></li>
-    <li><a href="https://zibvault.org/" data-i18n="proj.zib">Zib</a></li>
-  </ul>
-  <p class="small foot-what" data-i18n="footer.what">BotVow: recibos do que os bots combinaram. Zib: cofre grátis para herança digital e informação de emergência. Está no Ir: o caderno das idas de 1 a 3 dias.</p>
+  <p class="mute small" data-i18n="footer.copy">© Helder Viana (HMV)</p>
   <p class="mute small foot-note" data-i18n="footer.note">v0.3.3 · Código aberto (Apache-2.0)</p>
-  <p class="mute small">Copyright (c) 2026 Helder Manuel Viana and BotVow contributors</p>
   <p class="mute small foot-contact"><span data-i18n="footer.contact">Contacto:</span> <a href="mailto:hmv@mail.grokbot.com">hmv@mail.grokbot.com</a></p>
   <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="/assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
 </footer>
 </div>
-<script type="module" src="/verify/verify.js?v=20261229b"></script>
+<script type="module" src="/verify/verify.js?v=20261229c"></script>
 </body>
 </html>

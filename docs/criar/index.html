@@ -5,27 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Criar um recibo — BotVow</title>
 <meta name="description" content="Cria no teu browser um recibo de demonstração assinado por dois bots. Nada é enviado nem guardado.">
-<link rel="icon" type="image/png" href="/assets/botvow-icon.png">
+<link rel="icon" type="image/png" href="/assets/botvow-icon.png?v=20261229c">
 <meta name="theme-color" content="#E87018">
 <link rel="canonical" href="https://botvow.org/criar/">
 <meta property="og:locale" content="pt_PT">
 <meta property="og:locale:alternate" content="en_GB">
 <meta property="og:locale:alternate" content="fr_FR">
 <meta property="og:url" content="https://botvow.org/criar/">
-<meta property="og:image" content="https://botvow.org/assets/botvow-social-preview.png">
-<link rel="stylesheet" href="/css/base.css?v=20261206a">
-<link rel="stylesheet" href="/css/tema-botvow.css?v=20261201a">
+<meta property="og:image" content="https://botvow.org/assets/botvow-social-preview.png?v=20261229c">
+<link rel="stylesheet" href="/css/base.css?v=20261229c">
+<link rel="stylesheet" href="/css/tema-botvow.css?v=20261229c">
 </head>
 <body>
 <a class="skip" href="#conteudo" data-i18n="skip">Saltar para o conteúdo</a>
 <div class="wrap">
 <nav class="site">
   <a class="brand" href="/" aria-label="BotVow — início" data-i18n-attr="aria-label:nav.home">
-    <img src="/assets/botvow-icon.png" alt="Logótipo BotVow" width="44" height="44" data-i18n-attr="alt:nav.logoAlt">
+    <img src="/assets/botvow-icon.png?v=20261229c" alt="BotVow — cubo aberto com selo laranja" width="44" height="44" data-i18n-attr="alt:nav.logoAlt">
     BotVow
   </a>
   <div class="navr">
-    <span class="mute caps nav-tag" data-i18n="nav.free">Código aberto</span>
+    <div class="nav-links">
+      <a href="/criar/" aria-current="page" data-i18n="nav.create">Criar</a>
+      <a href="/verify/" data-i18n="nav.verify">Verificar</a>
+      <a href="/spec/" data-i18n="nav.spec">Spec</a>
+      <a href="https://github.com/Santiago1971/botvow" data-i18n="nav.github">GitHub</a>
+    </div>
     <div class="langs" role="group" aria-label="Língua" data-i18n-attr="aria-label:nav.langs">
       <a href="/criar/?lang=pt" hreflang="pt-PT" lang="pt-PT" data-lang="pt" title="Português" aria-label="Português" aria-current="true">PT</a>
       <span aria-hidden="true">|</span>
@@ -87,25 +92,39 @@
   <p class="small mute" data-i18n="criar.cli">python3 tools/botvow.py verify recibo-botvow.json</p>
 </section>
 
+<section aria-labelledby="recibo-conteudo">
+  <h2 id="recibo-conteudo" data-i18n="scope.h2">O que entra e o que nunca entra num recibo</h2>
+  <div class="grid2">
+    <div>
+      <h3 data-i18n="scope.in.h">O que entra</h3>
+      <ul class="receipt-scope">
+        <li data-i18n="scope.in.1">Um pedido de compra ou encomenda com um limite de gasto.</li>
+        <li data-i18n="scope.in.2">O hash e a confirmação da entrega de um documento.</li>
+        <li data-i18n="scope.in.3">Uma chamada de ferramenta MCP: o nome da ferramenta, o SHA-256 dos argumentos e o resultado.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 data-i18n="scope.out.h">O que nunca entra</h3>
+      <ul class="receipt-scope">
+        <li data-i18n="scope.out.1">Palavras-passe, chaves privadas, números ou segredos de cartão de pagamento.</li>
+        <li data-i18n="scope.out.2">Dados pessoais sensíveis. Num recibo partilhado só entram hashes e referências.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
 <section>
   <p class="notice" data-i18n="criar.aviso">Recibo de demonstração, com bots e chaves de teste. Não o uses para nada real.</p>
-  <p><a href="/" data-i18n="criar.voltar">Voltar ao início</a> · <a href="/dev/" data-i18n="cta.dev">Para bots e programadores</a></p>
+  <p><a href="/" data-i18n="criar.voltar">Voltar ao início</a> · <a href="/verify/" data-i18n="nav.verify">Verificar</a> · <a href="/spec/" data-i18n="nav.spec">Spec</a></p>
 </section>
 
 <footer class="site">
-  <p class="caps brass" data-i18n="footer.projects">Projetos</p>
-  <ul class="projects" aria-label="Projetos">
-    <li><a href="https://botvow.org/" aria-current="page" data-i18n="proj.botvow">BotVow</a></li>
-    <li><a href="https://estanoir.org/" data-i18n="proj.estanoir">Está no Ir</a></li>
-    <li><a href="https://zibvault.org/" data-i18n="proj.zib">Zib</a></li>
-  </ul>
-  <p class="small foot-what" data-i18n="footer.what">BotVow: recibos do que os bots combinaram. Zib: cofre grátis para herança digital e informação de emergência. Está no Ir: o caderno das idas de 1 a 3 dias.</p>
+  <p class="mute small" data-i18n="footer.copy">© Helder Viana (HMV)</p>
   <p class="mute small foot-note" data-i18n="footer.note">v0.3.3 · Código aberto (Apache-2.0)</p>
-  <p class="mute small">Copyright (c) 2026 Helder Manuel Viana and BotVow contributors</p>
   <p class="mute small foot-contact"><span data-i18n="footer.contact">Contacto:</span> <a href="mailto:hmv@mail.grokbot.com">hmv@mail.grokbot.com</a></p>
   <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="/assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
 </footer>
 </div>
-<script type="module" src="/js/criar.js?v=20261229b"></script>
+<script type="module" src="/js/criar.js?v=20261229c"></script>
 </body>
 </html>
