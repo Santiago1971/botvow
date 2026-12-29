@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://botvow.org/assets/botvow-social-preview.png?v=20261229c">
 <link rel="stylesheet" href="/css/base.css?v=20261229c">
 <link rel="stylesheet" href="/css/tema-botvow.css?v=20261229c">
-<link rel="stylesheet" href="/css/verify.css?v=20261229c">
+<link rel="stylesheet" href="/css/verify.css?v=20261229d">
 </head>
 <body>
 <a class="skip" href="#conteudo" data-i18n="skip">Saltar para o conteúdo</a>
@@ -51,6 +51,15 @@
   </div>
 </header>
 
+<section class="form" aria-labelledby="pageTabsH">
+  <h2 id="pageTabsH" data-i18n="verify.pageTabs">O que queres fazer</h2>
+  <div class="modes" role="tablist" aria-labelledby="pageTabsH">
+    <button type="button" role="tab" id="tabVerify" aria-selected="true" aria-pressed="true" data-i18n="verify.tabVerify">Verificar recibo</button>
+    <button type="button" role="tab" id="tabPlay" aria-selected="false" aria-pressed="false" data-i18n="verify.tabPlay">Gerar e assinar recibo</button>
+  </div>
+</section>
+
+<div id="verifyPane">
 <section aria-labelledby="exemplos">
   <h2 id="exemplos" data-i18n="verify.examplesH">Quatro cenários reais, com um clique</h2>
   <p class="small mute" data-i18n="verify.examplesP">Recibos botvow/0.3 com chaves de demonstração fictícias. Chaves de demonstração — nunca as uses para um recibo real.</p>
@@ -120,6 +129,37 @@
   <h2 data-i18n="verify.res">Resultado</h2>
   <div id="report" class="report"></div>
 </section>
+</div>
+
+<div id="playPane" hidden>
+<section class="form" aria-labelledby="playH">
+  <h2 id="playH" data-i18n="verify.playH">Gera e assina um recibo botvow/0.1</h2>
+  <p class="small mute" data-i18n="verify.playLead">Edita o JSON da chamada de ferramenta, gera um par de chaves efémeras e assina localmente. As chaves privadas ficam só nesta página. Nada é enviado.</p>
+  <p class="small mute" id="playKeys"></p>
+  <label for="playPayload" data-i18n="verify.playPayload">JSON da chamada de ferramenta</label>
+  <textarea id="playPayload" class="mono" spellcheck="false"></textarea>
+  <p id="playJsonStatus" class="small mute" role="status"></p>
+  <p class="actions">
+    <button type="button" class="btn" id="playSign" data-i18n="verify.playSign">Assinar localmente</button>
+    <button type="button" class="btn ghost" id="playRegen" data-i18n="verify.playRegen">Gerar novas chaves efémeras</button>
+  </p>
+  <label for="playCanon" data-i18n="verify.playCanon">JSON canónico RFC 8785 (JCS)</label>
+  <textarea id="playCanon" class="mono" spellcheck="false" readonly></textarea>
+  <label for="playDigest" data-i18n="verify.playDigest">SHA-256 (hex)</label>
+  <input type="text" id="playDigest" class="mono" readonly>
+  <label for="playReceipt" data-i18n="verify.playReceipt">Recibo .botvow.json assinado (botvow/0.1)</label>
+  <textarea id="playReceipt" class="mono" spellcheck="false"></textarea>
+  <p class="actions">
+    <button type="button" class="btn ghost" id="playTamper" data-i18n="verify.playTamper">Alterar 1 carácter</button>
+    <button type="button" class="btn ghost" id="playRestore" data-i18n="verify.playRestore">Repor e voltar a assinar</button>
+    <button type="button" class="btn ghost" id="playDownload" data-i18n="verify.playDownload">Descarregar .botvow.json</button>
+    <button type="button" class="btn ghost" id="playCopyCli" data-i18n="verify.playCopyCli">Copiar comandos CLI</button>
+  </p>
+  <p id="playFlipNote" class="small mute" hidden></p>
+  <p id="playEstado" class="estado" role="status" aria-live="polite"></p>
+  <div id="playReport" class="report"></div>
+</section>
+</div>
 
 <section>
   <p class="notice" data-i18n="verify.aviso">Isto é prova técnica, não um notário nem um contrato. Os exemplos usam bots e chaves fictícios.</p>
@@ -134,6 +174,6 @@
   <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="/assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
 </footer>
 </div>
-<script type="module" src="/verify/verify.js?v=20261229c"></script>
+<script type="module" src="/verify/verify.js?v=20261229d"></script>
 </body>
 </html>

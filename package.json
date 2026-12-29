@@ -63,6 +63,7 @@
     "js/botvow-browser.mjs",
     "js/botvow-sign.mjs",
     "js/botvow-sign.d.ts",
+    "js/botvow-sign-browser.mjs",
     "js/mcp-middleware.mjs",
     "js/mcp-middleware.d.ts",
     "js/cli-verify.mjs",

@@ -75,4 +75,13 @@ go test -v -race ./...
 
 The tests load `conformance/manifest.json` and check all 38 vectors (28 `verify` and 10 `check-mandate`). See [conformance/README.md](../../conformance/README.md).
 
+Native fuzz targets `FuzzVerify` and `FuzzCanonicalize` live in `fuzz_test.go`. `go test ./...` runs the seed corpus. Short local runs:
+
+```bash
+go test -fuzz=FuzzVerify -fuzztime=5s
+go test -fuzz=FuzzCanonicalize -fuzztime=5s
+```
+
+See [SECURITY.md](../../SECURITY.md).
+
 A receipt is technical evidence, with no guaranteed legal value. Demo keys in `examples/` and `conformance/` are fictional.
