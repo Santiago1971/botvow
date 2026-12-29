@@ -39,7 +39,14 @@ function loadExample(name) {
 }
 
 assert.equal(fs.existsSync(PAGE), true, "docs/verify/index.html is missing");
-assert.match(html, /100% offline in your browser — zero server calls, zero uploads, zero tracking, no blockchain\./);
+const strings = fs.readFileSync(path.join(ROOT, "docs", "js", "strings.js"), "utf8");
+assert.match(html, /100% offline no teu browser — zero chamadas ao servidor, zero envios, zero rastreio\./);
+assert.match(strings, /'verify\.privacy': '100% offline no teu browser/);
+assert.match(strings, /'verify\.privacy': '100% offline in your browser/);
+assert.match(strings, /'verify\.privacy': '100 % hors ligne dans votre navigateur/);
+assert.doesNotMatch(html, /100% offline in your browser/);
+assert.doesNotMatch(html, /voto real/);
+assert.match(strings, /nunca as uses para um recibo real/);
 assert.doesNotMatch(html, /<script\b[^>]*\bsrc\s*=\s*["']https?:\/\//i);
 assert.doesNotMatch(html, /cdn\.|unpkg\.com|jsdelivr|cdnjs|googleapis\.com\/ajax/i);
 assert.match(html, /id="flipByte"/);
@@ -78,7 +85,6 @@ assert.match(pageJs, /botvow-browser\.mjs/);
 assert.match(pageJs, /tamper\.mjs/);
 assert.match(pageJs, /flipByte/);
 
-const strings = fs.readFileSync(path.join(ROOT, "docs", "js", "strings.js"), "utf8");
 assert.match(strings, /'verify\.flip': 'Flip 1 byte & re-verify'/);
 assert.match(strings, /'verify\.flip': 'Alterar 1 byte e re-verificar'/);
 assert.match(strings, /'verify\.coverage': 'Valid through seq \{seq\} \(as of \{ts\}, head \{head\}\)'/);

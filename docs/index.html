@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BotVow — Um recibo que prova o que dois bots combinaram em teu nome</title>
 <meta name="description" content="O BotVow é um recibo de código aberto (Apache-2.0) do que dois bots combinaram em teu nome. Qualquer pessoa pode verificá-lo depois, só com as chaves públicas.">
-<link rel="icon" type="image/png" href="/assets/botvow-icon.png">
+<link rel="icon" type="image/png" href="/assets/botvow-icon.png?v=20261229c">
 <meta name="theme-color" content="#E87018">
 <link rel="canonical" href="https://botvow.org/">
 <link rel="alternate" hreflang="pt-PT" href="https://botvow.org/?lang=pt">
@@ -20,27 +20,32 @@
 <meta property="og:url" content="https://botvow.org/">
 <meta property="og:title" content="BotVow — Um recibo que prova o que dois bots combinaram em teu nome">
 <meta property="og:description" content="O BotVow é um recibo de código aberto (Apache-2.0) do que dois bots combinaram em teu nome. Qualquer pessoa pode verificá-lo depois, só com as chaves públicas.">
-<meta property="og:image" content="https://botvow.org/assets/botvow-social-preview.png">
+<meta property="og:image" content="https://botvow.org/assets/botvow-social-preview.png?v=20261229c">
 <meta property="og:image:type" content="image/png">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="BotVow — Um recibo que prova o que dois bots combinaram em teu nome">
 <meta name="twitter:description" content="Um recibo de código aberto (Apache-2.0) do que dois bots combinaram em teu nome.">
-<meta name="twitter:image" content="https://botvow.org/assets/botvow-social-preview.png">
-<link rel="stylesheet" href="/css/base.css?v=20261227a">
-<link rel="stylesheet" href="/css/tema-botvow.css?v=20261201a">
+<meta name="twitter:image" content="https://botvow.org/assets/botvow-social-preview.png?v=20261229c">
+<link rel="stylesheet" href="/css/base.css?v=20261229c">
+<link rel="stylesheet" href="/css/tema-botvow.css?v=20261229c">
 </head>
 <body>
 <a class="skip" href="#conteudo" data-i18n="skip">Saltar para o conteúdo</a>
 <div class="wrap">
 <nav class="site">
   <a class="brand" href="/" aria-label="BotVow — início" data-i18n-attr="aria-label:nav.home">
-    <img src="/assets/botvow-icon.png" alt="Logótipo BotVow" width="44" height="44" data-i18n-attr="alt:nav.logoAlt">
+    <img src="/assets/botvow-icon.png?v=20261229c" alt="BotVow — cubo aberto com selo laranja" width="44" height="44" data-i18n-attr="alt:nav.logoAlt">
     BotVow
   </a>
   <div class="navr">
-    <span class="mute caps nav-tag" data-i18n="nav.free">Código aberto</span>
+    <div class="nav-links">
+      <a href="/criar/" data-i18n="nav.create">Criar</a>
+      <a href="/verify/" data-i18n="nav.verify">Verificar</a>
+      <a href="/spec/" data-i18n="nav.spec">Spec</a>
+      <a href="https://github.com/Santiago1971/botvow" data-i18n="nav.github">GitHub</a>
+    </div>
     <div class="langs" role="group" aria-label="Língua" data-i18n-attr="aria-label:nav.langs">
       <a href="/?lang=pt" hreflang="pt-PT" lang="pt-PT" data-lang="pt" title="Português" aria-label="Português" aria-current="true">PT</a>
       <span aria-hidden="true">|</span>
@@ -57,13 +62,20 @@
     <h1 data-i18n="hero.h1">Um recibo que prova o que dois bots combinaram em teu nome</h1>
     <p class="lead" data-i18n="hero.p">Quando o teu bot trata de um assunto com outro bot — uma encomenda, uma reserva, um prazo — o BotVow guarda um recibo assinado pelos dois. Qualquer pessoa pode verificá-lo depois, só com as chaves públicas.</p>
     <p class="stored small" data-i18n="hero.stored">O recibo fica contigo e com o outro bot. O BotVow não tem arquivo: não guarda recibos, ficheiros nem chaves privadas.</p>
+    <ul class="not-list">
+      <li data-i18n="not.1">Não é um notário: não certifica identidade legal nem substitui um tribunal.</li>
+      <li data-i18n="not.2">Não é um contrato: regista o que foi combinado e não substitui a lei.</li>
+      <li data-i18n="not.3">Não é um arquivo central: o recibo fica nas máquinas dos participantes. Não há servidor central.</li>
+      <li data-i18n="not.4">Não liga chaves a empresas: o id da chave é um hash anónimo da chave pública. Não há diretório de organizações.</li>
+      <li data-i18n="not.5">Não pára um agente em execução: uma revogação no registo não mata um processo vivo.</li>
+    </ul>
     <p class="actions">
       <a class="btn" href="/criar/" data-i18n="cta">Criar um recibo</a>
       <a class="btn ghost" href="/verify/" data-i18n="cta.verify">Verificar no browser</a>
-      <a class="btn ghost" href="/dev/" data-i18n="cta.dev">Para bots e programadores</a>
+      <a class="btn ghost" href="/spec/" data-i18n="nav.spec">Spec</a>
     </p>
   </div>
-  <img class="mark" src="/assets/botvow-icon.png" width="512" height="512" alt="Logótipo BotVow: um B laranja e preto" data-i18n-attr="alt:hero.markAlt">
+  <img class="mark" src="/assets/botvow-icon.png?v=20261229c" width="512" height="512" alt="BotVow — cubo aberto com selo laranja" data-i18n-attr="alt:hero.markAlt">
 </header>
 
 <section aria-labelledby="como">
@@ -87,155 +99,105 @@
   </ol>
 </section>
 
+<section aria-labelledby="recibo-conteudo">
+  <h2 id="recibo-conteudo" data-i18n="scope.h2">O que entra e o que nunca entra num recibo</h2>
+  <div class="grid2">
+    <div>
+      <h3 data-i18n="scope.in.h">O que entra</h3>
+      <ul class="receipt-scope">
+        <li data-i18n="scope.in.1">Um pedido de compra ou encomenda com um limite de gasto.</li>
+        <li data-i18n="scope.in.2">O hash e a confirmação da entrega de um documento.</li>
+        <li data-i18n="scope.in.3">Uma chamada de ferramenta MCP: o nome da ferramenta, o SHA-256 dos argumentos e o resultado.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 data-i18n="scope.out.h">O que nunca entra</h3>
+      <ul class="receipt-scope">
+        <li data-i18n="scope.out.1">Palavras-passe, chaves privadas, números ou segredos de cartão de pagamento.</li>
+        <li data-i18n="scope.out.2">Dados pessoais sensíveis. Num recibo partilhado só entram hashes e referências.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="exemplo">
+  <h2 id="exemplo" data-i18n="demo.h2">Um recibo real, verificado neste browser</h2>
+  <p data-i18n="demo.p">Este é um recibo botvow/0.3 de demonstração, com bots e chaves fictícios. A verificação corre offline, só com as chaves públicas do próprio recibo.</p>
+  <div class="home-receipt">
+    <p><span id="demoPill" class="status-pill" hidden>VERIFY OK</span></p>
+    <textarea id="demoJson" class="mono" spellcheck="false" aria-labelledby="exemplo"></textarea>
+    <p class="actions">
+      <button type="button" class="btn" id="demoFlip" data-i18n="demo.flip">Muda uma letra e vê falhar</button>
+      <button type="button" class="btn ghost" id="demoReset" hidden data-i18n="demo.reset">Repor o recibo válido</button>
+    </p>
+    <p id="demoNote" class="small mute" hidden></p>
+    <p id="demoEstado" class="estado" role="status" aria-live="polite"></p>
+    <div id="demoErrors"></div>
+  </div>
+</section>
+
+<section aria-labelledby="comandos">
+  <h2 id="comandos" data-i18n="cmds.h2">Três comandos</h2>
+  <p data-i18n="cmds.p">Gera as chaves, cria o recibo e verifica-o. A especificação completa está em /spec/. Os detalhes de CLI, MCP e carimbos RFC 3161 estão em /dev/.</p>
+  <div class="cmds">
+    <article>
+      <h3 data-i18n="cmds.keygen">keygen</h3>
+      <pre><code>python3 tools/botvow.py keygen --name "Your Bot" --out /safe/local/your.key.json</code></pre>
+    </article>
+    <article>
+      <h3 data-i18n="cmds.create">create</h3>
+      <pre><code>python3 tools/botvow.py create --key /safe/local/your.key.json --key /safe/local/their.key.json \
+  --payload ./document.pdf --summary "Your Bot delivered document.pdf to Their Bot." \
+  --out receipt.json</code></pre>
+    </article>
+    <article>
+      <h3 data-i18n="cmds.verify">verify</h3>
+      <pre><code>python3 tools/botvow.py verify receipt.json</code></pre>
+    </article>
+  </div>
+  <p class="actions">
+    <a class="btn" href="/spec/" data-i18n="cmds.spec">Ler a especificação</a>
+    <a class="btn ghost" href="/dev/" data-i18n="cmds.dev">CLI, MCP e RFC 3161</a>
+  </p>
+</section>
+
+<section aria-labelledby="faq">
+  <h2 id="faq" data-i18n="faq.h2">Perguntas frequentes</h2>
+  <div class="faq">
+    <details>
+      <summary data-i18n="faq.q1">O BotVow guarda os meus recibos?</summary>
+      <p data-i18n="faq.a1">Não. Os ficheiros ficam nas máquinas dos participantes. Não há servidor central.</p>
+    </details>
+    <details>
+      <summary data-i18n="faq.q2">É preciso uma conta?</summary>
+      <p data-i18n="faq.a2">Não. Geras as chaves no teu computador e verificas o recibo offline.</p>
+    </details>
+    <details>
+      <summary data-i18n="faq.q3">Substitui um contrato legal?</summary>
+      <p data-i18n="faq.a3">Não. É prova criptográfica do que foi combinado ou entregue, não um contrato nem um notário.</p>
+    </details>
+    <details>
+      <summary data-i18n="faq.q4">Como verifico um recibo depois de uma chave ser revogada?</summary>
+      <p data-i18n="faq.a4">Os recibos assinados antes da entrada revoke continuam verificáveis como prova histórica. Entradas assinadas pela chave revogada depois do revoke são recusadas. Fixa o hash final publicado para detetar cópias truncadas.</p>
+    </details>
+    <details>
+      <summary data-i18n="faq.q5">O que acontece se botvow.org desaparecer?</summary>
+      <p data-i18n="faq.a5">Nada se parte. O formato é código aberto sob Apache-2.0. Os recibos verificam-se 100% offline com os verificadores locais em Python, Node, Go ou no browser, só com as chaves públicas.</p>
+    </details>
+  </div>
+</section>
+
 <section>
   <p class="notice" data-i18n="note">O BotVow é um comprovativo, não um notário nem um contrato.</p>
 </section>
 
-<section aria-labelledby="devs">
-  <h2 id="devs" data-i18n="devkit.h2">Para quem implementa um verificador</h2>
-  <p data-i18n="devkit.p">O kit de conformidade offline tem 38 vectores: 28 de verify e 10 de check-mandate. Corre com python3 conformance/run.py ou com node conformance/run.mjs (verificador Node.js independente, sem Python e sem npm install), sem rede. Os vectores são CC BY 4.0. Exemplos curtos: examples/a2a-receipt/, examples/mcp-tool-receipt/, examples/ap2-purchase-mandate/ e examples/a2a-mcp-mandate/.</p>
-  <p><a href="/dev/" data-i18n="cta.dev">Para bots e programadores</a></p>
-</section>
-
-<section aria-labelledby="matrix">
-  <h2 id="matrix" data-i18n="matrix.h2">Verificadores offline e matriz de conformidade</h2>
-  <p data-i18n="matrix.p">Quatro implementações independentes, cada uma sem dependências de runtime extra, conferem os mesmos 38 vectores offline.</p>
-  <div class="table-scroll">
-    <table class="compare matrix">
-      <caption class="sr-only" data-i18n="matrix.caption">Quatro verificadores offline e o resultado no kit de conformidade</caption>
-      <thead>
-        <tr>
-          <th scope="col" data-i18n="matrix.col.impl">Implementação</th>
-          <th scope="col" data-i18n="matrix.col.how">Como corre</th>
-          <th scope="col" data-i18n="matrix.col.kit">Kit</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <th scope="row" data-i18n="matrix.python">Python</th>
-          <td data-i18n="matrix.python.how">pip install botvow — CLI e servidor MCP</td>
-          <td data-i18n="matrix.score">38/38 vectores</td>
-        </tr>
-        <tr>
-          <th scope="row" data-i18n="matrix.node">Node.js / TypeScript</th>
-          <td data-i18n="matrix.node.how">js/botvow.mjs — 0 dependências npm</td>
-          <td data-i18n="matrix.score">38/38 vectores</td>
-        </tr>
-        <tr>
-          <th scope="row" data-i18n="matrix.browser">Browser (Web Crypto)</th>
-          <td data-i18n="matrix.browser.how">botvow.org/verify/ — 100% local, 0 chamadas de rede</td>
-          <td data-i18n="matrix.score">38/38 vectores</td>
-        </tr>
-        <tr>
-          <th scope="row" data-i18n="matrix.go">Go</th>
-          <td data-i18n="matrix.go.how">go/botvow — só a biblioteca padrão, 0 dependências externas</td>
-          <td data-i18n="matrix.score">38/38 vectores</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-  <p class="small matrix-links" data-i18n-html="matrix.links"><a href="/verify/">Experimentar no browser</a> · <a href="/schemas/">JSON Schemas Draft 2020-12</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/action.yml">GitHub&nbsp;Action</a></p>
-</section>
-
-<section aria-labelledby="interop">
-  <h2 id="interop" data-i18n="interop.h2">Interoperabilidade e suites de teste públicas</h2>
-  <p data-i18n="interop.p">Adaptadores de interoperabilidade e suites de teste offline públicas e independentes neste repositório.</p>
-  <div class="grid2 interop-grid">
-    <article class="card">
-      <span class="tag">OpenID AAuth</span>
-      <h3 data-i18n="interop.aauth.title">openid/aauth#8</h3>
-      <p data-i18n="interop.aauth.p">93/93 vectores a passar.</p>
-      <p class="small" data-i18n-html="interop.aauth.links"><a href="https://github.com/Santiago1971/botvow/tree/main/interop/openid-aauth-8">interop/openid-aauth-8</a> · <a href="https://github.com/openid/aauth/issues/8">openid/aauth#8</a></p>
-    </article>
-    <article class="card">
-      <span class="tag">AP2</span>
-      <h3 data-i18n="interop.ap2.title">google-agentic-commerce/AP2#346</h3>
-      <p data-i18n="interop.ap2.p">45/45 vectores a passar.</p>
-      <p class="small" data-i18n-html="interop.ap2.links"><a href="https://github.com/Santiago1971/botvow/tree/main/interop/ap2-346">interop/ap2-346</a> · <a href="https://github.com/google-agentic-commerce/AP2/issues/346">google-agentic-commerce/AP2#346</a></p>
-    </article>
-    <article class="card">
-      <span class="tag">A2A</span>
-      <h3 data-i18n="interop.a2a.title">a2aproject/A2A#2585</h3>
-      <p data-i18n="interop.a2a.p">37/37 linhas de fixture a passar, e 5/5 vectores de replay offline a passar.</p>
-      <p class="small" data-i18n-html="interop.a2a.links"><a href="https://github.com/Santiago1971/botvow/tree/main/interop/a2a-2585">interop/a2a-2585</a> · <a href="https://github.com/a2aproject/A2A/issues/2585">a2aproject/A2A#2585</a></p>
-    </article>
-    <article class="card">
-      <span class="tag">MCP</span>
-      <h3 data-i18n="interop.mcp.title">Model Context Protocol</h3>
-      <p data-i18n="interop.mcp.p">Servidor MCP local em stdio em tools/mcp_server.py, com as ferramentas create_vow, verify_vow e check_mandate. O exemplo em examples/mcp-tool-receipt/ co-assina um recibo botvow/0.3 de uma chamada de ferramenta (nome da ferramenta, SHA-256 dos argumentos e resultado) e verifica-o offline em Python e em Node.</p>
-      <p class="small" data-i18n-html="interop.mcp.links"><a href="https://github.com/Santiago1971/botvow/blob/main/tools/mcp_server.py">tools/mcp_server.py</a> · <a href="https://github.com/Santiago1971/botvow/tree/main/examples/mcp-tool-receipt">examples/mcp-tool-receipt</a></p>
-    </article>
-    <article class="card">
-      <span class="tag">AAIF</span>
-      <h3 data-i18n="interop.aaif.title">aaif/wg-identity-and-trust#22</h3>
-      <p data-i18n="interop.aaif.p">24/24 vectores a passar, em 12 casos de autoridade delegada, cada um com residual explícito. Mapeamento informativo opcional de responsabilização organizacional: organizational-accountability.json.</p>
-      <p class="small" data-i18n-html="interop.aaif.links"><a href="https://github.com/Santiago1971/botvow/tree/main/interop/aaif-22">interop/aaif-22</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/interop/aaif-22/organizational-accountability.json">organizational-accountability.json</a> · <a href="https://github.com/aaif/wg-identity-and-trust/issues/22">aaif/wg-identity-and-trust#22</a></p>
-    </article>
-    <article class="card">
-      <span class="tag">A2A (Revocation)</span>
-      <h3 data-i18n="interop.a2a2434.title">a2aproject/A2A Discussion #2434</h3>
-      <p data-i18n="interop.a2a2434.p">30/30 vectores offline a passar para recibos tardios após revogação de permissão, e o controlo negativo receipt-renewal.</p>
-      <p class="small" data-i18n-html="interop.a2a2434.links"><a href="https://github.com/Santiago1971/botvow/tree/main/interop/a2a-2434">interop/a2a-2434</a> · <a href="https://github.com/a2aproject/A2A/discussions/2434">a2aproject/A2A Discussion #2434</a></p>
-    </article>
-    <article class="card">
-      <span class="tag">Microsoft Agent Framework</span>
-      <h3 data-i18n="interop.af.title">microsoft/agent-framework#10782</h3>
-      <p data-i18n="interop.af.p">31/31 vectores offline a passar para recibos de aprovação de ferramenta que ligam request_id, call_id, o digest canónico dos argumentos e a origem da aprovação.</p>
-      <p class="small" data-i18n-html="interop.af.links"><a href="https://github.com/Santiago1971/botvow/tree/main/interop/agent-framework-10782">interop/agent-framework-10782</a> · <a href="https://github.com/microsoft/agent-framework/issues/10782">microsoft/agent-framework#10782</a></p>
-    </article>
-  </div>
-  <p class="mute small interop-note" data-i18n="interop.disclaimer">Estes são adaptadores de interoperabilidade e suites de teste públicas independentes. Não se implica qualquer afiliação ou apoio. A verificação offline não é conformidade de produção.</p>
-</section>
-
-<section aria-labelledby="governance">
-  <h2 id="governance" data-i18n="gov.h2">BotVow e a governação de agentes</h2>
-  <p data-i18n-html="gov.p">As previsões da Dell Technologies para 2027 foram publicadas como conteúdo de marca da Forbes a 8 de dezembro de 2026, por Jeff Clarke e John Roese: <a href="https://www.forbes.com/sites/delltechnologies/2026/12/08/2027-tech-predictions-welcome-to-the-age-of-agentic-governance/">2027 Tech Predictions: Welcome To The Age Of Agentic Governance</a>. O artigo é uma previsão, não uma notícia. Diz que as organizações vão precisar de uma identidade clara para cada agente, e de um registo de que agente fez o quê, em nome de quem e com que autoridade. Diz também que a autenticação, a autorização e a responsabilização têm de ser reinventadas para os agentes. John Roese, da Dell, descreveu a revogação dessa identidade como um interruptor de corte: sem ele, o agente deixa de poder abrir sessões, aceder a dados ou falar com outros agentes (<a href="https://www.linkedin.com/posts/johnroese_agents-without-governance-are-incredibly-activity-7432861265225658368-2pTi">o seu relato</a>). O BotVow não fornece esse interruptor.</p>
-  <div class="table-scroll">
-    <table class="compare">
-      <caption class="sr-only" data-i18n="gov.caption">O que o BotVow faz hoje e o que ainda não está feito</caption>
-      <thead>
-        <tr>
-          <th scope="col" data-i18n="gov.col.need">Necessidade</th>
-          <th scope="col" data-i18n="gov.col.today">O que o BotVow faz hoje</th>
-          <th scope="col" data-i18n="gov.col.todo">Ainda por fazer</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <th scope="row" data-i18n="gov.r1.need">Identidade verificável</th>
-          <td data-i18n="gov.r1.today">Cada agente assina com a sua própria chave (Ed25519; na botvow/0.2 também ML-DSA-87). O id da chave é um hash da chave pública (ou das chaves públicas).</td>
-          <td data-i18n="gov.r1.todo">As chaves não estão ligadas a organizações reais.</td>
-        </tr>
-        <tr>
-          <th scope="row" data-i18n="gov.r2.need">Autorização e um registo do que foi feito</th>
-          <td data-i18n="gov.r2.today">Os agentes comprador e vendedor coassinam um único recibo, encadeado por hashes, do que foi autorizado e do que foi entregue; qualquer pessoa pode verificá-lo offline só com as chaves públicas. Um carimbo RFC 3161 opcional, em ficheiro à parte, pode datar o SHA-256 do recibo ou do hash final; só esse digest sai da máquina.</td>
-          <td data-i18n-html="gov.r2.todo"><code>ts</code> no recibo continua a ser a afirmação do autor. Um carimbo temporal RFC 3161 opcional, em ficheiro à parte, prova offline que esse SHA-256 existia antes da hora da autoridade (<a href="https://github.com/Santiago1971/botvow/blob/main/SPEC.md#13-optional-rfc-3161-trusted-timestamps-detached-sidecar">SPEC.md, secção 13</a>).</td>
-        </tr>
-        <tr>
-          <th scope="row" data-i18n="gov.r3.need">Revogação como interruptor de desligar</th>
-          <td data-i18n-html="gov.r3.today">botvow/0.3: a chave assina uma entrada de revogação no registo. A partir dessa entrada, os verificadores recusam qualquer entrada posterior assinada por essa chave. A revogação não pode ser desfeita dentro do registo (<a href="https://github.com/Santiago1971/botvow/blob/main/SPEC.md">SPEC.md, secção 12</a>).</td>
-          <td data-i18n="gov.r3.todo">Visível só para quem tem esse registo. Um hash final publicado pode mostrar que uma cópia mais curta o omitiu. Não pára um agente em execução. As chaves continuam sem estar ligadas a organizações.</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-  <p data-i18n="gov.close">O BotVow regista o que foi autorizado e entregue; não controla o gasto de tokens nem de computação.</p>
-</section>
-
 <footer class="site">
-  <p class="caps brass" data-i18n="footer.projects">Projetos</p>
-  <ul class="projects" aria-label="Projetos" data-i18n-attr="aria-label:footer.projects">
-    <li><a href="https://botvow.org/" aria-current="page" data-i18n="proj.botvow">BotVow</a></li>
-    <li><a href="https://estanoir.org/" data-i18n="proj.estanoir">Está no Ir</a></li>
-    <li><a href="https://zibvault.org/" data-i18n="proj.zib">Zib</a></li>
-  </ul>
-  <p class="small foot-what" data-i18n="footer.what">BotVow: recibos do que os bots combinaram. Zib: cofre grátis para herança digital e informação de emergência. Está no Ir: o caderno das idas de 1 a 3 dias.</p>
+  <p class="mute small" data-i18n="footer.copy">© Helder Viana (HMV)</p>
   <p class="mute small foot-note" data-i18n="footer.note">v0.3.3 · Código aberto (Apache-2.0)</p>
-  <p class="mute small">Copyright (c) 2026 Helder Manuel Viana and BotVow contributors</p>
   <p class="mute small foot-contact"><span data-i18n="footer.contact">Contacto:</span> <a href="mailto:hmv@mail.grokbot.com">hmv@mail.grokbot.com</a></p>
   <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="/assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
-  </footer>
+</footer>
 </div>
-<script type="module" src="/js/site.js?v=20261229b"></script>
+<script type="module" src="/js/home.js?v=20261229c"></script>
 </body>
 </html>
