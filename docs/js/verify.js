@@ -43,9 +43,25 @@ const REVOKE_EFFECT = 'from_this_entry_on_this_key_authorises_nothing';
 const REF_KEYS = ['type', 'sha256', 'id', 'vct', 'media_type'];
 const KID_V2_TAG = enc.encode('botvow/0.2-kid\u0000');
 
-const sortKeys = (v) => Array.isArray(v) ? v.map(sortKeys)
-  : (v && typeof v === 'object') ? Object.keys(v).sort().reduce((o, k) => (o[k] = sortKeys(v[k]), o), {}) : v;
-export const canon = (o) => enc.encode(JSON.stringify(sortKeys(o)));
+const isCanonObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const canonText = (v) => {
+  if (v === null) return 'null';
+  if (v === true) return 'true';
+  if (v === false) return 'false';
+  if (typeof v === 'string') return JSON.stringify(v);
+  if (typeof v === 'number') {
+    if (!Number.isFinite(v)) throw new Error('non-finite numbers are not allowed in canonical JSON');
+    if (Object.is(v, -0)) return '0';
+    return JSON.stringify(v);
+  }
+  if (Array.isArray(v)) return `[${v.map(canonText).join(',')}]`;
+  if (isCanonObj(v)) {
+    const keys = Object.keys(v).sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonText(v[k])}`).join(',')}}`;
+  }
+  throw new Error('unsupported type in canonical JSON');
+};
+export const canon = (o) => enc.encode(canonText(o));
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const ub64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), (c) => c.charCodeAt(0));
 const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));

@@ -31,7 +31,7 @@ python3 examples/mcp-server-receipts/run_python.py
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { BotVowMCP } from "./js/mcp-middleware.mjs";
 import { recordTools } from "./examples/mcp-server-receipts/node_adapter.mjs";
-const server = new McpServer({ name: "catalog", version: "0.4.0" });
+const server = new McpServer({ name: "catalog", version: "0.4.1" });
 recordTools(server, new BotVowMCP({ keyPaths: ["server.key.json"], peerPaths: ["caller.pub.json"], outPath: "receipt.json" }));
 ```
 

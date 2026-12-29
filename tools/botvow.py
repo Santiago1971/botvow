@@ -68,9 +68,31 @@ SIG_KEYS = {"kid", "alg", "sig"}
 def b64u(b): return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
 def ub64u(s): return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 
+def _jcs_utf16_key(name):
+    """RFC 8785 §3.2.3: object keys sort by UTF-16 code units, not Unicode code points."""
+    if not isinstance(name, str):
+        name = str(name)
+    return name.encode("utf-16-be", "surrogatepass")
+
+def _prepare_canon(obj):
+    """Rebuild objects with UTF-16 key order so json.dumps does not re-sort by code point."""
+    if isinstance(obj, dict):
+        return {k: _prepare_canon(obj[k]) for k in sorted(obj.keys(), key=_jcs_utf16_key)}
+    if isinstance(obj, list):
+        return [_prepare_canon(v) for v in obj]
+    if isinstance(obj, tuple):
+        return [_prepare_canon(v) for v in obj]
+    return obj
+
 def canon(obj):
-    """Canonical JSON (strict subset of RFC 8785: sorted keys, no spaces, UTF-8, no floats)."""
-    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    """Canonical JSON (strict subset of RFC 8785: UTF-16 key order, no spaces, UTF-8, no floats)."""
+    return json.dumps(
+        _prepare_canon(obj),
+        sort_keys=False,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
 
 def sha256_hex(b): return hashlib.sha256(b).hexdigest()
 def body_of(e): return {k: v for k, v in e.items() if k not in ("signatures", "entry_hash")}

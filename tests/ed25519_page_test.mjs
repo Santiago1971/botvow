@@ -69,7 +69,9 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives import serialization
 def b64u(b): return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
 def ub64u(s): return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
-def canon(obj): return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+sys.path.insert(0, "tools")
+import botvow
+def canon(obj): return botvow.canon(obj).decode()
 seed = ub64u(sys.argv[1])
 priv = Ed25519PrivateKey.from_private_bytes(seed)
 pub = priv.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)

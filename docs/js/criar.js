@@ -12,9 +12,25 @@ const $ = (id) => document.getElementById(id);
 const enc = new TextEncoder();
 let receipt = null;
 
-const sortKeys = (v) => Array.isArray(v) ? v.map(sortKeys)
-  : (v && typeof v === 'object') ? Object.keys(v).sort().reduce((o, k) => (o[k] = sortKeys(v[k]), o), {}) : v;
-const canon = (o) => enc.encode(JSON.stringify(sortKeys(o)));
+const isCanonObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const canonText = (v) => {
+  if (v === null) return 'null';
+  if (v === true) return 'true';
+  if (v === false) return 'false';
+  if (typeof v === 'string') return JSON.stringify(v);
+  if (typeof v === 'number') {
+    if (!Number.isFinite(v)) throw new Error('non-finite numbers are not allowed in canonical JSON');
+    if (Object.is(v, -0)) return '0';
+    return JSON.stringify(v);
+  }
+  if (Array.isArray(v)) return `[${v.map(canonText).join(',')}]`;
+  if (isCanonObj(v)) {
+    const keys = Object.keys(v).sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonText(v[k])}`).join(',')}}`;
+  }
+  throw new Error('unsupported type in canonical JSON');
+};
+const canon = (o) => enc.encode(canonText(o));
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const sha = async (bytes) => hex(await crypto.subtle.digest('SHA-256', bytes));
 const b64u = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
