@@ -64,7 +64,7 @@ const vow = new BotVowMCP({ keyPaths: ["caller.key.json", "server.key.json"], ou
 const result = await vow.call("search_catalog", { q: "mug" }, async () => ({ hits: 1 }));
 ```
 
-A two-minute Buyer and Supplier demo is in [`examples/two-agent-purchase/`](examples/two-agent-purchase/): `python3 examples/two-agent-purchase/demo.py`.
+A two-minute Buyer and Supplier demo is in [`examples/two-agent-purchase/`](examples/two-agent-purchase/): `python3 examples/two-agent-purchase/demo.py`. Copy-paste adapters for the official MCP Python SDK (`FastMCP`) and the official MCP Node SDK (`registerTool` / `tool`) are in [`examples/mcp-server-receipts/`](examples/mcp-server-receipts/).
 
 ## Quick start (built-in samples)
 
@@ -109,7 +109,7 @@ Anyone can also check a receipt or a purchase mandate in the browser at [https:/
 Any repository can verify BotVow receipt chains and a `purchase_mandate` + `purchase_result` pair in one workflow step. The action is composite, runs the offline Node.js verifier in [`js/botvow.mjs`](js/botvow.mjs), and needs Node 20+ on the runner. No `npm install`, no Python install, no network call, no central server.
 
 ```yaml
-- uses: Santiago1971/botvow@v0.3.3
+- uses: Santiago1971/botvow@v0.4.0
   with:
     files: |
       receipts/delivery.json

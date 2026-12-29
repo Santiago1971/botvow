@@ -6,6 +6,7 @@ category: info
 submissiontype: independent
 ipr: trust200902
 area: Security
+v: 3
 keyword:
   - receipts
   - agents
@@ -28,8 +29,6 @@ author:
     org: BotVow contributors
 
 normative:
-  RFC2119:
-  RFC8174:
   RFC8032:
   RFC8785:
   RFC3339:
@@ -54,15 +53,14 @@ normative:
     target: https://doi.org/10.6028/NIST.FIPS.204
 
 informative:
-  RFC8949:
   NISTIR8547:
     title: "Transition to Post-Quantum Cryptography Standards"
     author:
       org: National Institute of Standards and Technology
-    date: 2024-11
+    date: 2026-10
     seriesinfo:
       NIST IR: "8547"
-    target: https://doi.org/10.6028/NIST.IR.8547.ipd
+    target: https://doi.org/10.6028/NIST.IR.8547
   BOTVOW-SPEC:
     title: "BotVow Specification botvow/0.1, botvow/0.2 and botvow/0.3"
     author:
@@ -85,15 +83,9 @@ two bots or agents agreed, authorised, and delivered. Each party signs with
 its own key. Anyone who holds a copy of the receipt can verify it offline
 with the public keys listed in the genesis entry. There is no account and no
 central server. This document describes the botvow/0.1, botvow/0.2 and
-botvow/0.3 formats as implemented in BotVow package version 0.3.3, including
+botvow/0.3 formats as implemented in BotVow package version 0.4.0, including
 hybrid Ed25519 and ML-DSA-87 signatures, revocation, optional hash
 references, and an optional detached RFC 3161 timestamp sidecar.
-
---- note
-
-This Internet-Draft is an Informational description of an existing format.
-It is not an IETF standard and it is not submitted here as a request for
-publication on the IETF Datatracker.
 
 --- middle
 
@@ -109,9 +101,10 @@ by offline verification.
 The receipt stores hashes of messages or files. It does not store the raw
 message. A short summary is stored only when both parties consent.
 
-This document uses the BotVow specification version 0.3.3 rules
-{{BOTVOW-SPEC}}. The receipt `spec` values remain `botvow/0.1`,
-`botvow/0.2` and `botvow/0.3`.
+This document is an Informational description of the existing BotVow
+format. It is not an IETF standard. The receipt `spec` values remain
+`botvow/0.1`, `botvow/0.2` and `botvow/0.3`. The rules in this document
+follow the BotVow specification {{BOTVOW-SPEC}}.
 
 # Requirements Language
 
@@ -159,7 +152,8 @@ timestamp.
 
 For botvow/0.1, `spec` MUST be `"botvow/0.1"` and `type` MUST be one of
 `genesis`, `proposal`, `counter`, `agreement`, `amendment`, `termination`,
-or `seal`. botvow/0.3 adds the type `revoke` ({{revocation}}).
+or `seal`. botvow/0.2 uses the same types. botvow/0.3 adds the type
+`revoke` ({{revocation}}).
 
 `content` MUST NOT contain `rules`, `own_rules`, `exceptions`,
 `exception`, `rules_override`, or `policy_override`. A receipt that adds
@@ -180,7 +174,9 @@ and `agent_card`. A verifier MUST check that each `kid` matches its
 `pubkey`. `kind` is descriptive only.
 
 botvow/0.2 and botvow/0.3 are hybrid. Each party has an Ed25519 key and
-an ML-DSA-87 key {{FIPS204}}. The key identifier is:
+an ML-DSA-87 key {{FIPS204}}. Public keys are carried raw, base64url
+without padding: `pubkey` (Ed25519) and `pq_pubkey` (ML-DSA-87).
+`pq_alg` MUST be `"ML-DSA-87"`. The key identifier is:
 
 ~~~
 kid = "bv2:" || hex(SHA-256("botvow/0.2-kid" || 0x00
@@ -218,6 +214,7 @@ genesis, `prev_hash` is 64 `"0"` characters.
 The author MUST sign its entry. `genesis`, `agreement`, and `seal` MUST
 be signed by every party listed in the genesis.
 `seal.content.entries` MUST equal the number of entries before the seal.
+In botvow/0.3, later `revoke` entries are not counted in that number.
 In botvow/0.1 and botvow/0.2, nothing may follow a seal.
 
 ## Hybrid Signatures (botvow/0.2 and botvow/0.3)
@@ -290,13 +287,15 @@ be `"revoke"`. `content` MUST be exactly:
 
 `revoked_kid` MUST be a party in the genesis and MUST equal `author`.
 The revoked key MUST sign the entry with both algorithms. No other
-party signs that entry. A party revokes only its own key.
+party signs that entry. A party revokes only its own key. The other
+party MAY append its own `revoke` entry for its own key.
 
 From that entry on, in that log, the named key authorises nothing.
 Entries before the revoke stay as they were. Revocation is not
 retroactive. A verifier MUST reject any later entry that carries a
-signature whose `kid` is a revoked key. The verifier MUST NOT use `ts`
-to decide which entry is later.
+signature whose `kid` is a revoked key. One of the two algorithms is
+enough to count as signed by that key for this rejection. The verifier
+MUST NOT use `ts` to decide which entry is later.
 
 A second `revoke` for the same key is a later entry signed by that key
 and MUST be rejected. There is no `unrevoke` type.
@@ -376,11 +375,11 @@ stop a running agent.
 `ts`. An entry after a revoke is rejected even if its `ts` is earlier.
 
 Ed25519 is a quantum-vulnerable signature algorithm. NIST IR 8547
-{{NISTIR8547}} discusses the transition away from quantum-vulnerable
-algorithms. SHA-256 is not the concern for receipt integrity in the
-same way. botvow/0.2 and botvow/0.3 require ML-DSA-87 in addition to
-Ed25519. A receipt signed only with Ed25519 cannot be upgraded in
-place.
+{{NISTIR8547}} lists EdDSA as deprecated after 2030 and disallowed
+after 2035 for NIST standards. SHA-256 is not the concern for receipt
+integrity in the same way. botvow/0.2 and botvow/0.3 require ML-DSA-87
+in addition to Ed25519. A receipt signed only with Ed25519 cannot be
+upgraded in place.
 
 Someone who still holds a private key can build a second chain that
 branches before a revoke. That file can be a valid chain of its own.

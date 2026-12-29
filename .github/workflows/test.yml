@@ -41,6 +41,10 @@ jobs:
         run: node --test tests/test_node_verifier.mjs
       - name: Node MCP middleware tests
         run: node --test tests/test_mcp_middleware.mjs
+      - name: Official MCP SDK receipt examples
+        run: python3 examples/mcp-server-receipts/run_python.py && node --test tests/test_mcp_server_receipts.mjs && node examples/mcp-server-receipts/run_node.mjs
+      - name: IETF Internet-Draft validation (not submitted)
+        run: python3 tools/validate_ietf_draft.py
       - name: Two-agent purchase demo
         run: python3 examples/two-agent-purchase/demo.py
       - name: Web Crypto browser verifier conformance kit (38 vectors)
