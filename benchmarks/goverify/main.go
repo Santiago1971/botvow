@@ -13,6 +13,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 	"sort"
 	"time"
 
@@ -28,11 +29,33 @@ type metric struct {
 }
 
 type report struct {
-	Language string            `json:"language"`
-	Mode     string            `json:"mode"`
-	Supports map[string]bool   `json:"supports"`
-	Metrics  map[string]metric `json:"metrics"`
-	Sizes    map[string]int    `json:"sizes_bytes"`
+	Language     string            `json:"language"`
+	Mode         string            `json:"mode"`
+	Supports     map[string]bool   `json:"supports"`
+	Metrics      map[string]metric `json:"metrics"`
+	Sizes        map[string]int    `json:"sizes_bytes"`
+	Conformance  *conformance      `json:"conformance,omitempty"`
+}
+
+type conformance struct {
+	Vectors          int     `json:"vectors"`
+	Passed           int     `json:"passed"`
+	ElapsedMs        float64 `json:"elapsed_ms"`
+	MeanMsPerVector  float64 `json:"mean_ms_per_vector"`
+	Mode             string  `json:"mode"`
+}
+
+type manifest struct {
+	Vectors []vector `json:"vectors"`
+}
+
+type vector struct {
+	ID       string   `json:"id"`
+	File     string   `json:"file"`
+	Category string   `json:"category"`
+	Expect   string   `json:"expect"`
+	Head     string   `json:"head"`
+	Files    []string `json:"files"`
 }
 
 func percentile(sorted []float64, pct float64) float64 {
@@ -97,11 +120,83 @@ func readReceipt(path string) []byte {
 	return data
 }
 
+func runConformance(kit string, quick bool) *conformance {
+	raw, err := os.ReadFile(filepath.Join(kit, "manifest.json"))
+	if err != nil {
+		panic(err)
+	}
+	var man manifest
+	if err := json.Unmarshal(raw, &man); err != nil {
+		panic(err)
+	}
+	if len(man.Vectors) != 38 {
+		panic(fmt.Sprintf("expected 38 conformance vectors, got %d", len(man.Vectors)))
+	}
+
+	verifyAll := func() int {
+		passed := 0
+		for _, vec := range man.Vectors {
+			files := vec.Files
+			if len(files) == 0 {
+				files = []string{vec.File}
+			}
+			blobs := make([][]byte, 0, len(files))
+			for _, name := range files {
+				data, err := os.ReadFile(filepath.Join(kit, name))
+				if err != nil {
+					panic(err)
+				}
+				blobs = append(blobs, data)
+			}
+			ok := false
+			if vec.Category == "check-mandate" {
+				var result []byte
+				if len(blobs) > 1 {
+					result = blobs[1]
+				}
+				checked, err := botvow.CheckMandate(blobs[0], result)
+				if err != nil {
+					panic(err)
+				}
+				ok = checked.OK
+			} else {
+				verified, err := botvow.VerifyChainHead(blobs[0], vec.Head)
+				if err != nil {
+					panic(err)
+				}
+				ok = verified.OK
+			}
+			if ok == (vec.Expect == "pass") {
+				passed++
+			}
+		}
+		return passed
+	}
+
+	if !quick {
+		verifyAll()
+	}
+	started := time.Now()
+	passed := verifyAll()
+	elapsedMs := float64(time.Since(started).Microseconds()) / 1000.0
+	if passed != 38 {
+		panic(fmt.Sprintf("Go conformance %d/38", passed))
+	}
+	return &conformance{
+		Vectors:         38,
+		Passed:          passed,
+		ElapsedMs:       elapsedMs,
+		MeanMsPerVector: elapsedMs / 38.0,
+		Mode:            "in_process",
+	}
+}
+
 func main() {
 	quick := flag.Bool("quick", false, "short smoke run")
 	v01 := flag.String("v01", "", "botvow/0.1 receipt path")
 	v03 := flag.String("v03", "", "botvow/0.3 receipt path")
 	chain := flag.String("chain", "", "chained botvow/0.3 receipt path")
+	kit := flag.String("conformance", "", "conformance kit directory")
 	flag.Parse()
 	if *v01 == "" || *v03 == "" {
 		fmt.Fprintln(os.Stderr, "need --v01 and --v03 receipt paths")
@@ -173,6 +268,9 @@ func main() {
 				panic("chained v03 verify failed")
 			}
 		}, warmup, nHybrid)
+	}
+	if *kit != "" {
+		out.Conformance = runConformance(*kit, *quick)
 	}
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")

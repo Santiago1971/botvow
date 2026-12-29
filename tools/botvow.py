@@ -185,6 +185,11 @@ def private_key_field_errors(obj):
     names = ", ".join(sorted(set(found)))
     return [f"receipt contains a private key field ({names}); refuse to treat this as a BotVow receipt"]
 
+def verify_log(log, expected_head=None):
+    """Offline verification of a receipt log. Same result as verify()."""
+    return verify(log, expected_head)
+
+
 def verify(log, expected_head=None):
     """Same rules for every party, Bot or agent. Returns a list of errors (empty = OK)."""
     leaked = private_key_field_errors(log)

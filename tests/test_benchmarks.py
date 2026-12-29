@@ -79,6 +79,13 @@ class BenchmarkSmokeTests(unittest.TestCase):
         bench = bundle["go_stdlib_bench"]["metrics"]
         self.assertTrue(any(name.startswith("BenchmarkVerifyV01") for name in bench))
         self.assertTrue(any("Parallel" in name for name in bench))
+        for lang in ("python", "node", "go"):
+            row = results[lang]["conformance"]
+            self.assertEqual(row["vectors"], 38)
+            self.assertEqual(row["passed"], 38)
+            self.assertGreater(row["elapsed_ms"], 0)
+            self.assertGreater(row["mean_ms_per_vector"], 0)
+            self.assertEqual(row["mode"], "in_process")
         dumped = json.dumps(bundle)
         self.assertNotIn("privkey", dumped)
         self.assertNotIn("pq_privkey", dumped)

@@ -7,11 +7,11 @@
  * Keys are generated at runtime. No npm install.
  */
 import { generateKeyPairSync, sign, verify } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ml_dsa87 } from "../docs/js/vendor/noble-post-quantum-0.7.1/post-quantum/ml-dsa.js";
-import { verifyReceipt } from "../js/botvow.mjs";
+import { checkMandate, verifyReceipt } from "../js/botvow.mjs";
 import { createSealedReceipt, generateParty } from "../js/botvow-sign.mjs";
 import { BotVowMCP } from "../js/mcp-middleware.mjs";
 
@@ -96,6 +96,50 @@ function seal(parties, spec, purpose) {
   return receipt;
 }
 
+function loadJson(path) {
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+function runConformance(quick) {
+  const kit = join(HERE, "..", "conformance");
+  const manifest = loadJson(join(kit, "manifest.json"));
+  const vectors = manifest.vectors;
+  if (vectors.length !== 38) {
+    throw new Error(`expected 38 conformance vectors, got ${vectors.length}`);
+  }
+
+  function verifyAll() {
+    let passed = 0;
+    for (const vector of vectors) {
+      const files = vector.files || [vector.file];
+      const logs = files.map((name) => loadJson(join(kit, name)));
+      let ok;
+      if (vector.category === "check-mandate") {
+        const result = logs.length === 1 ? checkMandate(logs[0]) : checkMandate(logs[0], logs[1]);
+        ok = result.ok;
+      } else {
+        const options = vector.head ? { expectedHead: vector.head } : {};
+        ok = verifyReceipt(logs[0], options).ok;
+      }
+      if (ok === (vector.expect === "pass")) passed += 1;
+    }
+    return passed;
+  }
+
+  if (!quick) verifyAll();
+  const started = process.hrtime.bigint();
+  const passed = verifyAll();
+  const elapsedMs = Number(process.hrtime.bigint() - started) / 1e6;
+  if (passed !== 38) throw new Error(`Node conformance ${passed}/38`);
+  return {
+    vectors: 38,
+    passed,
+    elapsed_ms: elapsedMs,
+    mean_ms_per_vector: elapsedMs / 38,
+    mode: "in_process",
+  };
+}
+
 async function run({ quick = false, receiptDir = null } = {}) {
   const warmup = quick ? 1 : 3;
   const nCrypto = quick ? 8 : 80;
@@ -161,6 +205,7 @@ async function run({ quick = false, receiptDir = null } = {}) {
     writeFileSync(join(receiptDir, "node-v03.json"), JSON.stringify(rec03, null, 2) + "\n");
     writeFileSync(join(receiptDir, "node-v03-chain-last.json"), JSON.stringify(vow.lastReceipt, null, 2) + "\n");
   }
+  out.conformance = runConformance(quick);
   return out;
 }
 

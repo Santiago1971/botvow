@@ -71,6 +71,51 @@ jobs:
           mandate: docs/verify/examples/mandate-valid.json
           result: docs/verify/examples/mandate-result-valid.json
 
+  bare-wheel:
+    name: Bare wheel install (no pq extra)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the wheel
+        run: python -m pip install --upgrade pip && python -m pip wheel --no-deps . -w /tmp/dist
+      - name: Install the wheel in a clean virtualenv without [pq]
+        run: python -m venv /tmp/bare-venv && /tmp/bare-venv/bin/pip install --upgrade pip && /tmp/bare-venv/bin/pip install /tmp/dist/*.whl
+      - name: Run the README BotVowMCP snippet outside the repository
+        run: |
+          mkdir -p /tmp/bare-smoke
+          cd /tmp/bare-smoke
+          /tmp/bare-venv/bin/python - <<'PY'
+          from mcp_middleware import BotVowMCP
+          vow = BotVowMCP(out_path="receipt.json")
+          result = vow.call("search_catalog", {"q": "mug"}, lambda args: {"hits": 1})
+          vow.call("search_catalog", {"q": "bowl"}, lambda args: {"hits": 2})
+          # receipt.json and receipt-2.json verify with: botvow verify receipt.json
+          PY
+          /tmp/bare-venv/bin/botvow verify receipt.json
+          /tmp/bare-venv/bin/botvow verify receipt-2.json
+          /tmp/bare-venv/bin/python -c "import botvow; from mcp_middleware import BotVowMCP; print('IMPORT OK', botvow.verify_log)"
+      - name: Fall back to botvow/0.1 when ML-DSA is unavailable
+        run: |
+          python -m venv /tmp/bare-nopq
+          /tmp/bare-nopq/bin/pip install --upgrade pip
+          /tmp/bare-nopq/bin/pip install /tmp/dist/*.whl 'cryptography>=41,<48'
+          mkdir -p /tmp/bare-smoke-01
+          cd /tmp/bare-smoke-01
+          /tmp/bare-nopq/bin/python - <<'PY'
+          from mcp_middleware import BotVowMCP
+          import botvow
+          assert botvow.has_mldsa() is False
+          vow = BotVowMCP(out_path="receipt.json")
+          vow.call("search_catalog", {"q": "mug"}, lambda args: {"hits": 1})
+          vow.call("search_catalog", {"q": "bowl"}, lambda args: {"hits": 2})
+          assert vow.spec == "botvow/0.1"
+          PY
+          /tmp/bare-nopq/bin/botvow verify receipt.json
+          /tmp/bare-nopq/bin/botvow verify receipt-2.json
+
   go:
     name: Go verifier
     runs-on: ubuntu-latest

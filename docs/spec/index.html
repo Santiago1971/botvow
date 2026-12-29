@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Especificação BotVow v0.4.0</title>
-<meta name="description" content="Visão geral da especificação BotVow v0.4.0: formatos 0.1, 0.2 e 0.3, verificação offline, revogação e carimbos RFC 3161.">
+<title>Especificação BotVow — formato botvow/0.3</title>
+<meta name="description" content="Especificação BotVow do formato botvow/0.3: recibos híbridos Ed25519 + ML-DSA-87, botvow/0.1 clássico, verificação offline, revogação e carimbos RFC 3161.">
 <link rel="icon" type="image/png" href="/assets/botvow-icon.png?v=20261229c">
 <meta name="theme-color" content="#E87018">
 <link rel="canonical" href="https://botvow.org/spec/">
@@ -40,9 +40,10 @@
 </nav>
 
 <header id="conteudo">
-  <p class="eyebrow" data-i18n="spec.eyebrow">Especificação v0.4.0</p>
-  <h1 data-i18n="spec.h1">O formato aberto do recibo BotVow</h1>
+  <p class="eyebrow" data-i18n="spec.eyebrow">Formato botvow/0.3</p>
+  <h1 data-i18n="spec.h1">Especificação BotVow — formato botvow/0.3</h1>
   <p class="lead" data-i18n="spec.lead">Um recibo é um registo JSON encadeado por hashes, coassinado pelas duas partes. Qualquer pessoa o verifica offline só com as chaves públicas.</p>
+  <p data-i18n="spec.version">O pacote publicado é a v0.4.x. O formato do recibo é botvow/0.3 (híbrido Ed25519 + ML-DSA-87) e botvow/0.1 (Ed25519 clássico).</p>
   <p class="spec-links"><a href="https://github.com/Santiago1971/botvow/blob/main/SPEC.md" data-i18n="spec.full">Texto completo: SPEC.md no GitHub</a> · <a href="/schemas/" data-i18n="spec.schemas">JSON Schemas</a> · <a href="/dev/" data-i18n="spec.dev">CLI, MCP e RFC 3161</a></p>
 </header>
 
@@ -122,7 +123,7 @@ python3 tools/botvow.py verify-timestamp receipt.json --tsr receipt.tsr --ca-fil
 
 <section aria-labelledby="desempenho">
   <h2 id="desempenho" data-i18n="spec.perf.h2">Desempenho</h2>
-  <p data-i18n="spec.perf.p">Os tempos de criação e de verificação offline, em Python, Node.js e Go, estão medidos num único comando reproduzível. Nesta máquina, verificar botvow/0.1 (~4011 bytes) deu 1148 ops/s em Python, 1097 em Node.js e 2064 em Go. botvow/0.3 (~55215 bytes) deu 429, 49 e 185 ops/s. Python e Node.js criam e verificam recibos. O módulo Go verifica. Os números não são uma garantia de serviço.</p>
+  <p data-i18n="spec.perf.p">Os tempos de criação e de verificação offline, em Python, Node.js e Go, estão medidos num único comando reproduzível. Nesta máquina, verificar botvow/0.1 (~4011 bytes) deu 1139 ops/s em Python, 1049 em Node.js e 2095 em Go. botvow/0.3 (~55215 bytes) deu 427, 46 e 155 ops/s. Os 38 vectores oficiais passaram 38/38 em 119 ms (Python), 844 ms (Node.js) e 263 ms (Go). Python e Node.js criam e verificam recibos. O módulo Go verifica. Os números não são uma garantia de serviço.</p>
   <p><a href="https://github.com/Santiago1971/botvow/blob/main/docs/BENCHMARKS.md" data-i18n="spec.perf.link">docs/BENCHMARKS.md</a> · <code>python3 benchmarks/run.py</code></p>
 </section>
 
@@ -187,6 +188,6 @@ python3 tools/botvow.py verify-timestamp receipt.json --tsr receipt.tsr --ca-fil
   <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="/assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
 </footer>
 </div>
-<script type="module" src="/js/site.js?v=20261229c"></script>
+<script type="module" src="/js/site.js?v=20261229d"></script>
 </body>
 </html>
