@@ -60,14 +60,20 @@ python3 tools/botvow.py verify receipt.json
 python3 tools/botvow.py inspect receipt.json
 python3 tools/botvow.py inspect receipt.json --json
 python3 tools/botvow.py demo
+python3 tools/botvow.py chain receipt.json receipt-2.json
+python3 tools/botvow.py chain receipts/ --json
+python3 tools/botvow.py export receipts/ --format jsonl
+python3 tools/botvow.py export receipt.json --format csv --output audit.csv
+python3 tools/botvow.py export receipt.json --format otel
 python3 tools/botvow.py verify receipts/
 python3 tools/botvow.py verify a.json b.json --json
 # Go, from go/botvow:
 # go run ./cmd/botvow-verify verify ../../receipts/ --json</code></pre>
   <p data-i18n="dev.batch.p">A verificação em lote aceita um directório de ficheiros .json ou vários caminhos numa só invocação. --json imprime total, valid, rejected, o resultado por ficheiro e elapsed_ms. O código de saída é 0 só quando todos os recibos são válidos.</p>
   <p data-i18n="dev.demo.p">botvow demo gera chaves efémeras, assina uma chamada de ferramenta, mostra VERIFY OK e depois REJECTED numa cópia adulterada. Sem o extra pq usa botvow/0.1; com pq usa botvow/0.3. --profile auto|ed25519|pq escolhe o formato. botvow inspect FILE resume o recibo. --json imprime o mesmo em JSON. inspect sai 0 se o JSON for legível, mesmo com REJECTED; verify continua a ser o controlo. Ficheiro em falta ou JSON inválido sai 1.</p>
+  <p data-i18n="dev.chain.p">botvow chain FILE_OR_DIR… audita um recibo com várias entradas ou uma cadeia de vários ficheiros ligados por previous_head / prev_hash. Verifica cada recibo, a sequência, as falhas de ligação, forks, duplicados e timestamps que recuam. Os directórios são percorridos de forma recursiva. --json imprime ok, count, roots, heads, receipts e errors. O código de saída é 0 só com CHAIN OK. botvow export FILE_OR_DIR… --format jsonl|csv|otel exporta metadados verificados. --verify é o valor por omissão: um recibo adulterado recusa a exportação e não escreve nada. --no-verify salta esse controlo. --output FILE escreve um ficheiro. As chaves privadas nunca são exportadas.</p>
   <p data-i18n="dev.action.p">No GitHub Actions, um passo verifica um ficheiro, um directório ou um glob de recibos:</p>
-  <pre><code>- uses: Santiago1971/botvow/.github/actions/verify@v0.4.1
+  <pre><code>- uses: Santiago1971/botvow/.github/actions/verify@v0.4.2
   with:
     path: "receipts/*.botvow.json"</code></pre>
 </section>
@@ -154,7 +160,7 @@ python3 tools/botvow.py verify-timestamp receipt.json --tsr receipt.tsr --ca-fil
 
 <footer class="site">
   <p class="mute small" data-i18n="footer.copy">© Helder Viana (HMV)</p>
-  <p class="mute small foot-note" data-i18n="footer.note">v0.4.1 · Código aberto (Apache-2.0)</p>
+  <p class="mute small foot-note" data-i18n="footer.note">v0.4.2 · Código aberto (Apache-2.0)</p>
   <p class="mute small foot-contact"><span data-i18n="footer.contact">Contacto:</span> <a href="mailto:hmv@mail.grokbot.com">hmv@mail.grokbot.com</a></p>
   <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="/assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
 </footer>

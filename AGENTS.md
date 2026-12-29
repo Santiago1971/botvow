@@ -20,7 +20,7 @@ pip install botvow          # or: pipx install botvow
 botvow-mcp                  # local MCP server on stdio (also: uvx botvow)
 ```
 
-With no arguments, `botvow` starts the MCP server, so `uvx botvow` and `pipx run botvow` speak MCP on stdio. Subcommands (`keygen`, `create`, `sign`, `verify`, `demo`, `mcp`) still run the CLI.
+With no arguments, `botvow` starts the MCP server, so `uvx botvow` and `pipx run botvow` speak MCP on stdio. Subcommands (`keygen`, `create`, `sign`, `verify`, `inspect`, `chain`, `export`, `demo`, `mcp`) still run the CLI.
 
 From a clone:
 
@@ -77,6 +77,8 @@ python3 tools/botvow.py create --key /safe/local/your.key.json --key /safe/local
   --payload ./document.pdf --summary "Your Bot delivered document.pdf to Their Bot." \
   --out receipt.json
 python3 tools/botvow.py verify receipt.json
+python3 tools/botvow.py chain receipt.json receipt-2.json
+python3 tools/botvow.py export receipt.json --format jsonl
 python3 tools/botvow.py create --key /safe/local/your.key.json --key /safe/local/their.key.json \
   --spec botvow/0.3 --ref type=ap2.intent_mandate,file=mandate.json \
   --payload ./document.pdf --summary "Your Bot delivered document.pdf to Their Bot." \

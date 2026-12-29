@@ -20,6 +20,8 @@ Usage:
   python3 tools/botvow.py verify-timestamp RECEIPT --tsr FILE.tsr --ca-file CA.pem
   python3 tools/botvow.py demo [--profile auto|ed25519|pq]  # zero-config sign, verify, tamper check
   python3 tools/botvow.py inspect FILE [--json]    # read-only receipt summary (exit 0 if JSON is readable)
+  python3 tools/botvow.py chain FILES_OR_DIRS [--json]  # audit a receipt chain (exit 0 = CHAIN OK)
+  python3 tools/botvow.py export FILES_OR_DIRS --format jsonl|csv|otel [--output FILE] [--no-verify]
 
 Private keys stay in the local key file. They are never written into a receipt.
 
@@ -27,13 +29,14 @@ Copyright (c) 2026 Helder Manuel Viana and BotVow contributors.
 Licence: Apache License 2.0 (see LICENSE).
 SPDX-License-Identifier: Apache-2.0
 """
-import argparse, base64, copy, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
+import argparse, base64, copy, csv, hashlib, io, json, os, re, shutil, subprocess, sys, tempfile, time
 import urllib.error, urllib.request
 from datetime import datetime, timezone
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from cryptography.hazmat.primitives import serialization
 from cryptography.exceptions import InvalidSignature
 
+__version__ = "0.4.2"
 SPEC = "botvow/0.1"
 SPEC_V2 = "botvow/0.2"          # hybrid: Ed25519 + ML-DSA-87, both required (SPEC.md section 11)
 SPEC_V3 = "botvow/0.3"          # hybrid-only, plus revoke and hash refs (SPEC.md section 12)
@@ -2502,6 +2505,556 @@ def _print_status(path, receipt, status):
         else:
             print("incomplete.")
 
+_PREVIOUS_HEAD_SUMMARY = re.compile(r"previous head ([0-9a-f]{64})")
+_SKIP_JSON_NAMES = (".key.json", ".pub.json")
+EXPORT_CSV_FIELDS = (
+    "file", "receipt_id", "spec", "entries", "head", "previous_head",
+    "ts_start", "ts_end", "parties", "tool", "summary", "payload_sha256",
+    "rfc3161_tsr", "verified", "status",
+)
+
+
+def _is_receipt_filename(name):
+    lower = name.lower()
+    if lower.endswith(_SKIP_JSON_NAMES):
+        return False
+    return lower.endswith(".json") or lower.endswith(".botvow.json")
+
+
+def looks_like_receipt(obj):
+    """True when obj is a BotVow log: a non-empty array of entries."""
+    if not isinstance(obj, list) or not obj or not isinstance(obj[0], dict):
+        return False
+    first = obj[0]
+    spec = first.get("spec")
+    if isinstance(spec, str) and spec.startswith("botvow/"):
+        return True
+    return "chain_id" in first and "seq" in first and "entry_hash" in first
+
+
+def receipt_previous_head(log):
+    """Parent head hash from a botvow/0.3 ref or from a botvow/0.1 summary."""
+    found = _previous_head(log)
+    if found:
+        return found
+    if not isinstance(log, list):
+        return None
+    for entry in log:
+        if not isinstance(entry, dict):
+            continue
+        content = entry.get("content") if isinstance(entry.get("content"), dict) else {}
+        summary = content.get("summary")
+        if isinstance(summary, str):
+            match = _PREVIOUS_HEAD_SUMMARY.search(summary)
+            if match:
+                return match.group(1)
+    return None
+
+
+def _receipt_bounds(log):
+    stamps = []
+    if isinstance(log, list):
+        for entry in log:
+            if isinstance(entry, dict) and isinstance(entry.get("ts"), str):
+                stamps.append(entry["ts"])
+    if not stamps:
+        return None, None
+    return stamps[0], stamps[-1]
+
+
+def _entry_chain_errors(log, path):
+    """Sequence, prev_hash, duplicate and timestamp checks inside one receipt."""
+    errors = []
+    if not isinstance(log, list) or not log:
+        return [f"{path}: empty or unreadable receipt"]
+    seen_seq = {}
+    seen_hash = {}
+    prev = None
+    prev_ts = None
+    for i, entry in enumerate(log):
+        tag = f"{path}: entry {i}"
+        if not isinstance(entry, dict):
+            errors.append(f"{tag} is not an object")
+            prev = entry
+            continue
+        seq = entry.get("seq")
+        if seq in seen_seq:
+            errors.append(f"{tag}: duplicate seq {seq} (also entry {seen_seq[seq]})")
+        else:
+            seen_seq[seq] = i
+        if seq != i:
+            errors.append(f"{tag}: seq {seq} != position {i} (gap or reorder)")
+        entry_hash = entry.get("entry_hash")
+        if isinstance(entry_hash, str):
+            if entry_hash in seen_hash:
+                errors.append(f"{tag}: duplicate entry_hash {entry_hash}")
+            else:
+                seen_hash[entry_hash] = i
+        if i == 0:
+            if entry.get("prev_hash") != GENESIS_PREV:
+                errors.append(f"{tag}: genesis prev_hash is not the zero hash")
+        elif isinstance(prev, dict) and entry.get("prev_hash") != prev.get("entry_hash"):
+            errors.append(f"{tag}: prev_hash does not match entry {i-1} (broken chain)")
+        ts = entry.get("ts")
+        if isinstance(ts, str) and isinstance(prev_ts, str) and ts < prev_ts:
+            errors.append(f"{tag}: timestamp {ts} is before previous timestamp {prev_ts}")
+        if isinstance(ts, str):
+            prev_ts = ts
+        prev = entry
+    hashes = [e.get("prev_hash") for e in log if isinstance(e, dict) and e.get("seq") not in (0, None)]
+    if len(hashes) != len(set(hashes)):
+        errors.append(f"{path}: two entries share the same prev_hash (fork inside the receipt)")
+    return errors
+
+
+def collect_receipt_paths(inputs):
+    """Discover receipt files. Directories are walked recursively.
+
+    Returns (paths, skipped, problems). Named files that are missing or malformed
+    are problems. Directory members that are not receipts are skipped.
+    """
+    paths = []
+    skipped = []
+    problems = []
+    seen = set()
+
+    def add_file(path, named):
+        real = os.path.abspath(path)
+        if real in seen:
+            return
+        seen.add(real)
+        if not os.path.isfile(path):
+            problems.append(f"{path}: not found")
+            return
+        try:
+            obj = load_json(path)
+        except (OSError, ValueError) as exc:
+            problems.append(f"{path}: malformed receipt ({exc})")
+            return
+        if looks_like_receipt(obj):
+            paths.append(path)
+            return
+        if named:
+            problems.append(f"{path}: not a BotVow receipt")
+        else:
+            skipped.append(path)
+
+    for item in inputs:
+        if os.path.isdir(item):
+            found_any = False
+            for root, dirnames, filenames in os.walk(item):
+                dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
+                for name in sorted(filenames):
+                    if not _is_receipt_filename(name):
+                        continue
+                    found_any = True
+                    add_file(os.path.join(root, name), named=False)
+            if not found_any:
+                problems.append(f"{item}: no .json or .botvow.json files")
+        elif os.path.isfile(item):
+            add_file(item, named=True)
+        else:
+            problems.append(f"{item}: not found")
+    return paths, skipped, problems
+
+
+def _load_chain_receipt(path):
+    result = verify_receipt_file(path)
+    log = result.get("log")
+    head = None
+    spec = result.get("spec")
+    entries = 0
+    if isinstance(log, list):
+        entries = len(log)
+        if log and isinstance(log[-1], dict) and isinstance(log[-1].get("entry_hash"), str):
+            head = log[-1]["entry_hash"]
+        if spec is None and log and isinstance(log[0], dict) and isinstance(log[0].get("spec"), str):
+            spec = log[0]["spec"]
+    ts_start, ts_end = _receipt_bounds(log)
+    previous = receipt_previous_head(log)
+    row = {
+        "file": path,
+        "spec": spec,
+        "entries": entries,
+        "head": head or result.get("head"),
+        "previous_head": previous,
+        "ts_start": ts_start,
+        "ts_end": ts_end,
+        "ok": bool(result.get("ok")),
+        "errors": list(result.get("errors") or []),
+        "log": log,
+    }
+    row["errors"].extend(_entry_chain_errors(log, path) if isinstance(log, list) else [])
+    if row["errors"]:
+        row["ok"] = False
+    return row
+
+
+def audit_chain(paths, problems=None):
+    """Verify receipts and check previous_head linkage, forks, duplicates and time order."""
+    errors = list(problems or [])
+    receipts = []
+    for path in paths:
+        receipts.append(_load_chain_receipt(path))
+    for row in receipts:
+        if not row["ok"]:
+            for err in row["errors"]:
+                errors.append(f"{row['file']}: {err}" if not str(err).startswith(row["file"]) else err)
+
+    by_head = {}
+    for row in receipts:
+        head = row.get("head")
+        if not head:
+            continue
+        by_head.setdefault(head, []).append(row)
+    for head, group in by_head.items():
+        if len(group) > 1:
+            files = ", ".join(item["file"] for item in group)
+            errors.append(f"duplicate receipt head {head}: {files}")
+
+    children = {}
+    roots = []
+    heads = []
+    for row in receipts:
+        parent = row.get("previous_head")
+        head = row.get("head")
+        if head:
+            heads.append(head)
+        if not parent:
+            if head:
+                roots.append(head)
+            continue
+        children.setdefault(parent, []).append(row)
+        if parent not in by_head:
+            errors.append(
+                f"{row['file']}: missing link, previous_head {parent} is not among the given receipts"
+            )
+
+    for parent, group in children.items():
+        if len(group) > 1:
+            files = ", ".join(item["file"] for item in group)
+            errors.append(f"fork: {len(group)} receipts claim previous_head {parent}: {files}")
+
+    for parent, group in children.items():
+        parents = by_head.get(parent) or []
+        if not parents:
+            continue
+        parent_row = parents[0]
+        parent_end = parent_row.get("ts_end")
+        for child in group:
+            child_start = child.get("ts_start")
+            if isinstance(parent_end, str) and isinstance(child_start, str) and child_start < parent_end:
+                errors.append(
+                    f"{child['file']}: timestamp {child_start} is before parent {parent_row['file']} timestamp {parent_end}"
+                )
+
+    # Follow each root; leftover receipts that claim a parent already counted as missing/fork.
+    formats = sorted({row["spec"] for row in receipts if row.get("spec")})
+    public_receipts = []
+    for row in receipts:
+        public_receipts.append({
+            "file": row["file"],
+            "spec": row["spec"],
+            "entries": row["entries"],
+            "head": row["head"],
+            "previous_head": row["previous_head"],
+            "ts_start": row["ts_start"],
+            "ts_end": row["ts_end"],
+            "ok": row["ok"],
+            "errors": list(row["errors"]),
+        })
+    # Unique while preserving order
+    def uniq(items):
+        out = []
+        for item in items:
+            if item not in out:
+                out.append(item)
+        return out
+
+    ok = not errors and bool(receipts)
+    if not receipts and not errors:
+        errors.append("no receipt files to audit")
+        ok = False
+    return {
+        "ok": ok,
+        "status": "CHAIN OK" if ok else "CHAIN FAILED",
+        "count": len(receipts),
+        "roots": uniq(roots),
+        "heads": uniq(heads),
+        "formats": formats,
+        "receipts": public_receipts,
+        "errors": errors,
+    }
+
+
+def print_chain_report(report, as_json):
+    if as_json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return
+    print(report["status"])
+    print(f"receipts {report['count']}")
+    if report.get("formats"):
+        print("formats " + ", ".join(report["formats"]))
+    for head in report.get("roots") or []:
+        print(f"root {head}")
+    for head in report.get("heads") or []:
+        print(f"head {head}")
+    for row in report.get("receipts") or []:
+        link = row.get("previous_head") or "-"
+        print(f"  {row['file']}  {row.get('spec')}  entries={row.get('entries')}  head={row.get('head')}  previous_head={link}")
+    for err in report.get("errors") or []:
+        print(" - " + err)
+
+
+def cmd_chain(args):
+    inputs = list(args.paths or [])
+    if not inputs:
+        print("error: chain needs a receipt file, a list of files, or a directory", file=sys.stderr)
+        return 1
+    paths, skipped, problems = collect_receipt_paths(inputs)
+    report = audit_chain(paths, problems)
+    if skipped and not args.json:
+        for path in skipped:
+            print(f"skipped {path} (not a BotVow receipt)", file=sys.stderr)
+    print_chain_report(report, getattr(args, "json", False))
+    return 0 if report["ok"] else 1
+
+
+def _party_export_label(parties):
+    labels = []
+    for party in parties or []:
+        kid = party.get("kid") or ""
+        fp = party.get("ed25519") or ""
+        labels.append(f"{kid}:{fp}" if fp else kid)
+    return ";".join(labels)
+
+
+def export_record(path, verify=True):
+    """Public receipt metadata for SIEM / CSV / OpenTelemetry. Never includes private keys."""
+    inspected = inspect_receipt(path)
+    log = None
+    try:
+        log = load_json(path)
+    except (OSError, ValueError):
+        log = None
+    previous = receipt_previous_head(log) if log is not None else inspected.get("previous_head")
+    ts_start, ts_end = _receipt_bounds(log)
+    chain_id = None
+    if isinstance(log, list) and log and isinstance(log[0], dict):
+        chain_id = log[0].get("chain_id")
+    verified = bool(inspected.get("valid")) if verify else None
+    status = inspected.get("status") if verify else "NOT CHECKED"
+    summaries = inspected.get("summaries") or []
+    summary = summaries[-1]["summary"] if summaries else None
+    anchors = inspected.get("anchors") or {}
+    tsr = anchors.get("tsr") or {}
+    return {
+        "file": path,
+        "receipt_id": chain_id or inspected.get("head"),
+        "spec": inspected.get("spec"),
+        "entries": inspected.get("entries"),
+        "head": inspected.get("head"),
+        "previous_head": previous,
+        "ts_start": ts_start,
+        "ts_end": ts_end,
+        "parties": inspected.get("parties") or [],
+        "tool": inspected.get("tool"),
+        "summary": summary,
+        "payload_sha256": inspected.get("payload_sha256"),
+        "rfc3161_tsr": bool(tsr.get("present")),
+        "verified": verified,
+        "status": status,
+        "errors": list(inspected.get("errors") or []) if verify else [],
+    }
+
+
+def _csv_row(record):
+    return {
+        "file": record.get("file") or "",
+        "receipt_id": record.get("receipt_id") or "",
+        "spec": record.get("spec") or "",
+        "entries": record.get("entries") if record.get("entries") is not None else "",
+        "head": record.get("head") or "",
+        "previous_head": record.get("previous_head") or "",
+        "ts_start": record.get("ts_start") or "",
+        "ts_end": record.get("ts_end") or "",
+        "parties": _party_export_label(record.get("parties")),
+        "tool": record.get("tool") or "",
+        "summary": record.get("summary") or "",
+        "payload_sha256": record.get("payload_sha256") or "",
+        "rfc3161_tsr": "true" if record.get("rfc3161_tsr") else "false",
+        "verified": "" if record.get("verified") is None else ("true" if record.get("verified") else "false"),
+        "status": record.get("status") or "",
+    }
+
+
+def _iso_to_unix_nano(ts):
+    if not isinstance(ts, str) or not _TS_UTC.fullmatch(ts):
+        return "0"
+    dt = datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    return str(int(dt.timestamp() * 1_000_000_000))
+
+
+def _otel_attr(key, value):
+    if isinstance(value, bool):
+        return {"key": key, "value": {"boolValue": value}}
+    if isinstance(value, int) and not isinstance(value, bool):
+        return {"key": key, "value": {"intValue": str(value)}}
+    if value is None:
+        return {"key": key, "value": {"stringValue": ""}}
+    return {"key": key, "value": {"stringValue": str(value)}}
+
+
+def _otel_ids(head, path):
+    material = head if isinstance(head, str) and _HEX64.fullmatch(head) else sha256_hex(path.encode("utf-8"))
+    return material[:32], material[32:48]
+
+
+def records_to_otel(records):
+    spans = []
+    for record in records:
+        trace_id, span_id = _otel_ids(record.get("head"), record.get("file") or "")
+        start = _iso_to_unix_nano(record.get("ts_start"))
+        end = _iso_to_unix_nano(record.get("ts_end") or record.get("ts_start"))
+        verified = record.get("verified")
+        attrs = [
+            _otel_attr("botvow.file", record.get("file")),
+            _otel_attr("botvow.receipt_id", record.get("receipt_id")),
+            _otel_attr("botvow.spec", record.get("spec")),
+            _otel_attr("botvow.entries", record.get("entries") or 0),
+            _otel_attr("botvow.head", record.get("head")),
+            _otel_attr("botvow.previous_head", record.get("previous_head")),
+            _otel_attr("botvow.ts_start", record.get("ts_start")),
+            _otel_attr("botvow.ts_end", record.get("ts_end")),
+            _otel_attr("botvow.parties", _party_export_label(record.get("parties"))),
+            _otel_attr("botvow.tool", record.get("tool")),
+            _otel_attr("botvow.summary", record.get("summary")),
+            _otel_attr("botvow.payload_sha256", record.get("payload_sha256")),
+            _otel_attr("botvow.rfc3161_tsr", bool(record.get("rfc3161_tsr"))),
+            _otel_attr("botvow.status", record.get("status")),
+        ]
+        if verified is None:
+            attrs.append(_otel_attr("botvow.verified", "skipped"))
+        else:
+            attrs.append(_otel_attr("botvow.verified", bool(verified)))
+        span = {
+            "traceId": trace_id,
+            "spanId": span_id,
+            "name": "botvow.receipt",
+            "kind": 1,
+            "startTimeUnixNano": start,
+            "endTimeUnixNano": end,
+            "attributes": attrs,
+            "status": {"code": 1 if verified is not False else 2},
+        }
+        spans.append(span)
+    return {
+        "resourceSpans": [{
+            "resource": {
+                "attributes": [
+                    _otel_attr("service.name", "botvow"),
+                    _otel_attr("service.version", __version__),
+                ]
+            },
+            "scopeSpans": [{
+                "scope": {"name": "botvow.export", "version": __version__},
+                "spans": spans,
+            }],
+        }]
+    }
+
+
+def render_export(records, fmt):
+    if fmt == "jsonl":
+        lines = [json.dumps(_jsonl_record(record), ensure_ascii=False, separators=(",", ":")) for record in records]
+        return ("\n".join(lines) + ("\n" if lines else ""))
+    if fmt == "csv":
+        buf = io.StringIO()
+        writer = csv.DictWriter(buf, fieldnames=list(EXPORT_CSV_FIELDS), lineterminator="\n")
+        writer.writeheader()
+        for record in records:
+            writer.writerow(_csv_row(record))
+        return buf.getvalue()
+    if fmt == "otel":
+        return json.dumps(records_to_otel(records), ensure_ascii=False, indent=2) + "\n"
+    raise ValueError(f"unknown export format {fmt}")
+
+
+def _jsonl_record(record):
+    return {
+        "file": record.get("file"),
+        "receipt_id": record.get("receipt_id"),
+        "spec": record.get("spec"),
+        "entries": record.get("entries"),
+        "head": record.get("head"),
+        "previous_head": record.get("previous_head"),
+        "ts_start": record.get("ts_start"),
+        "ts_end": record.get("ts_end"),
+        "parties": [
+            {
+                "kid": p.get("kid"),
+                "name": p.get("name"),
+                "kind": p.get("kind"),
+                "ed25519": p.get("ed25519"),
+                "mldsa87": p.get("mldsa87"),
+            }
+            for p in (record.get("parties") or [])
+        ],
+        "tool": record.get("tool"),
+        "summary": record.get("summary"),
+        "payload_sha256": record.get("payload_sha256"),
+        "rfc3161_tsr": bool(record.get("rfc3161_tsr")),
+        "verified": record.get("verified"),
+        "status": record.get("status"),
+    }
+
+
+def cmd_export(args):
+    inputs = list(args.paths or [])
+    if not inputs:
+        print("error: export needs a receipt file, a list of files, or a directory", file=sys.stderr)
+        return 1
+    fmt = args.format or "jsonl"
+    paths, skipped, problems = collect_receipt_paths(inputs)
+    if problems:
+        for problem in problems:
+            print(f"error: {problem}", file=sys.stderr)
+        return 1
+    if not paths:
+        print("error: no receipt files to export", file=sys.stderr)
+        return 1
+    verify = bool(getattr(args, "verify", True))
+    records = []
+    failed = []
+    for path in paths:
+        record = export_record(path, verify=verify)
+        records.append(record)
+        if verify and not record.get("verified"):
+            failed.append(record)
+    if failed:
+        print("error: export refused: one or more receipts failed verification", file=sys.stderr)
+        for record in failed:
+            print(f" - {record['file']}: {record.get('status')}", file=sys.stderr)
+            for err in record.get("errors") or []:
+                print(f"   {err}", file=sys.stderr)
+        return 1
+    payload = render_export(records, fmt)
+    dumped = payload.lower()
+    if "privkey" in dumped or "pq_privkey" in dumped:
+        print("error: export refused: private key field in output", file=sys.stderr)
+        return 1
+    out = getattr(args, "output", None)
+    if out:
+        with open(out, "w", encoding="utf-8", newline="") as fh:
+            fh.write(payload)
+    else:
+        sys.stdout.write(payload)
+    if skipped and not out:
+        for path in skipped:
+            print(f"skipped {path} (not a BotVow receipt)", file=sys.stderr)
+    return 0
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="botvow", description="BotVow: create and verify co-signed receipts between Bots.")
     sub = p.add_subparsers(dest="cmd")
@@ -2598,6 +3151,24 @@ def build_parser():
     ins.add_argument("file", help="receipt JSON")
     ins.add_argument("--json", action="store_true", help="print the structured inspect result")
     ins.set_defaults(func=cmd_inspect)
+
+    ch = sub.add_parser("chain", help="audit a receipt chain: verify, linkage, forks, duplicates, timestamps (exit 0 = CHAIN OK)")
+    ch.add_argument("paths", nargs="+", metavar="file_or_dir",
+                    help="receipt JSON files and/or directories (directories are walked recursively)")
+    ch.add_argument("--json", action="store_true", help="print the structured chain audit")
+    ch.set_defaults(func=cmd_chain)
+
+    ex = sub.add_parser("export", help="export verified receipt metadata as JSONL, CSV or OpenTelemetry JSON")
+    ex.add_argument("paths", nargs="+", metavar="file_or_dir",
+                    help="receipt JSON files and/or directories (directories are walked recursively)")
+    ex.add_argument("--format", choices=["jsonl", "csv", "otel"], default="jsonl",
+                    help="jsonl (default), csv, or otel")
+    ex.add_argument("--output", default=None, help="write to this file; default is stdout")
+    ex.add_argument("--verify", dest="verify", action="store_true", default=True,
+                    help="verify every receipt before export (default)")
+    ex.add_argument("--no-verify", dest="verify", action="store_false",
+                    help="export metadata without refusing unverified receipts")
+    ex.set_defaults(func=cmd_export)
 
     m = sub.add_parser("mcp", help="run the local MCP server on stdio (create_vow, verify_vow, check_mandate)")
     m.set_defaults(func=lambda args: _run_mcp())

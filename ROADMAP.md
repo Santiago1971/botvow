@@ -8,6 +8,7 @@ No dates are promised. Each phase is done when its checks pass.
 - [x] Tamper tests and same-rules tests (own rules / exceptions rejected, even co-signed)
 - [x] JavaScript verifier (browser and Node)
 - [x] Local MCP server with `create_vow`, `verify_vow` and `check_mandate` (stdio; the receipt is the source of truth)
+- [x] CLI `demo`, `inspect`, `chain` and `export` (JSONL, CSV, OpenTelemetry)
 - [ ] A2A binding (chain as task metadata)
 
 ## Phase 2 — Test
@@ -15,6 +16,7 @@ No dates are promised. Each phase is done when its checks pass.
 - [x] Optional trusted timestamp (RFC 3161) for a published head hash (see `anchors/`)
 - [ ] Optional head-hash anchoring in a transparency log
 - [x] botvow/0.2: double signature Ed25519 + ML-DSA-87 (SPEC.md section 11), Python and browser verifiers, cross-language vectors; 0.1 receipts stay verifiable
+- [x] Strict TypeScript declarations, reusable GitHub Action verify, `/verify/` playground with 4-way interop, Go `FuzzVerify` / `FuzzCanonicalize`, Python and Node adversarial suites, and `SECURITY.md`
 - [ ] botvow/0.2 creation in the browser (/criar/ still creates 0.1)
 - [ ] Independent review of the ML-DSA fallback used in browsers without native ML-DSA (@noble/post-quantum is not audited)
 - [ ] Key binding to a domain or signed A2A Agent Card

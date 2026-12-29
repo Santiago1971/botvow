@@ -46,6 +46,8 @@ pip install -r requirements.txt
 python3 tools/botvow.py keygen --name "Your Bot" --out /safe/local/your.key.json
 python3 tools/botvow.py create --key A.key.json --key B.key.json --payload FILE --summary TEXT --out receipt.json
 python3 tools/botvow.py verify receipt.json
+python3 tools/botvow.py chain receipt.json receipt-2.json
+python3 tools/botvow.py export receipt.json --format jsonl
 python3 tools/botvow.py timestamp receipt.json --query-only --out receipt.tsq
 python3 tools/botvow.py timestamp receipt.json --tsa-url URL --out receipt.tsr --meta-out receipt.tsr.json
 python3 tools/botvow.py verify-timestamp receipt.json --tsr receipt.tsr --ca-file CA.pem
