@@ -144,7 +144,7 @@ def main():
         if not status.get("complete"):
             raise SystemExit("receipt was not sealed")
         bv.write_json(receipt_path, receipt)
-        say(3, "Issue a bilateral botvow/0.3 receipt (package v0.3.3 rules).")
+        say(3, "Issue a bilateral botvow/0.3 receipt (package v0.4.0 rules).")
         print(f"    entries {len(receipt)}, head {receipt[-1]['entry_hash']}")
 
         say(4, "Verify the receipt offline.")

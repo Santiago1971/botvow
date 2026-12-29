@@ -33,6 +33,8 @@ if command -v node >/dev/null 2>&1; then
   node --test tests/test_node_verifier.mjs
   echo "--- Node MCP middleware tests ---"
   node --test tests/test_mcp_middleware.mjs
+  echo "--- Node MCP SDK receipt example tests ---"
+  node --test tests/test_mcp_server_receipts.mjs
   echo "--- Web Crypto browser verifier conformance kit ---"
   node conformance/run-browser.mjs
   echo "--- /verify page static check ---"
@@ -63,6 +65,13 @@ echo "--- MCP tool-call receipt example ---"
 sh examples/mcp-tool-receipt/run.sh
 echo "--- two-agent purchase demo ---"
 "$PY" examples/two-agent-purchase/demo.py
+echo "--- MCP server receipts examples ---"
+"$PY" examples/mcp-server-receipts/run_python.py
+if command -v node >/dev/null 2>&1; then
+  node examples/mcp-server-receipts/run_node.mjs
+fi
+echo "--- IETF Internet-Draft validation ---"
+"$PY" tools/validate_ietf_draft.py
 echo "--- AP2 purchase-mandate example ---"
 sh examples/ap2-purchase-mandate/run.sh
 echo "--- framework examples (no API key) ---"

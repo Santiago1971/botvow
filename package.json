@@ -1,6 +1,6 @@
 {
   "name": "botvow",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "Create and verify co-signed BotVow receipts for agent-to-agent deliveries.",
   "license": "Apache-2.0",
   "type": "module",
@@ -65,7 +65,7 @@
     "LICENSE-docs"
   ],
   "scripts": {
-    "test": "node conformance/run.mjs && node --test tests/test_node_verifier.mjs tests/test_mcp_middleware.mjs",
+    "test": "node conformance/run.mjs && node --test tests/test_node_verifier.mjs tests/test_mcp_middleware.mjs tests/test_mcp_server_receipts.mjs",
     "conformance": "node conformance/run.mjs"
   }
 }
