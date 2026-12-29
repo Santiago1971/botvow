@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Framework adapters:** independent copy-paste adapters in [`examples/framework-adapters/`](examples/framework-adapters/) wrap a LangChain / LangGraph tool or ToolNode, an OpenAI Agents SDK function tool or hook, and a CrewAI tool or task delegation. Each adapter reuses `mcp_middleware.BotVowMCP` and writes a co-signed botvow/0.3 receipt with the tool name and the SHA-256 of the canonical arguments and response. The tests use duck-typed stubs and do not install those framework packages. No affiliation or endorsement is implied. The package version stays 0.4.0.
+- **Benchmarks:** [`benchmarks/run.py`](benchmarks/run.py) measures receipt create and offline verify for Python and Node.js, and offline verify for Go. [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) records one measured run (ops/s, p50 and p95 latency in microseconds, receipt size in bytes). `python3 benchmarks/run.py --quick` is the CI smoke run. The package version stays 0.4.0.
+- **Node.js signer:** Ed25519 keys are loaded from PKCS#8 so `generateParty` works on Node 24 as well as Node 22. The receipt format is unchanged. The package version stays 0.4.0.
+
 ## [0.4.0] - 2026-12-29
 
 Package and documentation release. The botvow/0.3 receipt format is unchanged. There are no format or breaking API changes.

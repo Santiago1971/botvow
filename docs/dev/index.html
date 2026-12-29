@@ -77,6 +77,22 @@ result = vow.call("search_catalog", {"q": "mug"}, lambda args: {"hits": 1})</cod
   <pre><code>import { BotVowMCP } from "./js/mcp-middleware.mjs";
 const vow = new BotVowMCP({ keyPaths: ["caller.key.json", "server.key.json"], outPath: "receipt.json" });
 const result = await vow.call("search_catalog", { q: "mug" }, async () =&gt; ({ hits: 1 }));</code></pre>
+  <h3 data-i18n="dev.fw.h3">Adaptadores de frameworks</h3>
+  <p data-i18n="dev.fw.p">Adaptadores independentes envolvem uma ferramenta LangChain / LangGraph, uma function tool do OpenAI Agents SDK, ou uma ferramenta CrewAI, e gravam um recibo botvow/0.3. Não há afiliação nem apoio desses projectos. Os testes do repositório não instalam esses pacotes.</p>
+  <p><a href="https://github.com/Santiago1971/botvow/tree/main/examples/framework-adapters">examples/framework-adapters</a></p>
+  <pre><code>from mcp_middleware import BotVowMCP
+from langchain_adapter import wrap_tool
+vow = BotVowMCP(["caller.key.json", "server.key.json"], out_path="receipt.json")
+search = wrap_tool(vow, search_catalog)
+result = search.invoke({"q": "mug"})</code></pre>
+</section>
+
+<section aria-labelledby="benchmarks">
+  <h2 id="benchmarks" data-i18n="dev.bench.h2">Benchmarks</h2>
+  <p data-i18n="dev.bench.p">python3 benchmarks/run.py mede criação e verificação offline em Python, Node.js e Go. Os números de uma execução estão em docs/BENCHMARKS.md.</p>
+  <pre><code>python3 benchmarks/run.py
+python3 benchmarks/run.py --quick</code></pre>
+  <p><a href="https://github.com/Santiago1971/botvow/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a></p>
 </section>
 
 <section aria-labelledby="conformance">
