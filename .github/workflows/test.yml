@@ -39,6 +39,10 @@ jobs:
         run: node conformance/run.mjs
       - name: Node verifier unit tests
         run: node --test tests/test_node_verifier.mjs
+      - name: Node MCP middleware tests
+        run: node --test tests/test_mcp_middleware.mjs
+      - name: Two-agent purchase demo
+        run: python3 examples/two-agent-purchase/demo.py
       - name: Web Crypto browser verifier conformance kit (38 vectors)
         run: node conformance/run-browser.mjs
       - name: Static check of the /verify page

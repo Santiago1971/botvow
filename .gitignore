@@ -8,5 +8,6 @@ keys/
 .env
 dist/
 build/
+*.tgz
 *.egg-info/
 .venv/

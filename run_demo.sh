@@ -31,6 +31,8 @@ if command -v node >/dev/null 2>&1; then
   node conformance/run.mjs
   echo "--- Node verifier unit tests ---"
   node --test tests/test_node_verifier.mjs
+  echo "--- Node MCP middleware tests ---"
+  node --test tests/test_mcp_middleware.mjs
   echo "--- Web Crypto browser verifier conformance kit ---"
   node conformance/run-browser.mjs
   echo "--- /verify page static check ---"
@@ -59,6 +61,8 @@ echo "--- A2A first-contact receipt example ---"
 sh examples/a2a-receipt/run.sh
 echo "--- MCP tool-call receipt example ---"
 sh examples/mcp-tool-receipt/run.sh
+echo "--- two-agent purchase demo ---"
+"$PY" examples/two-agent-purchase/demo.py
 echo "--- AP2 purchase-mandate example ---"
 sh examples/ap2-purchase-mandate/run.sh
 echo "--- framework examples (no API key) ---"

@@ -1,0 +1,71 @@
+{
+  "name": "botvow",
+  "version": "0.3.3",
+  "description": "Create and verify co-signed BotVow receipts for agent-to-agent deliveries.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "author": {
+    "name": "Helder Manuel Viana",
+    "email": "hmv@mail.grokbot.com"
+  },
+  "homepage": "https://botvow.org",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Santiago1971/botvow.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Santiago1971/botvow/issues"
+  },
+  "keywords": [
+    "mcp",
+    "a2a",
+    "agents",
+    "receipts",
+    "ed25519",
+    "ml-dsa"
+  ],
+  "main": "./js/botvow.mjs",
+  "types": "./js/botvow.d.ts",
+  "bin": {
+    "botvow-verify": "./js/cli-verify.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./js/botvow.d.ts",
+      "import": "./js/botvow.mjs",
+      "default": "./js/botvow.mjs"
+    },
+    "./middleware": {
+      "types": "./js/mcp-middleware.d.ts",
+      "import": "./js/mcp-middleware.mjs",
+      "default": "./js/mcp-middleware.mjs"
+    },
+    "./sign": {
+      "import": "./js/botvow-sign.mjs",
+      "default": "./js/botvow-sign.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "js/botvow.mjs",
+    "js/botvow.d.ts",
+    "js/botvow-shared.mjs",
+    "js/botvow-browser.mjs",
+    "js/botvow-sign.mjs",
+    "js/mcp-middleware.mjs",
+    "js/mcp-middleware.d.ts",
+    "js/cli-verify.mjs",
+    "js/README.md",
+    "docs/js/vendor/noble-post-quantum-0.7.1",
+    "LICENSE",
+    "NOTICE",
+    "LICENSE-docs"
+  ],
+  "scripts": {
+    "test": "node conformance/run.mjs && node --test tests/test_node_verifier.mjs tests/test_mcp_middleware.mjs",
+    "conformance": "node conformance/run.mjs"
+  }
+}

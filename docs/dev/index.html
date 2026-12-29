@@ -69,6 +69,14 @@ python3 tools/botvow.py verify receipt.json</code></pre>
     }
   }
 }</code></pre>
+  <h3 data-i18n="dev.mw.h3">Middleware MCP</h3>
+  <p data-i18n="dev.mw.p">Envolve uma chamada de ferramenta e grava um recibo coassinado. O recibo guarda o nome da ferramenta e os SHA-256 dos argumentos e da resposta canónicos. Os argumentos em claro não são guardados.</p>
+  <pre><code>from mcp_middleware import BotVowMCP
+vow = BotVowMCP(["caller.key.json", "server.key.json"], out_path="receipt.json")
+result = vow.call("search_catalog", {"q": "mug"}, lambda args: {"hits": 1})</code></pre>
+  <pre><code>import { BotVowMCP } from "./js/mcp-middleware.mjs";
+const vow = new BotVowMCP({ keyPaths: ["caller.key.json", "server.key.json"], outPath: "receipt.json" });
+const result = await vow.call("search_catalog", { q: "mug" }, async () =&gt; ({ hits: 1 }));</code></pre>
 </section>
 
 <section aria-labelledby="conformance">
