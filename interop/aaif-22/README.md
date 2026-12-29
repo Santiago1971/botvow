@@ -56,6 +56,28 @@ published head of the revoked log reports a mismatch on that shorter copy.
 The self-declared `ts` is the author's claim. Hash-chain position, not `ts`,
 decides whether an entry is later than `revoke`.
 
+## Optional organizational-accountability mapping (informative)
+
+[`organizational-accountability.json`](organizational-accountability.json)
+sits beside the technical table. It is an optional, illustrative
+organizational-accountability companion mapping for the 12 cases of
+[aaif/wg-identity-and-trust#22](https://github.com/aaif/wg-identity-and-trust/issues/22),
+following the suggestion in
+[issue comment 8182090170](https://github.com/aaif/wg-identity-and-trust/issues/22#issuecomment-8182090170).
+
+Each case preserves the 5-part distinction: technical verification and
+evidence; governing authority; accountable function; operational disposition
+and evidenced outcome; residual risk. Example roles such as policy owner,
+risk committee, incident response, operations, compliance, or key custodian
+are illustrative. They do not impose a fixed enterprise governance structure.
+
+The mapping is `informative_only` and `affects_pass_fail` is false. It stays
+completely separate from pass/fail. Technical verdicts remain those of
+`vectors.json` and `python3 tools/aaif_22_adapter.py --verify`. Case 7 and
+Case 5b residuals stay explicit.
+
+Offline verification is not proof of production conformance or operational enforcement. A technical `HOLD` or `VERIFY OK` does not by itself authorize an operational response.
+
 ## Vectors
 
 Two rows per case: the invariant path, then the failure or boundary condition.
@@ -81,7 +103,7 @@ reference evaluator states a residual on every row.
 
 It does not prove what a live agent did, that a revocation reached every
 relying party, or that a truncated local copy is the published log. A revoke
-entry does not stop a running agent.
+entry does not stop a running agent. Offline verification is not proof of production conformance or operational enforcement.
 
 ## Run
 

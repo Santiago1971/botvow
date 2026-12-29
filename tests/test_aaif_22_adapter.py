@@ -17,8 +17,19 @@ import aaif_22_adapter as ad
 import botvow
 
 VECTORS_PATH = os.path.join(ROOT, "interop", "aaif-22", "vectors.json")
+ORG_ACCOUNTABILITY_PATH = os.path.join(
+    ROOT, "interop", "aaif-22", "organizational-accountability.json"
+)
 README_PATH = os.path.join(ROOT, "interop", "aaif-22", "README.md")
 ADAPTER_PATH = os.path.join(ROOT, "tools", "aaif_22_adapter.py")
+ORG_SCHEMA = "aaif-22-org-accountability/0.1"
+ORG_FIELDS = (
+    "technical_verification_and_evidence",
+    "governing_authority",
+    "accountable_function",
+    "operational_disposition_and_evidenced_outcome",
+    "residual_risk",
+)
 SCHEMA = "aaif-22/0.1"
 ROW_COUNT = 24
 CASES = ("1", "2", "3", "3a", "3b", "4", "5", "5a", "5b", "6", "7", "8")
@@ -305,6 +316,62 @@ class VectorFileTests(unittest.TestCase):
             self.assertTrue(json_row["residual"])
         self.assertEqual(table_ids, [row["id"] for row in payload["rows"]])
         self.assertEqual(len(table_ids), ROW_COUNT)
+
+    def test_optional_org_accountability_mapping_is_informative_and_complete(self):
+        self.need_mldsa()
+        with open(ORG_ACCOUNTABILITY_PATH, encoding="utf-8") as fh:
+            mapping = json.load(fh)
+        self.assertEqual(mapping["schema"], ORG_SCHEMA)
+        self.assertIs(mapping["informative_only"], True)
+        self.assertIs(mapping["affects_pass_fail"], False)
+        self.assertTrue(str(mapping.get("note") or "").strip())
+        self.assertIn("illustrative", mapping["note"].lower())
+        self.assertIn("optional", mapping["note"].lower())
+        self.assertIn("does not affect technical pass/fail", mapping["note"])
+
+        vector_cases = []
+        for row in self.bundle["rows"]:
+            if row["case"] not in vector_cases:
+                vector_cases.append(row["case"])
+        self.assertEqual(tuple(vector_cases), CASES)
+
+        mapped_cases = [entry["case"] for entry in mapping["cases"]]
+        self.assertEqual(tuple(mapped_cases), CASES)
+        self.assertEqual(len(mapping["cases"]), len(CASES))
+
+        residuals = {row["case"]: row["residual"] for row in self.bundle["rows"]}
+        for entry in mapping["cases"]:
+            for field in ORG_FIELDS:
+                self.assertTrue(str(entry.get(field) or "").strip(), entry["case"] + ":" + field)
+            self.assertEqual(entry["residual_risk"], residuals[entry["case"]], entry["case"])
+        self.assertIn("Case 5b", mapping["cases"][CASES.index("7")]["residual_risk"])
+        self.assertIn("Case 7", mapping["cases"][CASES.index("5b")]["residual_risk"])
+
+        with open(README_PATH, encoding="utf-8") as fh:
+            readme = " ".join(fh.read().split())
+        self.assertIn("Optional organizational-accountability mapping (informative)", readme)
+        self.assertIn("organizational-accountability.json", readme)
+        self.assertIn("sits beside the technical table", readme)
+        self.assertIn("completely separate from pass/fail", readme)
+        self.assertIn(
+            "Offline verification is not proof of production conformance or operational enforcement",
+            readme,
+        )
+
+        proc = subprocess.run(
+            [sys.executable, ADAPTER_PATH, "--verify"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload["schema"], SCHEMA)
+        self.assertEqual(payload["passed"], ROW_COUNT)
+        self.assertEqual(payload["failed"], 0)
+        self.assertEqual(payload["count"], ROW_COUNT)
+        self.assertNotIn("organizational-accountability", proc.stdout)
+        self.assertNotIn("organizational-accountability", proc.stderr)
 
 
 if __name__ == "__main__":
