@@ -22,7 +22,7 @@ botvow verify examples/bot2bot-log.json
 botvow-mcp                  # local MCP server on stdio (also: uvx botvow)
 ```
 
-The package exposes two console scripts: `botvow` (CLI) and `botvow-mcp` (MCP server). With no arguments, `botvow` starts the MCP server, so `uvx botvow` and `pipx run botvow` speak MCP on stdio. Subcommands (`keygen`, `pubkey`, `create`, `sign`, `revoke`, `check-ref`, `check-mandate`, `verify`, `demo`, `mcp`) still run the CLI.
+The package exposes two console scripts: `botvow` (CLI) and `botvow-mcp` (MCP server). With no arguments, `botvow` starts the MCP server, so `uvx botvow` and `pipx run botvow` speak MCP on stdio. Subcommands (`keygen`, `pubkey`, `create`, `sign`, `revoke`, `check-ref`, `check-mandate`, `verify`, `timestamp`, `verify-timestamp`, `demo`, `mcp`) still run the CLI.
 
 ## 30-second example: create and verify a receipt
 
@@ -118,6 +118,27 @@ A BotVow chain is just JSON, so it can travel as A2A task metadata, be produced 
 
 A local MCP server (`botvow-mcp`, or `python3 tools/mcp_server.py`) exposes `create_vow`, `verify_vow` and `check_mandate` over stdio. It does not keep receipts for you: you keep the JSON, and you can verify it later without the server. The Agent Card is at [agent-card.json](agent-card.json) and at https://botvow.org/.well-known/agent-card.json. Short examples that attach that server to the OpenAI Agents SDK, CrewAI, LangChain, AutoGen and the official MCP Python SDK are in [`examples/frameworks/`](examples/frameworks/). Client configs that start it with `uvx botvow mcp` are on the [developer page](https://botvow.org/dev/).
 
+### Optional RFC 3161 detached timestamps
+SPEC.md section 13. The sidecar is optional and detached. The receipt format is unchanged, and `ts` inside a receipt remains the author's claim. BotVow hashes the canonical receipt or the log head locally and sends only that SHA-256 digest to a TSA URL you choose. Verification of the sidecar is offline with the receipt or log, the DER `.tsr`, and the TSA CA certificate.
+
+```bash
+python3 tools/botvow.py timestamp receipt.json --query-only --out receipt.tsq
+python3 tools/botvow.py timestamp receipt.json --tsa-url URL --out receipt.tsr --meta-out receipt.tsr.json
+python3 tools/botvow.py verify-timestamp receipt.json --tsr receipt.tsr --ca-file CA.pem
+```
+
+Needs the `openssl` command. No TSA URL is built in. A valid sidecar is evidence that the digest existed before the TSA time. It is not a qualified electronic timestamp, and it does not change `VERIFY OK` / `REJECTED`.
+
+### Independent interop kits
+These offline kits are independent public adapters and test suites. No affiliation or endorsement is implied. Offline verification is not production conformance. They do not change the 38 receipt conformance vectors.
+
+- [`interop/openid-aauth-8`](interop/openid-aauth-8/) — 93/93 passing vectors ([openid/aauth#8](https://github.com/openid/aauth/issues/8)).
+- [`interop/ap2-346`](interop/ap2-346/) — 45/45 passing vectors ([google-agentic-commerce/AP2#346](https://github.com/google-agentic-commerce/AP2/issues/346)).
+- [`interop/a2a-2585`](interop/a2a-2585/) — 37/37 passing fixture rows and 5/5 passing offline replay vectors ([a2aproject/A2A#2585](https://github.com/a2aproject/A2A/issues/2585)).
+- [`interop/aaif-22`](interop/aaif-22/) — 24/24 passing vectors across 12 delegated-authority cases, each with an explicit residual ([aaif/wg-identity-and-trust#22](https://github.com/aaif/wg-identity-and-trust/issues/22)). Optional informative companion: [`organizational-accountability.json`](interop/aaif-22/organizational-accountability.json).
+- [`interop/a2a-2434`](interop/a2a-2434/) — 30/30 passing offline vectors for late receipts after permission revocation, plus the `receipt-renewal` negative control ([a2aproject/A2A Discussion #2434](https://github.com/a2aproject/A2A/discussions/2434)).
+- [`interop/agent-framework-10782`](interop/agent-framework-10782/) — 31/31 passing offline vectors for tool-approval receipts binding `request_id`, `call_id`, the canonical argument digest, and the approval source ([microsoft/agent-framework#10782](https://github.com/microsoft/agent-framework/issues/10782)).
+
 ## Modules
 
 Two optional modules live under [`modules/`](modules/). They are not part of the verifier; they are small, standard-library tools that work with the same agent formats BotVow already mentions (A2A, MCP, email).
@@ -131,7 +152,7 @@ What botvow/0.1 uses today: Ed25519 signatures and SHA-256 hashes. SHA-256 chain
 
 - **Not affected in practice:** the SHA-256 chain. NIST says it does not expect to move away from its approved hash functions. A receipt stores no secrets and no encrypted data, so "harvest now, decrypt later" does not apply to it.
 - **Affected:** Ed25519. Like RSA and other elliptic-curve signatures, it could be forged by a large, fault-tolerant quantum computer. No such computer exists today, and no source we read gives a date for one. NIST IR 8547 (final, October 2026) lists EdDSA as "deprecated after 2030" and "disallowed after 2035" for NIST standards.
-- **What that means for a receipt:** a receipt signed only with Ed25519 could, much later, be imitated by someone who recovers a party's key, including a fake one with an earlier date. The `ts` field is only the author's claim. If a receipt must stay trustworthy for years, publish or timestamp its head hash (see `anchors/`) while Ed25519 is still trusted. The hash chain then makes it hard to swap that head for another chain. Timestamp tokens (RFC 3161) use RSA or ECDSA themselves, so they would also need renewing.
+- **What that means for a receipt:** a receipt signed only with Ed25519 could, much later, be imitated by someone who recovers a party's key, including a fake one with an earlier date. The `ts` field is only the author's claim. If a receipt must stay trustworthy for years, publish or timestamp its head hash while Ed25519 is still trusted. Optional CLI: `timestamp` and `verify-timestamp` (SPEC.md section 13). The hash chain then makes it hard to swap that head for another chain. Timestamp tokens (RFC 3161) use RSA or ECDSA themselves, so they would also need renewing.
 - **Built now: botvow/0.2 (hybrid).** Each party has two keys, Ed25519 and ML-DSA-87 (NIST FIPS 204, the highest level), and signs every entry with both. A party counts as having signed only if **both** signatures verify. The key id is a hash of both public keys, and `spec` is inside what is signed, so swapping a key, the key id, or lowering the version to 0.1 breaks the receipt. Format: SPEC.md section 11 and `schema/record-0.2.schema.json`.
 - **Python:** `botvow keygen --pq` makes a hybrid key; `create`, `sign`, `verify` and the MCP tools handle 0.2 receipts. botvow/0.2 needs `cryptography>=48` (`pip install "botvow[pq]"`); without it, 0.2 commands stop with a clear message and 0.1 keeps working.
 - **Browser:** the verifier on `/criar/` checks 0.2 receipts (try "Load and verify the post-quantum example", or `/criar/?demo=v02`) and 0.3 receipts (`/criar/?demo=v03`). It uses the browser's own WebCrypto ML-DSA when there is one; otherwise a local copy of `@noble/post-quantum` 0.7.1 in `docs/js/vendor/` (version pinned, file hashes in `VENDOR.json`, no CDN). **That library has not been independently audited.** The page says which of the two it used. 0.3 uses the same code with the ML-DSA context string `botvow/0.3`.
@@ -154,7 +175,7 @@ Dell Technologies' 2027 predictions were published as Forbes brand content on 8 
 | Need | What BotVow does today | Not done yet |
 |---|---|---|
 | Verifiable identity | Each agent signs with its own key (Ed25519; in botvow/0.2 also ML-DSA-87). Key id is a hash of the public key(s). | Keys are not bound to real organisations. |
-| Authorisation and a record of what was done | Buyer and seller agents co-sign one hash-chained receipt of what was authorised and what was delivered; anyone can verify it offline with public keys alone. | `ts` is still the author's claim (no trusted timestamps). |
+| Authorisation and a record of what was done | Buyer and seller agents co-sign one hash-chained receipt of what was authorised and what was delivered; anyone can verify it offline with public keys alone. An optional detached RFC 3161 timestamp can date the SHA-256 of the receipt or of the log head; only that digest leaves the machine. | `ts` inside the receipt is still the author's claim. An optional detached RFC 3161 sidecar can prove offline that the SHA-256 digest existed before the TSA time ([SPEC.md section 13](SPEC.md)). |
 | Revocation as an off switch | botvow/0.3: the key signs a `revoke` entry in the log. From that entry on, verifiers reject any later entry signed by that key. Revocation cannot be undone inside the log ([SPEC.md section 12](SPEC.md)). | Visible only to holders of that log. A published head hash can show that a shorter copy dropped it. It does not stop a running agent. Keys are still not bound to organisations. |
 
 BotVow records what was authorised and delivered; it does not control token or compute spending.
