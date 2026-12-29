@@ -12,6 +12,23 @@ import (
 	"testing"
 )
 
+func pythonModuleAvailable(python, module string) bool {
+	script := "import importlib, sys\n" +
+		"try:\n" +
+		"    importlib.import_module(sys.argv[1])\n" +
+		"except Exception:\n" +
+		"    raise SystemExit(1)\n"
+	return exec.Command(python, "-c", script, module).Run() == nil
+}
+
+func pythonCryptographyMLDSA(python string) bool {
+	return pythonModuleAvailable(python, "cryptography.hazmat.primitives.asymmetric.mldsa")
+}
+
+func pythonMLDSA87Available(python string) bool {
+	return pythonCryptographyMLDSA(python) || pythonModuleAvailable(python, "pqcrypto.sign.ml_dsa_87")
+}
+
 func TestMLDSA87KeyGenMatchesPythonSeed(t *testing.T) {
 	seed := make([]byte, 32)
 	for i := range seed {
@@ -28,6 +45,9 @@ func TestMLDSA87KeyGenMatchesPythonSeed(t *testing.T) {
 	if err != nil {
 		t.Skip("python3 not installed")
 	}
+	if !pythonCryptographyMLDSA(python) {
+		t.Skip("python3 cryptography has no ML-DSA-87 support")
+	}
 	script := `
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA87PrivateKey
 import sys
@@ -39,7 +59,7 @@ sys.stdout.buffer.write(pk)
 	cmd.Dir = filepath.Join("..", "..")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Skipf("python ML-DSA unavailable: %v (%s)", err, out)
+		t.Fatalf("python ML-DSA keygen failed: %v (%s)", err, out)
 	}
 	if !bytes.Equal(pk, out) {
 		t.Fatalf("Go ML-DSA-87 public key does not match Python for the same seed (go %d bytes, python %d bytes)", len(pk), len(out))
@@ -82,6 +102,12 @@ func TestMLDSA87SignPythonVerify(t *testing.T) {
 	python, err := exec.LookPath("python3")
 	if err != nil {
 		t.Skip("python3 not installed")
+	}
+	if !pythonMLDSA87Available(python) {
+		t.Skip("python3 has no ML-DSA-87 support (cryptography.hazmat.primitives.asymmetric.mldsa or pqcrypto.sign.ml_dsa_87)")
+	}
+	if !pythonCryptographyMLDSA(python) {
+		t.Skip("python3 cryptography has no ML-DSA-87 support")
 	}
 	dir := t.TempDir()
 	pkPath := filepath.Join(dir, "pk.bin")
