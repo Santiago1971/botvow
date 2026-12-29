@@ -3,7 +3,8 @@
 
 // Command botvow is a static, CGO-free BotVow CLI: sign, verify, inspect and audit chains.
 //
-//	CGO_ENABLED=0 go build ./cmd/botvow
+//	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=dev" ./cmd/botvow
+//	./botvow --version
 //	./botvow verify receipt.json
 //	./botvow chain receipts/ --json
 //	./botvow inspect receipt.json --json
@@ -23,6 +24,9 @@ import (
 	botvow "github.com/Santiago1971/botvow/go/botvow"
 )
 
+// version is overridden at link time with -ldflags "-X main.version=...".
+var version = "dev"
+
 func main() {
 	os.Exit(run(os.Args[1:]))
 }
@@ -34,9 +38,13 @@ func run(args []string) int {
 		fmt.Fprintln(os.Stderr, "       botvow inspect <file> [--json]")
 		fmt.Fprintln(os.Stderr, "       botvow keygen --name NAME --out FILE [--pq]")
 		fmt.Fprintln(os.Stderr, "       botvow create --key A.key.json --key B.key.json --payload-sha256 HEX --summary TEXT --out FILE [--spec botvow/0.1|botvow/0.3]")
+		fmt.Fprintln(os.Stderr, "       botvow --version")
 		return 2
 	}
 	switch args[0] {
+	case "--version", "-version", "version":
+		fmt.Println(version)
+		return 0
 	case "verify":
 		return cmdVerify(args[1:])
 	case "chain":

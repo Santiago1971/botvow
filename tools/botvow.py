@@ -36,7 +36,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey,
 from cryptography.hazmat.primitives import serialization
 from cryptography.exceptions import InvalidSignature
 
-__version__ = "0.4.2"
+__version__ = "0.5.0"
 SPEC = "botvow/0.1"
 SPEC_V2 = "botvow/0.2"          # hybrid: Ed25519 + ML-DSA-87, both required (SPEC.md section 11)
 SPEC_V3 = "botvow/0.3"          # hybrid-only, plus revoke and hash refs (SPEC.md section 12)

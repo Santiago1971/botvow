@@ -1,14 +1,26 @@
 # Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
 # SPDX-License-Identifier: Apache-2.0
-# Local BotVow MCP server (stdio). No secrets required to start.
-# Glama and other directories build this image and call tools/list.
-FROM python:3.12-slim
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY tools/ /app/tools/
-COPY schema/ /app/schema/
-COPY examples/ /app/examples/
-ENV PYTHONUNBUFFERED=1
-WORKDIR /app
-CMD ["python3", "tools/mcp_server.py"]
+#
+# Static BotVow Go CLI. Multi-stage: golang builder -> scratch.
+#   docker build --build-arg VERSION=0.5.0 -t botvow:0.5.0 .
+#   docker run --rm botvow:0.5.0 --version
+#   docker run --rm -v "$PWD:/work" -w /work botvow:0.5.0 verify receipt.json
+#
+# The local MCP server image is Dockerfile.mcp.
+
+FROM golang:1.23-alpine AS builder
+WORKDIR /src
+COPY go/botvow/go.mod ./
+COPY go/botvow/ ./
+ARG VERSION=0.5.0
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/botvow ./cmd/botvow
+
+FROM scratch
+ARG VERSION=0.5.0
+LABEL org.opencontainers.image.title="botvow" \
+      org.opencontainers.image.description="Static BotVow CLI: sign, verify, inspect and audit co-signed receipt chains." \
+      org.opencontainers.image.source="https://github.com/Santiago1971/botvow" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.version="${VERSION}"
+COPY --from=builder /out/botvow /botvow
+ENTRYPOINT ["/botvow"]

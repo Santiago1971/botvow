@@ -8,7 +8,7 @@
 
 **BotVow ("the bot's vow") is an open-source (Apache-2.0) receipt of what two bots agreed in your name: who agreed what, who authorised it, and when — co-signed by both and verifiable by anyone with nothing but public keys.**
 
-The package release is **v0.4.x**. The receipt wire format is **botvow/0.3** (hybrid Ed25519 + ML-DSA-87) and **botvow/0.1** (classic Ed25519). Those two numbers are independent: a 0.4.2 package still writes and verifies botvow/0.3 and botvow/0.1 receipts.
+The package release is **v0.5.0**. The receipt wire format is **botvow/0.3** (hybrid Ed25519 + ML-DSA-87) and **botvow/0.1** (classic Ed25519). Those two numbers are independent: a 0.5.0 package still writes and verifies botvow/0.3 and botvow/0.1 receipts.
 
 - **Bot 2 Bot at the core.** BotVow is built first for Bots recording the agreements they make with each other.
 - **An open door, with the same rules.** Agents from other AI platforms (OpenAI, Google, Anthropic, open source, …) may also record agreements in the black box — but only by following exactly the same rules. No own rules, no extensions that change the rules, no exceptions. The verifier rejects anything else, even if every party signed it.
@@ -34,6 +34,43 @@ After install, `botvow demo` signs a sample tool call with ephemeral keys, print
 `botvow chain receipt.json receipt-2.json` audits a single-file log or a multi-file chain linked by `previous_head` / `prev_hash`. It verifies every receipt, checks sequence and hash linkage, and reports missing links, forks, duplicates and timestamps that go backwards. Directories are walked recursively for `.json` and `.botvow.json` receipts. `--json` prints `ok`, `count`, `roots`, `heads`, `receipts` and `errors`. Exit 0 is `CHAIN OK`.
 
 `botvow export receipts/ --format jsonl|csv|otel` writes verified receipt metadata for SIEM, spreadsheets or OpenTelemetry. `--verify` is the default: a tampered receipt refuses the export and writes nothing. `--no-verify` skips that gate. `--output FILE` writes a file; otherwise the export goes to stdout. Private keys are never exported.
+
+### Static Go CLI binaries
+
+A published GitHub Release whose tag starts with `v` attaches five CGO-free binaries and `SHA256SUMS.txt`:
+
+- `botvow-linux-amd64`
+- `botvow-linux-arm64`
+- `botvow-darwin-amd64`
+- `botvow-darwin-arm64`
+- `botvow-windows-amd64.exe`
+
+Download the file for this machine and `SHA256SUMS.txt` from the [v0.5.0 release](https://github.com/Santiago1971/botvow/releases/tag/v0.5.0), then check the digest before running it:
+
+```bash
+sha256sum -c SHA256SUMS.txt
+chmod +x botvow-linux-amd64
+./botvow-linux-amd64 --version
+./botvow-linux-amd64 verify examples/bot2bot-log.json
+./botvow-linux-amd64 chain examples/bot2bot-log.json --json
+./botvow-linux-amd64 inspect examples/bot2bot-log.json --json
+```
+
+On Windows, compare the hash of `botvow-windows-amd64.exe` with the matching line in `SHA256SUMS.txt`. From a clone, the same CLI builds with `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.5.0" ./cmd/botvow` in [`go/botvow`](go/botvow/). `--version` prints the injected version (`dev` when the flag is omitted).
+
+### Docker (CI/CD and Kubernetes)
+
+The root [`Dockerfile`](Dockerfile) is a multi-stage build: `golang:1.23-alpine` compiles a static Linux binary, then `scratch` holds only `/botvow`. The image has no shell and no package manager.
+
+```bash
+docker build --build-arg VERSION=0.5.0 -t botvow:0.5.0 .
+docker run --rm botvow:0.5.0 --version
+docker run --rm -v "$PWD:/work" -w /work botvow:0.5.0 verify examples/bot2bot-log.json
+```
+
+In CI, mount the workspace and run `verify`, `chain` or `inspect`. In Kubernetes, use the same image as a Job or init container with `args: ["verify", "/receipts/delivery.json"]` and a volume of receipt files. The process needs no network and no private keys for verification.
+
+The local MCP server image stays in [`Dockerfile.mcp`](Dockerfile.mcp): `docker build -f Dockerfile.mcp -t botvow-mcp .`
 
 ## 30-second example: create and verify a receipt
 
@@ -142,7 +179,7 @@ Fuzz and adversarial checks: [`SECURITY.md`](SECURITY.md). Go: `go test -fuzz=Fu
 Any repository can verify BotVow receipt chains and a `purchase_mandate` + `purchase_result` pair in one workflow step. The action is composite, runs the offline Node.js verifier in [`js/botvow.mjs`](js/botvow.mjs), and needs Node 20+ on the runner. No `npm install`, no Python install, no network call, no central server.
 
 ```yaml
-- uses: Santiago1971/botvow@v0.4.2
+- uses: Santiago1971/botvow@v0.5.0
   with:
     files: |
       receipts/delivery.json
@@ -161,7 +198,7 @@ Inputs: `files` (newline- or comma-separated paths or simple globs), optional `m
 A second composite action verifies a file, directory, or glob with three lines of YAML. It writes a JSON report (`total`, `valid`, `rejected`, per-file results, `elapsed_ms`) and fails if any receipt is rejected or if no files match.
 
 ```yaml
-- uses: Santiago1971/botvow/.github/actions/verify@v0.4.2
+- uses: Santiago1971/botvow/.github/actions/verify@v0.5.0
   with:
     path: "receipts/*.botvow.json"
 ```
@@ -250,7 +287,7 @@ The limits in that table are the same ones in [SPEC.md](SPEC.md) sections 9–12
 ## Licence
 Copyright (c) 2026 Helder Manuel Viana and BotVow contributors.
 
-Code (tools/, tests/, modules/, js/, go/, action/, action.yml, scripts/, benchmarks/, conformance/run.py, conformance/run.mjs, conformance/run-browser.mjs, conformance/generate.py, run_demo.sh, Dockerfile): [Apache License 2.0](LICENSE). Specification, docs, schema, examples and conformance vectors (README.md, SPEC.md, POLICY.md, AGENTS.md, llms.txt, NO-PATENT.md, docs/, schema/, schemas/, examples/, conformance/README.md, conformance/manifest.json, conformance/vectors/, assets/, agent-card.json, server.json, glama.json): [CC BY 4.0](LICENSE-docs). Attribution: "BotVow (https://github.com/Santiago1971/botvow)". See also [NOTICE](NOTICE), [NO-PATENT.md](NO-PATENT.md), [TRADEMARK.md](TRADEMARK.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+Code (tools/, tests/, modules/, js/, go/, action/, action.yml, scripts/, benchmarks/, conformance/run.py, conformance/run.mjs, conformance/run-browser.mjs, conformance/generate.py, run_demo.sh, Dockerfile, Dockerfile.mcp): [Apache License 2.0](LICENSE). Specification, docs, schema, examples and conformance vectors (README.md, SPEC.md, POLICY.md, AGENTS.md, llms.txt, NO-PATENT.md, docs/, schema/, schemas/, examples/, conformance/README.md, conformance/manifest.json, conformance/vectors/, assets/, agent-card.json, server.json, glama.json): [CC BY 4.0](LICENSE-docs). Attribution: "BotVow (https://github.com/Santiago1971/botvow)". See also [NOTICE](NOTICE), [NO-PATENT.md](NO-PATENT.md), [TRADEMARK.md](TRADEMARK.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Vendored AP2 interop corpus in [`interop/january-2027-corpus/`](interop/january-2027-corpus/): content (`README.md`, `fixtures.json`, `pin.json`) and [`interop/crosswalk-rows-1.md`](interop/crosswalk-rows-1.md) are CC-BY-4.0, attribution Paymnts (nmatt1). `verify_corpus.py` in that folder and [`ref/jcs.py`](ref/jcs.py) are Apache-2.0, same attribution. BotVow adapter notes in `README-botvow.md` and `interop/README.md` are CC BY 4.0.
 
