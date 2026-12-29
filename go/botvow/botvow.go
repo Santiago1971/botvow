@@ -1,12 +1,13 @@
 // Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
 // SPDX-License-Identifier: Apache-2.0
 
-// Package botvow is an independent, offline verifier for BotVow receipts.
+// Package botvow is an independent, offline BotVow library: signer, verifier
+// and chain auditor.
 //
-// It uses only the Go standard library plus a local ML-DSA-87 verifier
-// (Go 1.22 and 1.23 do not ship ML-DSA). It checks botvow/0.1, botvow/0.2
-// and botvow/0.3 receipts and the purchase-mandate profile. It needs no
-// private keys and makes no network call.
+// It uses only the Go standard library plus a local ML-DSA-87 implementation
+// (Go 1.22 and 1.23 do not ship ML-DSA). It writes botvow/0.1 and botvow/0.3
+// receipts, checks botvow/0.1, botvow/0.2 and botvow/0.3 receipts, and audits
+// multi-file chains. Verification needs no private keys and makes no network call.
 package botvow
 
 const (

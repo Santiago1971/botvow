@@ -4,6 +4,11 @@
 
 Package and documentation release. The botvow/0.1 and botvow/0.3 wire formats are unchanged. There are no format or breaking API changes.
 
+Sprint 7–10:
+
+- **Go signer and static CLI:** `go/botvow` generates Ed25519 and hybrid ML-DSA-87 keys and signs botvow/0.1 and botvow/0.3 receipts with the local pure-Go ML-DSA implementation. `CGO_ENABLED=0 go build ./cmd/botvow` builds a static CLI with `verify`, `chain` and `inspect`. `cmd/botvow-verify` is unchanged. `tests/test_go_signer_interop.py` signs in Go and verifies in Python, Node and Go, then checks that a one-character tamper is rejected.
+- **A2A receipts example:** [`examples/a2a-receipts/`](examples/a2a-receipts/) exchanges a signed receipt on a loopback A2A JSON-RPC `tasks/send` call. The receiver verifies offline before accepting the result. A tampered receipt is rejected. Independent example; no affiliation or endorsement by Google or the Linux Foundation is implied.
+
 Sprint 7–9:
 
 - **TypeScript declarations:** strict `.d.ts` files for the Node verifier, shared helpers, signer and MCP middleware (`js/botvow.d.ts`, `js/botvow-shared.d.ts`, `js/botvow-sign.d.ts`, `js/mcp-middleware.d.ts`). `npx --yes -p typescript@5.9.3 tsc --noEmit -p tests/ts-consumer/tsconfig.json` type-checks a consumer.

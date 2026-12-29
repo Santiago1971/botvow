@@ -40,7 +40,7 @@ Keys were generated at runtime. No private key file is stored in this repository
 |---|---|---|---|---|
 | Python (`tools/botvow.py`) | yes, botvow/0.1 and botvow/0.3 | yes | sign and verify (`cryptography`) | sign and verify (`cryptography`) |
 | Node.js (`js/botvow-sign.mjs`, `js/botvow.mjs`) | yes, botvow/0.1 and botvow/0.3 | yes | sign and verify (`node:crypto`) | sign and verify (vendored noble ML-DSA-87) |
-| Go (`go/botvow`) | no signing API | yes, botvow/0.1, 0.2 and 0.3 | sign and verify (standard library; not a BotVow receipt signer) | verify only, inside receipt verification |
+| Go (`go/botvow`) | yes, botvow/0.1 and botvow/0.3 | yes, botvow/0.1, 0.2 and 0.3 | sign and verify (standard library) | sign and verify (local ML-DSA-87) |
 
 botvow/0.3 receipts are hybrid: every party signs with Ed25519 and ML-DSA-87.
 

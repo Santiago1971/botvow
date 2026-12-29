@@ -1,8 +1,8 @@
-# Go verifier
+# Go signer, verifier and chain auditor
 
 Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. Code is Apache License 2.0 (LICENSE). This note is CC BY 4.0 (LICENSE-docs).
 
-`go/botvow` is an independent offline verifier for BotVow receipts. It uses the Go standard library only: no third-party modules in `go.mod`. Go 1.22 and 1.23 do not ship ML-DSA, so this module includes a local ML-DSA-87 verifier for botvow/0.2 and botvow/0.3.
+`go/botvow` is an independent BotVow library: it generates keys, signs receipts, verifies receipts, and audits chains. It uses the Go standard library only: no third-party modules in `go.mod`. Go 1.22 and 1.23 do not ship ML-DSA, so this module includes a local ML-DSA-87 implementation for botvow/0.2 and botvow/0.3. Builds are CGO-free.
 
 It checks the same rules as `python3 tools/botvow.py verify` and `check-mandate`:
 
@@ -49,9 +49,34 @@ func main() {
 
 `VerifyChain` and `CheckMandate` need no private keys and make no network call. A cancelled mandate can be checked with `CheckMandate(mandate, nil)`.
 
+Signing uses the same wire formats as Python and Node:
+
+```go
+a, _ := botvow.GenerateKeyPair03("Agent A (fictional)")
+b, _ := botvow.GenerateKeyPair03("Agent B (fictional)")
+receipt, err := botvow.Seal([]*botvow.KeyPair{a, b}, botvow.ReceiptOptions{
+	PayloadSHA256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+	Summary:       "Agent A delivered a fictional payload to Agent B.",
+	Spec:          "botvow/0.3",
+})
+```
+
+`GenerateKeyPair01` writes classic Ed25519 keys for botvow/0.1. `GenerateParty` selects hybrid keys when `pq` is true. `CreateSealedReceipt`, `SignReceipt` and `Sign` are the same sealed two-party path. `AuditChain` and `VerifyChainFiles` check every receipt, `prev_hash` / `previous_head` continuity, forks, duplicates and timestamp order. `VerifyChain` is unchanged.
+
 ## CLI
 
 From `go/botvow`:
+
+```bash
+CGO_ENABLED=0 go build ./cmd/botvow
+./botvow verify ../../examples/bot2bot-log.json
+./botvow chain ../../examples/bot2bot-log.json --json
+./botvow inspect ../../examples/bot2bot-log.json --json
+```
+
+`verify` prints `VERIFY OK` or `REJECTED`. `chain` prints `CHAIN OK` or `CHAIN FAILED` (exit 0 only for `CHAIN OK`). `inspect` prints a read-only summary; `--json` prints the same fields as JSON.
+
+The older verifier CLI stays available:
 
 ```bash
 go run ./cmd/botvow-verify verify ../../conformance/vectors/v01-valid-sealed.json
@@ -63,7 +88,7 @@ go run ./cmd/botvow-verify check-mandate \
   ../../conformance/vectors/mandate-result-valid.json
 ```
 
-`verify` prints `VERIFY OK` or `REJECTED`. A valid receipt also prints `valid through seq N (as of <ts>, head <short_hash>)`. `check-mandate` prints `MANDATE OK` or `REJECTED`.
+`botvow-verify verify` prints `VERIFY OK` or `REJECTED`. A valid receipt also prints `valid through seq N (as of <ts>, head <short_hash>)`. `check-mandate` prints `MANDATE OK` or `REJECTED`.
 
 ## Conformance Kit
 

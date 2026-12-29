@@ -36,6 +36,10 @@ jobs:
         run: sh run_demo.sh
       - name: Pytest suite
         run: python3 -m pip install pytest && python3 -m pytest tests
+      - name: Go signer cross-runtime interop
+        run: python3 -m pytest tests/test_go_signer_interop.py
+      - name: A2A receipts loopback example
+        run: python3 -m pytest tests/test_a2a_example.py
       - name: Batch verify CLI
         run: python3 -m unittest tests.test_batch_verify
       - name: Framework adapter examples
@@ -195,6 +199,8 @@ jobs:
         run: go vet ./...
       - name: Vet and test the Go verifier
         run: go vet ./... && go test -v -race ./...
+      - name: Static CGO-free Go CLI
+        run: CGO_ENABLED=0 go build ./cmd/botvow && go test -count=1 ./cmd/botvow
       - name: Go batch verify tests
         run: go test -count=1 ./cmd/botvow-verify
       - name: Go in-process benchmark smoke
