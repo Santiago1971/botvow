@@ -42,6 +42,21 @@ func fixture(t *testing.T, parts ...string) string {
 	return path
 }
 
+func TestVersionCLI(t *testing.T) {
+	for _, args := range [][]string{{"--version"}, {"-version"}, {"version"}} {
+		code, out, errOut := capture(t, args)
+		if code != 0 {
+			t.Fatalf("%v: exit %d stderr %s", args, code, errOut)
+		}
+		if strings.TrimSpace(out) != version {
+			t.Fatalf("%v: got %q want %q", args, out, version)
+		}
+		if errOut != "" {
+			t.Fatalf("%v: unexpected stderr %q", args, errOut)
+		}
+	}
+}
+
 func TestVerifyInspectChainCLI(t *testing.T) {
 	ok := fixture(t, "examples", "bot2bot-log.json")
 	code, out, errOut := capture(t, []string{"verify", ok})

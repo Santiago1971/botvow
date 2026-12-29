@@ -2,6 +2,20 @@
 
 No dates are promised. Each phase is done when its checks pass.
 
+## Milestone v0.5.0
+
+Package release v0.5.0 consolidates the v0.4.x work and the distribution pieces below. Receipt wire formats remain botvow/0.3 and botvow/0.1.
+
+- [x] Go SDK native signer for botvow/0.1 and botvow/0.3, plus chain auditor
+- [x] Static multi-platform CLI binaries on GitHub Releases, with `SHA256SUMS.txt`
+- [x] Minimal multi-stage `Dockerfile` (`golang` → `scratch`) for CI/CD and Kubernetes
+- [x] A2A/HTTP receipts example (`examples/a2a-receipts/`)
+- [x] `/verify/` interactive playground and 4-way interop
+- [x] Reusable GitHub Action `@v0.5.0`
+- [x] Strict TypeScript `.d.ts` declarations
+- [x] CLI `demo`, `inspect`, `chain` and `export`
+- [x] Go native fuzz (`FuzzVerify`, `FuzzCanonicalize`) and Python/Node adversarial suites
+
 ## Phase 1 — Prototype (this repository, v0.1)
 - [x] Format botvow/0.1, JSON Schema, reference verifier in Python
 - [x] Bot 2 Bot sample and open-door sample (Bot + agent of another AI, same rules)

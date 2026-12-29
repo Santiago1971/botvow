@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.5.0] - 2026-12-29
+
+Milestone package release. The botvow/0.1 and botvow/0.3 wire formats are unchanged. There are no format or breaking API changes.
+
+This release consolidates the leap from v0.4.x to v0.5.0:
+
+- **Go SDK native signer:** `go/botvow` generates Ed25519 and hybrid ML-DSA-87 keys and signs botvow/0.1 and botvow/0.3 receipts with the local pure-Go ML-DSA implementation. `tests/test_go_signer_interop.py` signs in Go and verifies in Python, Node and Go, then checks that a one-character tamper is rejected.
+- **Go chain auditor:** `AuditChain` and `VerifyChainFiles` check every receipt, `prev_hash` / `previous_head` continuity, forks, duplicates and timestamp order. The static CLI `cmd/botvow` exposes `verify`, `chain`, `inspect`, `keygen` and `create`.
+- **Static multi-platform CLI binaries:** a published GitHub Release whose tag starts with `v` attaches `botvow-linux-amd64`, `botvow-linux-arm64`, `botvow-darwin-amd64`, `botvow-darwin-arm64`, `botvow-windows-amd64.exe` and `SHA256SUMS.txt`. Builds use `CGO_ENABLED=0` and `-trimpath -ldflags "-s -w -X main.version=${TAG}"`. `--version` and `version` print the injected version. CI cross-compiles the same five targets on every push and pull request and publishes nothing.
+- **Minimal Dockerfile:** the root image is a multi-stage `golang:1.23-alpine` → `scratch` build of the static CLI, with `ARG VERSION=0.5.0` and OCI labels (Apache-2.0). The MCP server image is [`Dockerfile.mcp`](Dockerfile.mcp).
+- **A2A/HTTP example:** [`examples/a2a-receipts/`](examples/a2a-receipts/) exchanges a signed receipt on a loopback A2A JSON-RPC `tasks/send` call. The receiver verifies offline before accepting the result. A tampered receipt is rejected. Independent example; no affiliation or endorsement by Google or the Linux Foundation is implied.
+- **`/verify/` interactive playground:** the page signs a `botvow/0.1` receipt locally with ephemeral Ed25519 keys, shows canonical JSON, the digest, the signed receipt and a live verification result. A 1-character tamper fails immediately. PT, EN and FR. `node tests/test_playground_interop.mjs` checks 4-way interop across Python, Node, Go and the browser verifier.
+- **Reusable GitHub Action `@v0.5.0`:** [`action.yml`](action.yml) verifies receipt lists and purchase-mandate pairs. [`.github/actions/verify`](.github/actions/verify) verifies a file, directory or glob and writes a JSON report.
+- **Strict TypeScript `.d.ts`:** declarations for the Node verifier, shared helpers, signer and MCP middleware. `npx --yes -p typescript@5.9.3 tsc --noEmit -p tests/ts-consumer/tsconfig.json` type-checks a consumer.
+- **CLI `demo`, `inspect`, `chain` and `export`:** sample sign-and-tamper demo, read-only inspect, chain audit, and JSONL/CSV/OpenTelemetry export of verified metadata. Private keys are never exported.
+- **Go native fuzz and Python/Node adversarial suites:** `FuzzVerify`, `FuzzCanonicalize`, `tests/test_adversarial.py` and `tests/test_adversarial.mjs`. Hostile input is rejected with a structured error. See [SECURITY.md](SECURITY.md).
+- **Site copy:** footer notes are `v0.5.0 · Código aberto (Apache-2.0)` (PT) and `v0.5.0 · Open source (Apache-2.0)` (EN/FR). The package release is v0.5.0; receipt wire formats remain botvow/0.3 and botvow/0.1.
+
 ## [0.4.2] - 2026-12-29
 
 Package and documentation release. The botvow/0.1 and botvow/0.3 wire formats are unchanged. There are no format or breaking API changes.

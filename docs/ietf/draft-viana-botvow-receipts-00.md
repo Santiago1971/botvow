@@ -83,7 +83,7 @@ two bots or agents agreed, authorised, and delivered. Each party signs with
 its own key. Anyone who holds a copy of the receipt can verify it offline
 with the public keys listed in the genesis entry. There is no account and no
 central server. This document describes the botvow/0.1, botvow/0.2 and
-botvow/0.3 formats as implemented in BotVow package version 0.4.2, including
+botvow/0.3 formats as implemented in BotVow package version 0.5.0, including
 hybrid Ed25519 and ML-DSA-87 signatures, revocation, optional hash
 references, and an optional detached RFC 3161 timestamp sidecar.
 

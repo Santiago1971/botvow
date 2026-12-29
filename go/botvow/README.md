@@ -68,13 +68,16 @@ receipt, err := botvow.Seal([]*botvow.KeyPair{a, b}, botvow.ReceiptOptions{
 From `go/botvow`:
 
 ```bash
-CGO_ENABLED=0 go build ./cmd/botvow
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.5.0" ./cmd/botvow
+./botvow --version
 ./botvow verify ../../examples/bot2bot-log.json
 ./botvow chain ../../examples/bot2bot-log.json --json
 ./botvow inspect ../../examples/bot2bot-log.json --json
 ```
 
-`verify` prints `VERIFY OK` or `REJECTED`. `chain` prints `CHAIN OK` or `CHAIN FAILED` (exit 0 only for `CHAIN OK`). `inspect` prints a read-only summary; `--json` prints the same fields as JSON.
+`verify` prints `VERIFY OK` or `REJECTED`. `chain` prints `CHAIN OK` or `CHAIN FAILED` (exit 0 only for `CHAIN OK`). `inspect` prints a read-only summary; `--json` prints the same fields as JSON. `--version` and `version` print the link-time version (`dev` unless `-X main.version=...` is set).
+
+Published `v*` GitHub Releases attach `botvow-linux-amd64`, `botvow-linux-arm64`, `botvow-darwin-amd64`, `botvow-darwin-arm64`, `botvow-windows-amd64.exe` and `SHA256SUMS.txt`. The root Dockerfile builds the same static Linux CLI into a `scratch` image.
 
 The older verifier CLI stays available:
 

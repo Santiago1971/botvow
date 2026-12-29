@@ -201,6 +201,18 @@ jobs:
         run: go vet ./... && go test -v -race ./...
       - name: Static CGO-free Go CLI
         run: CGO_ENABLED=0 go build ./cmd/botvow && go test -count=1 ./cmd/botvow
+      - name: Cross-compile static Go CLI for release targets
+        run: |
+          set -euo pipefail
+          ldflags="-s -w -X main.version=ci"
+          mkdir -p /tmp/botvow-cross
+          GOOS=linux   GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "${ldflags}" -o /tmp/botvow-cross/botvow-linux-amd64 ./cmd/botvow
+          GOOS=linux   GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "${ldflags}" -o /tmp/botvow-cross/botvow-linux-arm64 ./cmd/botvow
+          GOOS=darwin  GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "${ldflags}" -o /tmp/botvow-cross/botvow-darwin-amd64 ./cmd/botvow
+          GOOS=darwin  GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "${ldflags}" -o /tmp/botvow-cross/botvow-darwin-arm64 ./cmd/botvow
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "${ldflags}" -o /tmp/botvow-cross/botvow-windows-amd64.exe ./cmd/botvow
+          test -x /tmp/botvow-cross/botvow-linux-amd64
+          /tmp/botvow-cross/botvow-linux-amd64 --version | grep -qx ci
       - name: Go batch verify tests
         run: go test -count=1 ./cmd/botvow-verify
       - name: Go in-process benchmark smoke
