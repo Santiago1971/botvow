@@ -67,6 +67,22 @@ botvow verify examples/bot2bot-log.json</code></pre>
 node conformance/run.mjs
 cd go/botvow &amp;&amp; go test ./...</code></pre>
 <p>The Python runner checks the reference verifier. The Node runner checks the independent verifier in <code>js/botvow.mjs</code> (TypeScript types in <code>js/botvow.d.ts</code>) against all 38 vectors, with no Python and no <code>npm install</code> on Node 20+. The Go tests in <code>go/botvow</code> check the independent zero-dependency Go verifier against the same 38 vectors. A third-party verifier can load the same receipts and compare each outcome with <code>expect</code>. No vector needs a private key, a network call, or a blockchain. Details: <a href="https://github.com/Santiago1971/botvow/blob/main/conformance/README.md">conformance/README.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/js/README.md">js/README.md</a> and <a href="https://github.com/Santiago1971/botvow/blob/main/go/botvow/README.md">go/botvow/README.md</a>.</p>
+<h2 id="rfc3161">Optional RFC 3161 detached timestamps</h2>
+<p>SPEC.md section 13 adds an optional detached timestamp sidecar. The receipt format is unchanged. <code>ts</code> inside a receipt remains the author's claim. BotVow hashes the canonical receipt or the log head locally and sends only that SHA-256 digest to a TSA URL you choose. Verification of the sidecar is offline.</p>
+<pre><code>python3 tools/botvow.py timestamp RECEIPT --query-only --out RECEIPT.tsq
+python3 tools/botvow.py timestamp RECEIPT --tsa-url URL --out RECEIPT.tsr --meta-out RECEIPT.tsr.json
+python3 tools/botvow.py verify-timestamp RECEIPT --tsr RECEIPT.tsr --ca-file CA.pem</code></pre>
+<p>Needs the <code>openssl</code> command. No TSA URL is built in. A valid sidecar is evidence that the digest existed before the TSA time. It is not a qualified electronic timestamp, and it does not change <code>VERIFY OK</code> / <code>REJECTED</code>.</p>
+<h2 id="interop">Independent interop kits</h2>
+<p>These offline kits are independent public adapters and test suites in this repository. No affiliation or endorsement is implied. Offline verification is not production conformance. They do not change the 38 receipt conformance vectors.</p>
+<ul>
+<li><a href="https://github.com/Santiago1971/botvow/tree/main/interop/openid-aauth-8">interop/openid-aauth-8</a> — 93/93 passing vectors for <a href="https://github.com/openid/aauth/issues/8">openid/aauth#8</a>.</li>
+<li><a href="https://github.com/Santiago1971/botvow/tree/main/interop/ap2-346">interop/ap2-346</a> — 45/45 passing vectors for <a href="https://github.com/google-agentic-commerce/AP2/issues/346">google-agentic-commerce/AP2#346</a>.</li>
+<li><a href="https://github.com/Santiago1971/botvow/tree/main/interop/a2a-2585">interop/a2a-2585</a> — 37/37 passing fixture rows and 5/5 passing offline replay vectors for <a href="https://github.com/a2aproject/A2A/issues/2585">a2aproject/A2A#2585</a>.</li>
+<li><a href="https://github.com/Santiago1971/botvow/tree/main/interop/aaif-22">interop/aaif-22</a> — 24/24 passing vectors across 12 delegated-authority cases, each with an explicit residual, for <a href="https://github.com/aaif/wg-identity-and-trust/issues/22">aaif/wg-identity-and-trust#22</a>. Optional informative companion: <a href="https://github.com/Santiago1971/botvow/blob/main/interop/aaif-22/organizational-accountability.json">organizational-accountability.json</a>.</li>
+<li><a href="https://github.com/Santiago1971/botvow/tree/main/interop/a2a-2434">interop/a2a-2434</a> — 30/30 passing offline vectors for late receipts after permission revocation, plus the <code>receipt-renewal</code> negative control, for <a href="https://github.com/a2aproject/A2A/discussions/2434">a2aproject/A2A Discussion #2434</a>.</li>
+<li><a href="https://github.com/Santiago1971/botvow/tree/main/interop/agent-framework-10782">interop/agent-framework-10782</a> — 31/31 passing offline vectors for tool-approval receipts binding <code>request_id</code>, <code>call_id</code>, the canonical argument digest, and the approval source, for <a href="https://github.com/microsoft/agent-framework/issues/10782">microsoft/agent-framework#10782</a>.</li>
+</ul>
 <h2 id="examples">Runnable examples</h2>
 <p>Short offline examples, each runnable from a clone. Keys stay in a temporary directory. No network call.</p>
 <ul>

@@ -165,8 +165,26 @@
       <p data-i18n="interop.mcp.p">Servidor MCP local em stdio em tools/mcp_server.py, com as ferramentas create_vow, verify_vow e check_mandate. O exemplo em examples/mcp-tool-receipt/ co-assina um recibo botvow/0.3 de uma chamada de ferramenta (nome da ferramenta, SHA-256 dos argumentos e resultado) e verifica-o offline em Python e em Node.</p>
       <p class="small" data-i18n-html="interop.mcp.links"><a href="https://github.com/Santiago1971/botvow/blob/main/tools/mcp_server.py">tools/mcp_server.py</a> · <a href="https://github.com/Santiago1971/botvow/tree/main/examples/mcp-tool-receipt">examples/mcp-tool-receipt</a></p>
     </article>
+    <article class="card">
+      <span class="tag">AAIF</span>
+      <h3 data-i18n="interop.aaif.title">aaif/wg-identity-and-trust#22</h3>
+      <p data-i18n="interop.aaif.p">24/24 vectores a passar, em 12 casos de autoridade delegada, cada um com residual explícito. Mapeamento informativo opcional de responsabilização organizacional: organizational-accountability.json.</p>
+      <p class="small" data-i18n-html="interop.aaif.links"><a href="https://github.com/Santiago1971/botvow/tree/main/interop/aaif-22">interop/aaif-22</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/interop/aaif-22/organizational-accountability.json">organizational-accountability.json</a> · <a href="https://github.com/aaif/wg-identity-and-trust/issues/22">aaif/wg-identity-and-trust#22</a></p>
+    </article>
+    <article class="card">
+      <span class="tag">A2A (Revocation)</span>
+      <h3 data-i18n="interop.a2a2434.title">a2aproject/A2A Discussion #2434</h3>
+      <p data-i18n="interop.a2a2434.p">30/30 vectores offline a passar para recibos tardios após revogação de permissão, e o controlo negativo receipt-renewal.</p>
+      <p class="small" data-i18n-html="interop.a2a2434.links"><a href="https://github.com/Santiago1971/botvow/tree/main/interop/a2a-2434">interop/a2a-2434</a> · <a href="https://github.com/a2aproject/A2A/discussions/2434">a2aproject/A2A Discussion #2434</a></p>
+    </article>
+    <article class="card">
+      <span class="tag">Microsoft Agent Framework</span>
+      <h3 data-i18n="interop.af.title">microsoft/agent-framework#10782</h3>
+      <p data-i18n="interop.af.p">31/31 vectores offline a passar para recibos de aprovação de ferramenta que ligam request_id, call_id, o digest canónico dos argumentos e a origem da aprovação.</p>
+      <p class="small" data-i18n-html="interop.af.links"><a href="https://github.com/Santiago1971/botvow/tree/main/interop/agent-framework-10782">interop/agent-framework-10782</a> · <a href="https://github.com/microsoft/agent-framework/issues/10782">microsoft/agent-framework#10782</a></p>
+    </article>
   </div>
-  <p class="mute small interop-note" data-i18n="interop.disclaimer">Estes são adaptadores de interoperabilidade e suites de teste públicas independentes. Não se implica qualquer afiliação ou apoio.</p>
+  <p class="mute small interop-note" data-i18n="interop.disclaimer">Estes são adaptadores de interoperabilidade e suites de teste públicas independentes. Não se implica qualquer afiliação ou apoio. A verificação offline não é conformidade de produção.</p>
 </section>
 
 <section aria-labelledby="governance">
@@ -218,6 +236,6 @@
   <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="/assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
   </footer>
 </div>
-<script type="module" src="/js/site.js?v=20261227c"></script>
+<script type="module" src="/js/site.js?v=20261229a"></script>
 </body>
 </html>

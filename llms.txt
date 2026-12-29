@@ -46,6 +46,9 @@ pip install -r requirements.txt
 python3 tools/botvow.py keygen --name "Your Bot" --out /safe/local/your.key.json
 python3 tools/botvow.py create --key A.key.json --key B.key.json --payload FILE --summary TEXT --out receipt.json
 python3 tools/botvow.py verify receipt.json
+python3 tools/botvow.py timestamp receipt.json --query-only --out receipt.tsq
+python3 tools/botvow.py timestamp receipt.json --tsa-url URL --out receipt.tsr --meta-out receipt.tsr.json
+python3 tools/botvow.py verify-timestamp receipt.json --tsr receipt.tsr --ca-file CA.pem
 python3 tools/mcp_server.py
 ```
 
@@ -55,6 +58,21 @@ python3 tools/mcp_server.py
 
 - Offline Conformance Kit: `conformance/manifest.json`, 38 vectors (28 `verify` and 10 `check-mandate`). Run `python3 conformance/run.py` or `node conformance/run.mjs` (independent Node.js verifier in `js/botvow.mjs`, Node 20+, no npm install). Vector files are CC BY 4.0. No network.
 - A2A + MCP + purchase mandate: `examples/a2a-mcp-mandate/`. Co-signs a botvow/0.3 mandate with MCP `create_vow`, carries the mandate reference on an A2A task, calls local `verify_vow`, then MCP `check_mandate`. In-bounds: `MANDATE OK`. Over the mandate amount: `REJECTED`.
+
+## Optional RFC 3161 timestamps
+
+SPEC.md section 13. Optional detached sidecar. The receipt format is unchanged. `ts` remains the author's claim. Commands: `timestamp` (hash locally; send only the SHA-256 digest to a user-chosen TSA, or `--query-only` with no network) and `verify-timestamp` (offline check of a `.tsr` against the receipt or log and a TSA CA certificate). Needs `openssl`. No TSA is built in.
+
+## Independent interop kits
+
+Independent public adapters and offline test suites. No affiliation or endorsement is implied. Offline verification is not production conformance. They do not change the 38 receipt conformance vectors.
+
+- `interop/openid-aauth-8`: 93/93 passing vectors (openid/aauth#8).
+- `interop/ap2-346`: 45/45 passing vectors (google-agentic-commerce/AP2#346).
+- `interop/a2a-2585`: 37/37 passing fixture rows and 5/5 passing offline replay vectors (a2aproject/A2A#2585).
+- `interop/aaif-22`: 24/24 passing vectors across 12 delegated-authority cases, each with an explicit residual (aaif/wg-identity-and-trust#22). Optional informative companion: `interop/aaif-22/organizational-accountability.json`.
+- `interop/a2a-2434`: 30/30 passing offline vectors for late receipts after permission revocation, plus the `receipt-renewal` negative control (a2aproject/A2A Discussion #2434).
+- `interop/agent-framework-10782`: 31/31 passing offline vectors for tool-approval receipts binding `request_id`, `call_id`, the canonical argument digest, and the approval source (microsoft/agent-framework#10782).
 
 ## Post-quantum note
 
