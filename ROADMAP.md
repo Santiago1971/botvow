@@ -9,7 +9,7 @@ No dates are promised. Each phase is done when its checks pass.
 - [x] JavaScript verifier (browser and Node)
 - [x] Local MCP server with `create_vow`, `verify_vow` and `check_mandate` (stdio; the receipt is the source of truth)
 - [x] CLI `demo`, `inspect`, `chain` and `export` (JSONL, CSV, OpenTelemetry)
-- [ ] A2A binding (chain as task metadata)
+- [x] A2A binding (chain as task metadata)
 
 ## Phase 2 — Test
 - [x] RFC 8785 conformance tests for the canonical form (CI-tested across Python, Node.js and Go, including UTF-16 key order, escaping, integers, and float/NaN handling; see `tests/jcs_vectors.json`)

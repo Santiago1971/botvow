@@ -68,7 +68,13 @@ python3 tools/botvow.py export receipt.json --format otel
 python3 tools/botvow.py verify receipts/
 python3 tools/botvow.py verify a.json b.json --json
 # Go, from go/botvow:
+# CGO_ENABLED=0 go build ./cmd/botvow
+# ./botvow verify ../../examples/bot2bot-log.json
+# ./botvow chain ../../receipts/ --json
+# ./botvow inspect ../../examples/bot2bot-log.json --json
 # go run ./cmd/botvow-verify verify ../../receipts/ --json</code></pre>
+  <p data-i18n="dev.a2a.p">O exemplo examples/a2a-receipts/ troca um recibo BotVow numa chamada A2A JSON-RPC tasks/send em 127.0.0.1. O agente receptor verifica o recibo offline antes de aceitar o resultado e recusa uma cópia adulterada. É um exemplo independente do padrão JSON-RPC público; não há afiliação nem apoio da Google ou da Linux Foundation. python3 examples/a2a-receipts/demo.py</p>
+  <p><a href="https://github.com/Santiago1971/botvow/tree/main/examples/a2a-receipts">examples/a2a-receipts</a></p>
   <p data-i18n="dev.batch.p">A verificação em lote aceita um directório de ficheiros .json ou vários caminhos numa só invocação. --json imprime total, valid, rejected, o resultado por ficheiro e elapsed_ms. O código de saída é 0 só quando todos os recibos são válidos.</p>
   <p data-i18n="dev.demo.p">botvow demo gera chaves efémeras, assina uma chamada de ferramenta, mostra VERIFY OK e depois REJECTED numa cópia adulterada. Sem o extra pq usa botvow/0.1; com pq usa botvow/0.3. --profile auto|ed25519|pq escolhe o formato. botvow inspect FILE resume o recibo. --json imprime o mesmo em JSON. inspect sai 0 se o JSON for legível, mesmo com REJECTED; verify continua a ser o controlo. Ficheiro em falta ou JSON inválido sai 1.</p>
   <p data-i18n="dev.chain.p">botvow chain FILE_OR_DIR… audita um recibo com várias entradas ou uma cadeia de vários ficheiros ligados por previous_head / prev_hash. Verifica cada recibo, a sequência, as falhas de ligação, forks, duplicados e timestamps que recuam. Os directórios são percorridos de forma recursiva. --json imprime ok, count, roots, heads, receipts e errors. O código de saída é 0 só com CHAIN OK. botvow export FILE_OR_DIR… --format jsonl|csv|otel exporta metadados verificados. --verify é o valor por omissão: um recibo adulterado recusa a exportação e não escreve nada. --no-verify salta esse controlo. --output FILE escreve um ficheiro. As chaves privadas nunca são exportadas.</p>
