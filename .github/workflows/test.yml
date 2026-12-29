@@ -151,6 +151,8 @@ jobs:
           PY
           /tmp/bare-venv/bin/botvow verify receipt.json
           /tmp/bare-venv/bin/botvow verify receipt-2.json
+          /tmp/bare-venv/bin/botvow chain receipt.json receipt-2.json
+          /tmp/bare-venv/bin/botvow export receipt.json receipt-2.json --format jsonl
           /tmp/bare-venv/bin/botvow demo
           /tmp/bare-venv/bin/botvow inspect receipt.json --json
           /tmp/bare-venv/bin/python -c "import botvow; from mcp_middleware import BotVowMCP; print('IMPORT OK', botvow.verify_log)"
@@ -172,6 +174,8 @@ jobs:
           PY
           /tmp/bare-nopq/bin/botvow verify receipt.json
           /tmp/bare-nopq/bin/botvow verify receipt-2.json
+          /tmp/bare-nopq/bin/botvow chain receipt.json receipt-2.json
+          /tmp/bare-nopq/bin/botvow export receipt.json receipt-2.json --format jsonl
           /tmp/bare-nopq/bin/botvow demo --profile ed25519
           /tmp/bare-nopq/bin/botvow inspect receipt.json --json
 

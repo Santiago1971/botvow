@@ -8,7 +8,7 @@
 
 **BotVow ("the bot's vow") is an open-source (Apache-2.0) receipt of what two bots agreed in your name: who agreed what, who authorised it, and when — co-signed by both and verifiable by anyone with nothing but public keys.**
 
-The package release is **v0.4.x**. The receipt wire format is **botvow/0.3** (hybrid Ed25519 + ML-DSA-87) and **botvow/0.1** (classic Ed25519). Those two numbers are independent: a 0.4.1 package still writes and verifies botvow/0.3 and botvow/0.1 receipts.
+The package release is **v0.4.x**. The receipt wire format is **botvow/0.3** (hybrid Ed25519 + ML-DSA-87) and **botvow/0.1** (classic Ed25519). Those two numbers are independent: a 0.4.2 package still writes and verifies botvow/0.3 and botvow/0.1 receipts.
 
 - **Bot 2 Bot at the core.** BotVow is built first for Bots recording the agreements they make with each other.
 - **An open door, with the same rules.** Agents from other AI platforms (OpenAI, Google, Anthropic, open source, …) may also record agreements in the black box — but only by following exactly the same rules. No own rules, no extensions that change the rules, no exceptions. The verifier rejects anything else, even if every party signed it.
@@ -27,9 +27,13 @@ botvow-mcp                  # local MCP server on stdio (also: uvx botvow)
 
 `pip install botvow` is enough for `BotVowMCP` in about five lines. `profile="auto"` writes hybrid `botvow/0.3` when ML-DSA-87 is available and falls back to classic Ed25519 (`botvow/0.1`) when it is not. `pip install "botvow[pq]"` requires `cryptography>=48`, which provides ML-DSA-87 for hybrid receipts. `profile="ed25519"` always writes `botvow/0.1`.
 
-The package exposes two console scripts: `botvow` (CLI) and `botvow-mcp` (MCP server). With no arguments, `botvow` starts the MCP server, so `uvx botvow` and `pipx run botvow` speak MCP on stdio. Subcommands (`keygen`, `pubkey`, `create`, `sign`, `revoke`, `check-ref`, `check-mandate`, `verify`, `inspect`, `timestamp`, `verify-timestamp`, `demo`, `mcp`) still run the CLI.
+The package exposes two console scripts: `botvow` (CLI) and `botvow-mcp` (MCP server). With no arguments, `botvow` starts the MCP server, so `uvx botvow` and `pipx run botvow` speak MCP on stdio. Subcommands (`keygen`, `pubkey`, `create`, `sign`, `revoke`, `check-ref`, `check-mandate`, `verify`, `inspect`, `chain`, `export`, `timestamp`, `verify-timestamp`, `demo`, `mcp`) still run the CLI.
 
 After install, `botvow demo` signs a sample tool call with ephemeral keys, prints `VERIFY OK`, then tampers a copy and prints `REJECTED`. `--profile auto|ed25519|pq` selects the receipt format. `botvow inspect receipt.json` prints a read-only summary (spec, parties, head, timestamps, verification status). `--json` prints the same fields as JSON. `inspect` exits 0 when the file is readable JSON, even if the receipt is `REJECTED`; `verify` remains the gate. A missing or malformed file exits 1.
+
+`botvow chain receipt.json receipt-2.json` audits a single-file log or a multi-file chain linked by `previous_head` / `prev_hash`. It verifies every receipt, checks sequence and hash linkage, and reports missing links, forks, duplicates and timestamps that go backwards. Directories are walked recursively for `.json` and `.botvow.json` receipts. `--json` prints `ok`, `count`, `roots`, `heads`, `receipts` and `errors`. Exit 0 is `CHAIN OK`.
+
+`botvow export receipts/ --format jsonl|csv|otel` writes verified receipt metadata for SIEM, spreadsheets or OpenTelemetry. `--verify` is the default: a tampered receipt refuses the export and writes nothing. `--no-verify` skips that gate. `--output FILE` writes a file; otherwise the export goes to stdout. Private keys are never exported.
 
 ## 30-second example: create and verify a receipt
 
@@ -89,6 +93,11 @@ python3 tools/botvow.py verify examples/open-door-own-rules-rejected.json  # REJ
 python3 tools/botvow.py verify LOG.json --head <hex>                       # also compare with a published head hash
 python3 tools/botvow.py verify receipts/                                  # batch: every .json file in a directory
 python3 tools/botvow.py verify a.json b.json --json                       # batch JSON: total, valid, rejected, elapsed_ms
+python3 tools/botvow.py chain examples/bot2bot-log.json                    # CHAIN OK for a single multi-entry receipt
+python3 tools/botvow.py chain receipts/ --json                             # recursive chain audit
+python3 tools/botvow.py export receipts/ --format jsonl                    # SIEM JSONL of verified metadata
+python3 tools/botvow.py export receipt.json --format csv --output audit.csv
+python3 tools/botvow.py export receipt.json --format otel
 # from go/botvow:
 # go run ./cmd/botvow-verify verify ../../receipts/ --json
 ```
@@ -129,7 +138,7 @@ Fuzz and adversarial checks: [`SECURITY.md`](SECURITY.md). Go: `go test -fuzz=Fu
 Any repository can verify BotVow receipt chains and a `purchase_mandate` + `purchase_result` pair in one workflow step. The action is composite, runs the offline Node.js verifier in [`js/botvow.mjs`](js/botvow.mjs), and needs Node 20+ on the runner. No `npm install`, no Python install, no network call, no central server.
 
 ```yaml
-- uses: Santiago1971/botvow@v0.4.1
+- uses: Santiago1971/botvow@v0.4.2
   with:
     files: |
       receipts/delivery.json
@@ -148,7 +157,7 @@ Inputs: `files` (newline- or comma-separated paths or simple globs), optional `m
 A second composite action verifies a file, directory, or glob with three lines of YAML. It writes a JSON report (`total`, `valid`, `rejected`, per-file results, `elapsed_ms`) and fails if any receipt is rejected or if no files match.
 
 ```yaml
-- uses: Santiago1971/botvow/.github/actions/verify@v0.4.1
+- uses: Santiago1971/botvow/.github/actions/verify@v0.4.2
   with:
     path: "receipts/*.botvow.json"
 ```

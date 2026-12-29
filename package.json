@@ -1,6 +1,6 @@
 {
   "name": "botvow",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Create and verify co-signed BotVow receipts for agent-to-agent deliveries.",
   "license": "Apache-2.0",
   "type": "module",

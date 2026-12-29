@@ -1,12 +1,20 @@
 # Changelog
 
-## Unreleased
+## [0.4.2] - 2026-12-29
 
-Sprint 8, still package 0.4.1. The botvow/0.1 and botvow/0.3 wire formats are unchanged.
+Package and documentation release. The botvow/0.1 and botvow/0.3 wire formats are unchanged. There are no format or breaking API changes.
 
+Sprint 7–9:
+
+- **TypeScript declarations:** strict `.d.ts` files for the Node verifier, shared helpers, signer and MCP middleware (`js/botvow.d.ts`, `js/botvow-shared.d.ts`, `js/botvow-sign.d.ts`, `js/mcp-middleware.d.ts`). `npx --yes -p typescript@5.9.3 tsc --noEmit -p tests/ts-consumer/tsconfig.json` type-checks a consumer.
+- **Reusable GitHub Action:** [`.github/actions/verify`](.github/actions/verify) verifies a receipt file, directory or glob with the offline Node.js verifier and writes a JSON report. The root [`action.yml`](action.yml) still verifies receipt lists and purchase-mandate pairs.
+- **CLI demo and inspect:** `botvow demo` signs a sample tool call with ephemeral keys, prints `VERIFY OK`, then tampers a copy and prints `REJECTED`. `--profile auto|ed25519|pq` selects botvow/0.3 or botvow/0.1. `botvow inspect FILE` prints a read-only summary; `--json` prints the same fields as JSON.
+- **CLI chain audit:** `botvow chain FILES_OR_DIRS [--json]` verifies every receipt, checks `prev_hash` / `previous_head` linkage, sequence continuity, forks, duplicates and timestamp order. Directories are walked recursively. Exit 0 is `CHAIN OK`.
+- **CLI export:** `botvow export FILES_OR_DIRS --format jsonl|csv|otel [--output FILE] [--no-verify]` writes verified receipt metadata for SIEM, CSV auditors and OpenTelemetry. Default `--verify` refuses a tampered receipt and writes nothing. Private keys are never exported.
 - **Browser playground:** `/verify/` adds a **Generate & sign receipt** tab. It signs a `botvow/0.1` receipt locally with ephemeral Ed25519 keys (`js/botvow-sign-browser.mjs`), shows RFC 8785 canonical JSON, the SHA-256 digest, the signed receipt and a live verification result. A 1-character tamper fails immediately. PT, EN and FR.
 - **4-way interop:** `node tests/test_playground_interop.mjs` signs with the playground JS signer and verifies in Python, Node, Go and the browser verifier, then checks that a tampered copy is rejected by all four.
 - **Fuzz and adversarial suites:** Go `FuzzVerify` and `FuzzCanonicalize`; Python `tests/test_adversarial.py`; Node `tests/test_adversarial.mjs`. Hostile input is rejected with a structured error. See [SECURITY.md](SECURITY.md).
+- **Site copy:** footer notes are `v0.4.2 · Código aberto (Apache-2.0)` (PT) and `v0.4.2 · Open source (Apache-2.0)` (EN/FR). The package release is v0.4.2; receipt wire formats remain botvow/0.3 and botvow/0.1.
 
 ## [0.4.1] - 2026-12-29
 
