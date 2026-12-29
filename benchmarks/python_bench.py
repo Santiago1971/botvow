@@ -84,6 +84,51 @@ def create_receipt(keys, spec_name, purpose):
     return receipt
 
 
+def load_json(path):
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def run_conformance(quick=False):
+    """In-process verification of the 38 official conformance vectors."""
+    kit = os.path.join(ROOT, "conformance")
+    manifest = load_json(os.path.join(kit, "manifest.json"))
+    vectors = manifest["vectors"]
+    if len(vectors) != 38:
+        raise RuntimeError(f"expected 38 conformance vectors, got {len(vectors)}")
+
+    def verify_all():
+        passed = 0
+        for vector in vectors:
+            files = vector.get("files") or [vector["file"]]
+            logs = [load_json(os.path.join(kit, name)) for name in files]
+            if vector["category"] == "check-mandate":
+                errs = bv.check_mandate(logs if len(logs) > 1 else logs[0])
+                ok = not errs
+            else:
+                errs = bv.verify_log(logs[0], vector.get("head"))
+                ok = not errs
+            expect_pass = vector["expect"] == "pass"
+            if ok == expect_pass:
+                passed += 1
+        return passed
+
+    if not quick:
+        verify_all()
+    started = time.perf_counter()
+    passed = verify_all()
+    elapsed_ms = (time.perf_counter() - started) * 1000.0
+    if passed != 38:
+        raise RuntimeError(f"Python conformance {passed}/38")
+    return {
+        "vectors": 38,
+        "passed": passed,
+        "elapsed_ms": elapsed_ms,
+        "mean_ms_per_vector": elapsed_ms / 38.0,
+        "mode": "in_process",
+    }
+
+
 def run(quick=False, receipt_dir=None):
     if not bv.has_mldsa():
         raise SystemExit("cryptography with ML-DSA is required for these benchmarks")
@@ -160,6 +205,7 @@ def run(quick=False, receipt_dir=None):
             bv.write_json(os.path.join(receipt_dir, "python-v01.json"), rec01)
             bv.write_json(os.path.join(receipt_dir, "python-v03.json"), rec03)
             bv.write_json(os.path.join(receipt_dir, "python-v03-chain-last.json"), vow.last_receipt)
+        out["conformance"] = run_conformance(quick=quick)
     finally:
         import shutil
 

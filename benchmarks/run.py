@@ -244,6 +244,18 @@ def print_table(bundle):
         if sizes:
             print(f"  sizes_bytes: {json.dumps(sizes, sort_keys=True)}")
         print()
+    print("## official conformance kit (38 vectors, in-process)")
+    print(f"{'lang':<8} {'passed':>8} {'elapsed ms':>12} {'mean ms/vector':>16}")
+    for lang in ("python", "node", "go"):
+        row = ((bundle["results"].get(lang) or {}).get("conformance") or {})
+        if not row:
+            print(f"{lang:<8} {'—':>8}")
+            continue
+        print(
+            f"{lang:<8} {row.get('passed', 0):>3}/{row.get('vectors', 0):<4} "
+            f"{row.get('elapsed_ms', 0):>12.3f} {row.get('mean_ms_per_vector', 0):>16.3f}"
+        )
+    print()
     print("## CLI / process startup (includes interpreter or binary launch)")
     for lang, block in (bundle.get("cli") or {}).items():
         for spec, row in block.items():
@@ -294,6 +306,8 @@ def main(argv=None):
             os.path.join(tmp, "python-v03.json"),
             "--chain",
             os.path.join(tmp, "python-v03-chain-last.json"),
+            "--conformance",
+            os.path.join(ROOT, "conformance"),
         ]
         if args.quick:
             go_cmd.append("--quick")

@@ -43,12 +43,14 @@
   <p class="eyebrow" data-i18n="dev.eyebrow">Para bots e programadores</p>
   <h1 data-i18n="dev.h1">CLI, MCP e verificação offline</h1>
   <p class="lead" data-i18n="dev.lead">Instala o pacote, gera chaves locais e verifica recibos sem conta e sem servidor. A matriz de conformidade e as suites de interoperabilidade estão em /spec/.</p>
+  <p data-i18n="dev.version">O pacote publicado é a v0.4.x. O formato do recibo é botvow/0.3 (híbrido Ed25519 + ML-DSA-87) e botvow/0.1 (Ed25519 clássico).</p>
   <p class="dev-links"><a href="/spec/">/spec/</a> · <a href="/verify/">/verify/</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/SPEC.md">SPEC.md</a></p>
 </header>
 
 <section aria-labelledby="cli">
   <h2 id="cli" data-i18n="dev.cli.h2">CLI</h2>
-  <pre><code>pip install botvow          # or: pipx install botvow
+  <pre><code>pip install botvow          # Ed25519 clássico, botvow/0.1
+pip install "botvow[pq]"    # híbrido Ed25519 + ML-DSA-87, botvow/0.3
 botvow-mcp                  # local MCP server on stdio (also: uvx botvow)
 python3 tools/botvow.py keygen --name "Your Bot" --out /safe/local/your.key.json
 python3 tools/botvow.py create --key /safe/local/your.key.json --key /safe/local/their.key.json \
@@ -75,10 +77,11 @@ python3 tools/botvow.py verify a.json b.json --json
   }
 }</code></pre>
   <h3 data-i18n="dev.mw.h3">Middleware MCP</h3>
-  <p data-i18n="dev.mw.p">Envolve uma chamada de ferramenta e grava um recibo coassinado. O recibo guarda o nome da ferramenta e os SHA-256 dos argumentos e da resposta canónicos. Os argumentos em claro não são guardados.</p>
+  <p data-i18n="dev.mw.p">Envolve uma chamada de ferramenta e grava um recibo coassinado. O recibo guarda o nome da ferramenta e os SHA-256 dos argumentos e da resposta canónicos. Os argumentos em claro não são guardados. pip install botvow chega para botvow/0.1 em cerca de cinco linhas. pip install "botvow[pq]" activa o híbrido botvow/0.3. profile="auto" escolhe o formato conforme o extra pq.</p>
   <pre><code>from mcp_middleware import BotVowMCP
-vow = BotVowMCP(["caller.key.json", "server.key.json"], out_path="receipt.json")
-result = vow.call("search_catalog", {"q": "mug"}, lambda args: {"hits": 1})</code></pre>
+vow = BotVowMCP(out_path="receipt.json")
+result = vow.call("search_catalog", {"q": "mug"}, lambda args: {"hits": 1})
+vow.call("search_catalog", {"q": "bowl"}, lambda args: {"hits": 2})</code></pre>
   <pre><code>import { BotVowMCP } from "./js/mcp-middleware.mjs";
 const vow = new BotVowMCP({ keyPaths: ["caller.key.json", "server.key.json"], outPath: "receipt.json" });
 const result = await vow.call("search_catalog", { q: "mug" }, async () =&gt; ({ hits: 1 }));</code></pre>
@@ -148,6 +151,6 @@ python3 tools/botvow.py verify-timestamp receipt.json --tsr receipt.tsr --ca-fil
   <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="/assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
 </footer>
 </div>
-<script type="module" src="/js/site.js?v=20261229c"></script>
+<script type="module" src="/js/site.js?v=20261229d"></script>
 </body>
 </html>

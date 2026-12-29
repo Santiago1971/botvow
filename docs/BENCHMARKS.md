@@ -24,7 +24,7 @@ cd go/botvow && go test -bench=BenchmarkVerify -benchmem -count=1
 
 | Item | Value |
 |---|---|
-| Date (UTC) | 2026-12-29T21:32:01Z |
+| Date (UTC) | 2026-12-29T21:44:45Z |
 | CPU | Intel(R) Xeon(R) Processor, 4 cores, x86_64 |
 | OS | Linux 6.12.120+ (glibc 2.39), `Linux-6.12.120+-x86_64-with-glibc2.39` |
 | Python | 3.12.3 |
@@ -44,6 +44,16 @@ Keys were generated at runtime. No private key file is stored in this repository
 
 botvow/0.3 receipts are hybrid: every party signs with Ed25519 and ML-DSA-87.
 
+## Official conformance kit (38 vectors, in-process)
+
+One timed pass over every vector in `conformance/manifest.json` (28 `verify` + 10 `check-mandate`). Each implementation must match the expected pass or fail. The runner reports 38/38, total elapsed milliseconds, and mean milliseconds per vector.
+
+| Implementation | Passed | Total elapsed (ms) | Mean ms/vector |
+|---|---:|---:|---:|
+| Python | 38/38 | 119.067 | 3.133 |
+| Node.js | 38/38 | 844.324 | 22.219 |
+| Go | 38/38 | 263.361 | 6.931 |
+
 ## Diagnosis: Go vs Python botvow/0.3 verify
 
 Sprint 3 measured in-process botvow/0.3 verify at about 77.2 ops/s in Go and 275.8 ops/s in Python. Profiling `go/botvow` on this VM found:
@@ -54,13 +64,13 @@ Sprint 3 measured in-process botvow/0.3 verify at about 77.2 ops/s in Go and 275
 - CPU profile: `mldsa87Verify` **90.6%**, `keccakF1600` **53.8%** flat, `rejNTTPoly` **55.7%** cumulative. The benchmark helper already timed `VerifyChain` in process; `go run` startup was outside the loop.
 - Python `cryptography` 51 ML-DSA-87 verify was about **68–84 µs** (OpenSSL/C). Node noble ML-DSA-87 verify was about **2.4–3.7 ms**. Node botvow/0.3 receipt verify is almost entirely that primitive. Caching Node `KeyObject`s helps Ed25519; it does not close the noble gap. The vendored `@noble/post-quantum` 0.7.1 sources were left unchanged.
 
-Avoidable Go work that this sprint removed:
+Avoidable Go work that Sprint 4 removed:
 
 1. Prepare each ML-DSA public key once per receipt: decode, `expandA`, `tr = SHAKE256(pk)`, and `NTT(t1 << d)`. Later signatures by the same party reuse that cache.
 2. Absorb and squeeze SHAKE in 8-byte words, and rotate Keccak lanes with `math/bits`.
 3. Run NTT in place on the working polynomial.
 
-On this VM, before those changes, Go botvow/0.3 verify was **82 ops/s** (12175 µs). After them, the helper measured **185.1 ops/s** (p50 5362 µs): about **2.3×** versus the pre-optimisation figure on this VM, and about **2.4×** versus the Sprint 3 Go number. Python on this same run measured **429.0 ops/s**. The remaining Go gap is the pure-Go ML-DSA-87 verifier versus OpenSSL in `cryptography`, not leftover JSON or harness overhead. Wire format is unchanged. Conformance stayed 38/38.
+On this VM, this run measured Go botvow/0.3 verify at **154.8 ops/s** (p50 5810 µs). Python on this same run measured **427.0 ops/s**. The remaining Go gap is the pure-Go ML-DSA-87 verifier versus OpenSSL in `cryptography`, not leftover JSON or harness overhead. Wire format is unchanged. Conformance stayed 38/38.
 
 ## Side-by-side: botvow/0.1 vs botvow/0.3 (in-process)
 
@@ -68,14 +78,14 @@ Classic Ed25519 receipts are about 4 KB. Hybrid post-quantum receipts are about 
 
 | Spec | Implementation | Create ops/s | Create p50 / p95 (µs) | Verify ops/s | Verify p50 / p95 (µs) | Receipt bytes |
 |---|---|---:|---:|---:|---:|---:|
-| botvow/0.1 | Python | 213.1 | 4685 / 4771 | 1148.4 | 868 / 887 | 4011 |
-| botvow/0.1 | Node.js | 423.3 | 2289 / 2831 | 1097.4 | 857 / 1159 | 4011 |
-| botvow/0.1 | Go | — | — | 2063.7 | 473 / 559 | 4011 |
-| botvow/0.3 | Python | 67.7 | 14754 / 15456 | 429.0 | 2325 / 2374 | 55215 |
-| botvow/0.3 | Node.js | 9.6 | 103180 / 131684 | 49.4 | 20135 / 21382 | 55215 |
-| botvow/0.3 | Go | — | — | 185.1 | 5362 / 5749 | 55215 |
+| botvow/0.1 | Python | 210.1 | 4755 / 4884 | 1139.0 | 871 / 905 | 4011 |
+| botvow/0.1 | Node.js | 438.8 | 2194 / 2797 | 1048.5 | 889 / 1385 | 4011 |
+| botvow/0.1 | Go | — | — | 2095.4 | 466 / 496 | 4011 |
+| botvow/0.3 | Python | 66.9 | 14920 / 15765 | 427.0 | 2329 / 2425 | 55215 |
+| botvow/0.3 | Node.js | 9.4 | 106841 / 126500 | 45.8 | 21966 / 25464 | 55215 |
+| botvow/0.3 | Go | — | — | 154.8 | 5810 / 9687 | 55215 |
 
-The chained botvow/0.3 middleware receipt is slightly larger because later receipts carry a `botvow.previous_head` hash reference. Mean chained receipt size: Python 55769 bytes, Node.js 55770 bytes, Go 55818 bytes (last receipt). Four-receipt log total: 223078 bytes.
+The chained botvow/0.3 middleware receipt is slightly larger because later receipts carry a `botvow.previous_head` hash reference. Mean chained receipt size: Python 55829 bytes, Node.js 55770 bytes, Go 55898 bytes (last receipt). Four-receipt log total: Python 223318 bytes, Node.js 223078 bytes.
 
 ## In-process vs CLI / process startup
 
@@ -83,12 +93,12 @@ In-process loops call the verifier API. CLI timings start a new process for ever
 
 | Implementation | Spec | In-process verify ops/s | CLI verify ops/s | CLI p50 (µs) |
 |---|---|---:|---:|---:|
-| Python | botvow/0.1 | 1148.4 | 8.7 | 113271 |
-| Python | botvow/0.3 | 429.0 | 8.1 | 120817 |
-| Node.js | botvow/0.1 | 1097.4 | 18.6 | 53780 |
-| Node.js | botvow/0.3 | 49.4 | 8.9 | 120270 |
-| Go (`botvow-verify`) | botvow/0.1 | 2063.7 | 438.9 | 2194 |
-| Go (`botvow-verify`) | botvow/0.3 | 185.1 | 118.7 | 8127 |
+| Python | botvow/0.1 | 1139.0 | 8.3 | 116419 |
+| Python | botvow/0.3 | 427.0 | 7.0 | 136223 |
+| Node.js | botvow/0.1 | 1048.5 | 18.2 | 54613 |
+| Node.js | botvow/0.3 | 45.8 | 7.5 | 125956 |
+| Go (`botvow-verify`) | botvow/0.1 | 2095.4 | 191.6 | 4235 |
+| Go (`botvow-verify`) | botvow/0.3 | 154.8 | 132.6 | 7493 |
 
 Python and Node CLI verify spend most of the wall time starting the runtime. Batch verify (`python3 tools/botvow.py verify DIR` and `botvow-verify verify DIR`) checks many files in one process.
 
@@ -98,12 +108,12 @@ Python and Node CLI verify spend most of the wall time starting the runtime. Bat
 
 | Benchmark | ops/s | µs/op | B/op | allocs/op |
 |---|---:|---:|---:|---:|
-| BenchmarkVerifyV01 | 1846.9 | 541.4 | 49680 | 458 |
-| BenchmarkVerifyV01Parallel | 7103.8 | 140.8 | 49670 | 458 |
-| BenchmarkVerifyV03 | 149.4 | 6692.6 | 894382 | 719 |
-| BenchmarkVerifyV03Parallel | 574.4 | 1741.1 | 894587 | 720 |
-| BenchmarkVerifyV03Chained | 153.5 | 6515.1 | 894803 | 722 |
-| BenchmarkVerifyV03ChainedParallel | 579.2 | 1726.5 | 895001 | 723 |
+| BenchmarkVerifyV01 | 1549.1 | 645.5 | 49675 | 458 |
+| BenchmarkVerifyV01Parallel | 3478.0 | 287.5 | 49672 | 458 |
+| BenchmarkVerifyV03 | 139.7 | 7158.0 | 894525 | 720 |
+| BenchmarkVerifyV03Parallel | 307.3 | 3254.2 | 894709 | 722 |
+| BenchmarkVerifyV03Chained | 170.4 | 5867.4 | 895005 | 724 |
+| BenchmarkVerifyV03ChainedParallel | 273.2 | 3660.7 | 895024 | 724 |
 
 `RunParallel` uses all 4 cores. Parallel throughput is higher; per-op latency is the wall time of one verification while other cores are busy.
 
@@ -113,36 +123,36 @@ Python and Node CLI verify spend most of the wall time starting the runtime. Bat
 |---|---:|---:|---:|
 | Single sealed botvow/0.1 | 4011 | 4011 | 4011 |
 | Single sealed botvow/0.3 | 55215 | 55215 | 55215 |
-| Chained botvow/0.3 tool-call receipt (mean of 4) | 55769 | 55770 | 55818 (last receipt) |
-| Chained botvow/0.3 log (4 receipts, total) | 223078 | 223078 | — |
+| Chained botvow/0.3 tool-call receipt (mean of 4) | 55829 | 55770 | 55898 (last receipt) |
+| Chained botvow/0.3 log (4 receipts, total) | 223318 | 223078 | — |
 
 ## Python (in-process primitives and receipts)
 
 | Operation | ops/s | p50 (µs) | p95 (µs) |
 |---|---:|---:|---:|
-| Ed25519 sign | 30998.7 | 32 | 32 |
-| Ed25519 verify | 9462.7 | 105 | 111 |
-| ML-DSA-87 sign | 3472.1 | 221 | 636 |
-| ML-DSA-87 verify | 14611.5 | 68 | 69 |
-| botvow/0.1 receipt create | 213.1 | 4685 | 4771 |
-| botvow/0.1 receipt verify | 1148.4 | 868 | 887 |
-| botvow/0.3 receipt create | 67.7 | 14754 | 15456 |
-| botvow/0.3 receipt verify | 429.0 | 2325 | 2374 |
-| botvow/0.3 chained receipt verify | 428.7 | 2326 | 2369 |
+| Ed25519 sign | 30114.3 | 32 | 41 |
+| Ed25519 verify | 9537.3 | 103 | 114 |
+| ML-DSA-87 sign | 3695.5 | 196 | 720 |
+| ML-DSA-87 verify | 14439.8 | 68 | 77 |
+| botvow/0.1 receipt create | 210.1 | 4755 | 4884 |
+| botvow/0.1 receipt verify | 1139.0 | 871 | 905 |
+| botvow/0.3 receipt create | 66.9 | 14920 | 15765 |
+| botvow/0.3 receipt verify | 427.0 | 2329 | 2425 |
+| botvow/0.3 chained receipt verify | 419.5 | 2356 | 2546 |
 
 ## Node.js (in-process primitives and receipts)
 
 | Operation | ops/s | p50 (µs) | p95 (µs) |
 |---|---:|---:|---:|
-| Ed25519 sign | 27209.2 | 35 | 47 |
-| Ed25519 verify | 9367.8 | 105 | 113 |
-| ML-DSA-87 sign | 117.6 | 7107 | 17461 |
-| ML-DSA-87 verify | 288.4 | 3737 | 4793 |
-| botvow/0.1 receipt create | 423.3 | 2289 | 2831 |
-| botvow/0.1 receipt verify | 1097.4 | 857 | 1159 |
-| botvow/0.3 receipt create | 9.6 | 103180 | 131684 |
-| botvow/0.3 receipt verify | 49.4 | 20135 | 21382 |
-| botvow/0.3 chained receipt verify | 50.3 | 19915 | 20559 |
+| Ed25519 sign | 27255.6 | 35 | 47 |
+| Ed25519 verify | 9218.2 | 105 | 119 |
+| ML-DSA-87 sign | 115.4 | 7804 | 18522 |
+| ML-DSA-87 verify | 396.2 | 2426 | 3160 |
+| botvow/0.1 receipt create | 438.8 | 2194 | 2797 |
+| botvow/0.1 receipt verify | 1048.5 | 889 | 1385 |
+| botvow/0.3 receipt create | 9.4 | 106841 | 126500 |
+| botvow/0.3 receipt verify | 45.8 | 21966 | 25464 |
+| botvow/0.3 chained receipt verify | 49.0 | 19617 | 22366 |
 
 Node.js ML-DSA-87 uses the vendored `@noble/post-quantum` 0.7.1 implementation. That library has not been independently audited.
 
@@ -150,17 +160,19 @@ Node.js ML-DSA-87 uses the vendored `@noble/post-quantum` 0.7.1 implementation. 
 
 | Operation | ops/s | p50 (µs) | p95 (µs) |
 |---|---:|---:|---:|
-| Ed25519 sign (standard library) | 47554.0 | 21 | 21 |
-| Ed25519 verify (standard library) | 20686.8 | 48 | 55 |
-| botvow/0.1 receipt verify | 2063.7 | 473 | 559 |
-| botvow/0.3 receipt verify | 185.1 | 5362 | 5749 |
-| botvow/0.3 chained receipt verify | 185.1 | 5311 | 5773 |
+| Ed25519 sign (standard library) | 47571.2 | 21 | 21 |
+| Ed25519 verify (standard library) | 21497.7 | 46 | 47 |
+| botvow/0.1 receipt verify | 2095.4 | 466 | 496 |
+| botvow/0.3 receipt verify | 154.8 | 5810 | 9687 |
+| botvow/0.3 chained receipt verify | 151.1 | 5578 | 11733 |
 
 Go does not create BotVow receipts. ML-DSA-87 verify is included in the botvow/0.3 receipt verify timings.
 
 ## Method
 
 Each in-process operation is warmed up, then timed in a loop. Latency samples are the per-call wall times. p50 and p95 are linear-interpolated percentiles of those samples, in microseconds. Throughput is iterations divided by total loop time. Receipt create includes co-signing a sealed four-entry chain. Receipt verify is a full offline verification of that chain.
+
+The conformance table times one in-process pass over all 38 official vectors after an optional warmup pass. `--quick` skips that warmup and still requires 38/38.
 
 CLI rows start one process per iteration. Go `testing.B` numbers come from `go test -bench`.
 

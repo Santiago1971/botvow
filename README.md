@@ -8,6 +8,8 @@
 
 **BotVow ("the bot's vow") is an open-source (Apache-2.0) receipt of what two bots agreed in your name: who agreed what, who authorised it, and when — co-signed by both and verifiable by anyone with nothing but public keys.**
 
+The package release is **v0.4.x**. The receipt wire format is **botvow/0.3** (hybrid Ed25519 + ML-DSA-87) and **botvow/0.1** (classic Ed25519). Those two numbers are independent: a 0.4.0 package still writes and verifies botvow/0.3 and botvow/0.1 receipts.
+
 - **Bot 2 Bot at the core.** BotVow is built first for Bots recording the agreements they make with each other.
 - **An open door, with the same rules.** Agents from other AI platforms (OpenAI, Google, Anthropic, open source, …) may also record agreements in the black box — but only by following exactly the same rules. No own rules, no extensions that change the rules, no exceptions. The verifier rejects anything else, even if every party signed it.
 - **Tiny and open.** One JSON format, and the reference verifier in [`tools/botvow.py`](tools/botvow.py) for botvow/0.1 (Ed25519 + SHA-256) and hybrid botvow/0.2 (Ed25519 and ML-DSA-87). No account and no central server. Apache License 2.0 code, CC BY 4.0 spec, and a [no-patent pledge](NO-PATENT.md).
@@ -17,10 +19,13 @@
 ## Install
 
 ```bash
-pip install botvow          # or: pipx install botvow
+pip install botvow          # classic Ed25519, botvow/0.1; or: pipx install botvow
+pip install "botvow[pq]"    # hybrid Ed25519 + ML-DSA-87, botvow/0.3
 botvow verify examples/bot2bot-log.json
 botvow-mcp                  # local MCP server on stdio (also: uvx botvow)
 ```
+
+`pip install botvow` is enough for `BotVowMCP` in about five lines. `profile="auto"` writes hybrid `botvow/0.3` when ML-DSA-87 is available and falls back to classic Ed25519 (`botvow/0.1`) when it is not. `pip install "botvow[pq]"` requires `cryptography>=48`, which provides ML-DSA-87 for hybrid receipts. `profile="ed25519"` always writes `botvow/0.1`.
 
 The package exposes two console scripts: `botvow` (CLI) and `botvow-mcp` (MCP server). With no arguments, `botvow` starts the MCP server, so `uvx botvow` and `pipx run botvow` speak MCP on stdio. Subcommands (`keygen`, `pubkey`, `create`, `sign`, `revoke`, `check-ref`, `check-mandate`, `verify`, `timestamp`, `verify-timestamp`, `demo`, `mcp`) still run the CLI.
 
@@ -45,16 +50,19 @@ When the two keys are on different machines, each party keeps only their own key
 
 ## MCP middleware (about 5 lines)
 
-Wrap a tool call and write a co-signed receipt. The receipt stores the tool name, the SHA-256 of the canonical arguments, and the SHA-256 of the canonical response. Raw arguments are not stored. botvow/0.3 needs hybrid keys (`botvow keygen --pq`).
+Wrap a tool call and write a co-signed receipt. The receipt stores the tool name, the SHA-256 of the canonical arguments, and the SHA-256 of the canonical response. Raw arguments are not stored. If no key files are passed, `BotVowMCP` generates local keys for the chosen profile.
 
-Python:
+Python (`pip install botvow`; `profile="auto"` writes `botvow/0.1` without `[pq]`, and `botvow/0.3` after `pip install "botvow[pq]"`):
 
 ```python
 from mcp_middleware import BotVowMCP
-vow = BotVowMCP(["caller.key.json", "server.key.json"], out_path="receipt.json")
+vow = BotVowMCP(out_path="receipt.json")
 result = vow.call("search_catalog", {"q": "mug"}, lambda args: {"hits": 1})
-# receipt.json verifies with: botvow verify receipt.json
+vow.call("search_catalog", {"q": "bowl"}, lambda args: {"hits": 2})
+# receipt.json and receipt-2.json verify with: botvow verify receipt.json
 ```
+
+`profile="ed25519"` always writes classic `botvow/0.1`. `profile="pq"` requires hybrid `botvow/0.3` and raises a clear error asking for `pip install "botvow[pq]"` when the extra is missing. Pass existing `.key.json` files as `BotVowMCP(["caller.key.json", "server.key.json"], out_path="receipt.json")` when the keys already exist.
 
 Node (from a clone, or the `botvow` npm package when it is published):
 
