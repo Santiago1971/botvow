@@ -39,6 +39,13 @@ inputs:
       When false, an unmatched files pattern is allowed if a mandate pair is checked.
     required: false
     default: "true"
+  trusted-keys:
+    description: >
+      Optional path to a trust store JSON file or a directory of public keys.
+      After cryptographic verification, every signer must be in this store.
+      An unlisted signer fails with untrusted_key.
+    required: false
+    default: ""
 
 outputs:
   valid:
@@ -61,4 +68,5 @@ runs:
         INPUT_MANDATE: ${{ inputs.mandate }}
         INPUT_RESULT: ${{ inputs.result }}
         INPUT_STRICT: ${{ inputs.strict }}
+        INPUT_TRUSTED_KEYS: ${{ inputs.trusted-keys }}
       run: node "${{ github.action_path }}/action/verify.mjs"

@@ -75,7 +75,7 @@ CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.5.0" ./cmd/bo
 ./botvow inspect ../../examples/bot2bot-log.json --json
 ```
 
-`verify` prints `VERIFY OK` or `REJECTED`. `chain` prints `CHAIN OK` or `CHAIN FAILED` (exit 0 only for `CHAIN OK`). `inspect` prints a read-only summary; `--json` prints the same fields as JSON. `--version` and `version` print the link-time version (`dev` unless `-X main.version=...` is set).
+`verify` prints `VERIFY OK` or `REJECTED`. `chain` prints `CHAIN OK` or `CHAIN FAILED` (exit 0 only for `CHAIN OK`). `inspect` prints a read-only summary; `--json` prints the same fields as JSON. `--trusted-keys PATH` pins authorized keys after the cryptographic check; an unlisted signer fails with `untrusted_key`. `--version` and `version` print the link-time version (`dev` unless `-X main.version=...` is set). `LoadTrustStore` and `VerifyWithTrustStore` are the library entry points.
 
 Published `v*` GitHub Releases attach `botvow-linux-amd64`, `botvow-linux-arm64`, `botvow-darwin-amd64`, `botvow-darwin-arm64`, `botvow-windows-amd64.exe` and `SHA256SUMS.txt`. The root Dockerfile builds the same static Linux CLI into a `scratch` image.
 

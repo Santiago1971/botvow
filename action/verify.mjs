@@ -18,6 +18,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkMandate, verifyReceipt } from "../js/botvow.mjs";
+import { applyTrustStore, loadTrustStore } from "../js/trust.mjs";
+
+let TRUST_STORE = null;
 
 const ROOT = process.cwd();
 
@@ -152,7 +155,7 @@ function verifyFile(filePath) {
       : `could not read JSON (${err && err.message ? err.message : err})`;
     return { ok: false, label, kind: "receipt", errors: [reason] };
   }
-  const result = verifyReceipt(receipt);
+  const result = applyTrustStore(verifyReceipt(receipt), receipt, TRUST_STORE);
   return {
     ok: result.ok,
     label,
@@ -160,6 +163,7 @@ function verifyFile(filePath) {
     errors: result.errors || [],
     spec: result.spec,
     head: result.head,
+    error: result.error || undefined,
   };
 }
 
@@ -189,12 +193,17 @@ function checkPair(mandatePath, resultPath) {
       errors: [`result: could not read JSON (${err && err.message ? err.message : err})`],
     };
   }
+  const mandateVerified = applyTrustStore(verifyReceipt(mandate), mandate, TRUST_STORE);
+  const resultVerified = applyTrustStore(verifyReceipt(result), result, TRUST_STORE);
   const checked = checkMandate(mandate, result);
+  const errors = [...(checked.errors || [])];
+  if (!mandateVerified.ok) errors.push(...(mandateVerified.errors || []).filter((err) => String(err).includes("untrusted_key")));
+  if (!resultVerified.ok) errors.push(...(resultVerified.errors || []).filter((err) => String(err).includes("untrusted_key")));
   return {
-    ok: checked.ok,
+    ok: checked.ok && mandateVerified.ok && resultVerified.ok,
     label,
     kind: "mandate",
-    errors: checked.errors || [],
+    errors,
     mandateLabel,
     resultLabel,
   };
@@ -254,6 +263,16 @@ function main() {
   const mandateRaw = env("INPUT_MANDATE").trim();
   const resultRaw = env("INPUT_RESULT").trim();
   const strict = parseBool(env("INPUT_STRICT"), true);
+  const trustedRaw = env("INPUT_TRUSTED_KEYS").trim();
+  TRUST_STORE = null;
+  if (trustedRaw) {
+    try {
+      TRUST_STORE = loadTrustStore(path.resolve(ROOT, trustedRaw));
+    } catch (err) {
+      failEarly(`trusted-keys: ${err && err.message ? err.message : err}`, trustedRaw);
+      return;
+    }
+  }
 
   const patterns = splitList(filesRaw);
   const hasMandate = mandateRaw !== "";

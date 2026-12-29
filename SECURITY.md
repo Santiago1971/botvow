@@ -43,4 +43,12 @@ node tests/test_playground_interop.mjs
 
 That test signs a `botvow/0.1` receipt with [`js/botvow-sign-browser.mjs`](js/botvow-sign-browser.mjs) and verifies it in Python, Node, Go and the browser verifier, then confirms that a 1-character tamper is rejected by all four.
 
+## Key pinning (`--trusted-keys`)
+
+`--trusted-keys PATH` is an additive verification policy. It does not change botvow/0.1 or botvow/0.3 receipts. The verifier first checks signatures, hashes and chain rules. If that succeeds, every genesis signer must match a pinned public key or `sha256:<hex>` fingerprint. A missing signer fails with `untrusted_key` and a non-zero exit. The same policy is available on the Python CLI, the Go CLI, the Node CLI (`npx botvow verify`) and the GitHub Action input `trusted-keys`.
+
+The canonical fingerprint is SHA-256 of the normalised public key material: the 32-byte Ed25519 key, or Ed25519 concatenated with ML-DSA-87 for a hybrid party. Python, Go and Node print and accept the same `sha256:<hex>` value.
+
+`botvow keygen --profile auto|ed25519|pq` writes the private key with mode 600 and prints only paths, the profile and the fingerprint.
+
 A receipt is technical evidence, with no guaranteed legal value. Demo keys are fictional.

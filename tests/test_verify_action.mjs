@@ -85,6 +85,8 @@ test("action.yml is a composite action with a required path input", () => {
   assert.match(yml, /report-path:/);
   assert.match(yml, /node "\$\{\{ github\.action_path \}\}\/verify\.mjs"/);
   assert.match(yml, /INPUT_PATH:\s*\$\{\{ inputs\.path \}\}/);
+  assert.match(yml, /trusted-keys:/);
+  assert.match(yml, /INPUT_TRUSTED_KEYS:\s*\$\{\{ inputs\.trusted-keys \}\}/);
   assert.doesNotMatch(yml, /run:.*\$\{\{\s*inputs\./);
 });
 
@@ -155,6 +157,24 @@ test("tampered receipt exits 1", () => {
 test("no matching files exits 1", () => {
   const { proc } = runAction({ INPUT_PATH: "receipts-missing/*.botvow.json" });
   assert.equal(proc.status, 1, proc.stdout + proc.stderr);
+});
+
+test("trusted-keys passes pinned receipts and fails unlisted signers with untrusted_key", () => {
+  const receipt = JSON.parse(fs.readFileSync(path.join(ROOT, VALID), "utf8"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "botvow-verify-trust-"));
+  const trusted = path.join(dir, "trusted.json");
+  const untrusted = path.join(dir, "untrusted.json");
+  fs.writeFileSync(trusted, JSON.stringify({ trusted_keys: receipt[0].content.parties }));
+  fs.writeFileSync(untrusted, JSON.stringify(["sha256:" + "00".repeat(32)]));
+  try {
+    const pass = runAction({ INPUT_PATH: VALID, INPUT_TRUSTED_KEYS: trusted });
+    assert.equal(pass.proc.status, 0, pass.proc.stdout + pass.proc.stderr);
+    const fail = runAction({ INPUT_PATH: VALID, INPUT_TRUSTED_KEYS: untrusted });
+    assert.equal(fail.proc.status, 1, fail.proc.stdout + fail.proc.stderr);
+    assert.match(fail.proc.stdout, /untrusted_key/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("report-path writes the JSON summary", () => {

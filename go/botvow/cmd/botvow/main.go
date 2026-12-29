@@ -33,9 +33,9 @@ func main() {
 
 func run(args []string) int {
 	if len(args) == 0 {
-		fmt.Fprintln(os.Stderr, "usage: botvow verify <files...> [--json]")
-		fmt.Fprintln(os.Stderr, "       botvow chain <files_or_dirs...> [--json]")
-		fmt.Fprintln(os.Stderr, "       botvow inspect <file> [--json]")
+		fmt.Fprintln(os.Stderr, "usage: botvow verify <files...> [--json] [--trusted-keys PATH]")
+		fmt.Fprintln(os.Stderr, "       botvow chain <files_or_dirs...> [--json] [--trusted-keys PATH]")
+		fmt.Fprintln(os.Stderr, "       botvow inspect <file> [--json] [--trusted-keys PATH]")
 		fmt.Fprintln(os.Stderr, "       botvow keygen --name NAME --out FILE [--pq]")
 		fmt.Fprintln(os.Stderr, "       botvow create --key A.key.json --key B.key.json --payload-sha256 HEX --summary TEXT --out FILE [--spec botvow/0.1|botvow/0.3]")
 		fmt.Fprintln(os.Stderr, "       botvow --version")
@@ -77,49 +77,65 @@ type batchReport struct {
 	Results   []fileResult `json:"results"`
 }
 
-func cmdVerify(args []string) int {
-	jsonOut := false
-	var paths []string
+func parseTrustedKeys(args []string) (rest []string, store *botvow.TrustStore, jsonOut bool, err error) {
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--json":
 			jsonOut = true
+		case "--trusted-keys":
+			if i+1 >= len(args) {
+				return nil, nil, false, fmt.Errorf("usage: --trusted-keys PATH")
+			}
+			store, err = botvow.LoadTrustStore(args[i+1])
+			if err != nil {
+				return nil, nil, false, err
+			}
+			i++
 		default:
 			if strings.HasPrefix(args[i], "-") {
-				fmt.Fprintf(os.Stderr, "unknown flag %q\n", args[i])
-				return 2
+				return nil, nil, false, fmt.Errorf("unknown flag %q", args[i])
 			}
-			paths = append(paths, args[i])
+			rest = append(rest, args[i])
 		}
 	}
+	return rest, store, jsonOut, nil
+}
+
+func cmdVerify(args []string) int {
+	paths, store, jsonOut, err := parseTrustedKeys(args)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err.Error())
+		return 2
+	}
 	if len(paths) == 0 {
-		fmt.Fprintln(os.Stderr, "usage: botvow verify <files...> [--json]")
+		fmt.Fprintln(os.Stderr, "usage: botvow verify <files...> [--json] [--trusted-keys PATH]")
 		return 2
 	}
 	batch := len(paths) > 1
 	if !batch {
-		info, err := os.Stat(paths[0])
-		if err == nil && info.IsDir() {
+		info, statErr := os.Stat(paths[0])
+		if statErr == nil && info.IsDir() {
 			batch = true
 		}
 	}
 	if batch {
-		return cmdVerifyBatch(paths, jsonOut)
+		return cmdVerifyBatch(paths, jsonOut, store)
 	}
-	return cmdVerifyOne(paths[0], jsonOut)
+	return cmdVerifyOne(paths[0], jsonOut, store)
 }
 
-func cmdVerifyOne(path string, jsonOut bool) int {
+func cmdVerifyOne(path string, jsonOut bool, store *botvow.TrustStore) int {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		return 1
 	}
-	result, err := botvow.VerifyChain(data)
+	result, err := botvow.VerifyWithOptions(data, botvow.VerifyOptions{TrustStore: store})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		return 1
 	}
+	untrusted := botvow.ReceiptHasUntrustedKey(result.Errors)
 	if jsonOut {
 		payload := map[string]any{
 			"ok":                result.OK,
@@ -129,6 +145,10 @@ func cmdVerifyOne(path string, jsonOut bool) int {
 			"valid_through_seq": result.ValidThroughSeq,
 			"as_of_ts":          result.AsOfTS,
 			"spec":              result.Spec,
+		}
+		if untrusted {
+			payload["error"] = botvow.UntrustedKey
+			payload["reason"] = botvow.UntrustedKey
 		}
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
@@ -140,6 +160,9 @@ func cmdVerifyOne(path string, jsonOut bool) int {
 	}
 	if !result.OK {
 		fmt.Println("REJECTED")
+		if untrusted {
+			fmt.Println(botvow.UntrustedKey)
+		}
 		for _, e := range result.Errors {
 			fmt.Println(" - " + e)
 		}
@@ -194,12 +217,12 @@ func collectJSON(inputs []string) ([]string, []fileResult) {
 	return paths, problems
 }
 
-func verifyPath(path string) fileResult {
+func verifyPath(path string, store *botvow.TrustStore) fileResult {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return fileResult{File: path, Errors: []string{err.Error()}}
 	}
-	result, err := botvow.VerifyChain(data)
+	result, err := botvow.VerifyWithOptions(data, botvow.VerifyOptions{TrustStore: store})
 	if err != nil {
 		return fileResult{File: path, Errors: []string{err.Error()}}
 	}
@@ -210,12 +233,12 @@ func verifyPath(path string) fileResult {
 	return row
 }
 
-func cmdVerifyBatch(inputs []string, jsonOut bool) int {
+func cmdVerifyBatch(inputs []string, jsonOut bool, store *botvow.TrustStore) int {
 	started := time.Now()
 	paths, problems := collectJSON(inputs)
 	results := make([]fileResult, 0, len(paths)+len(problems))
 	for _, path := range paths {
-		results = append(results, verifyPath(path))
+		results = append(results, verifyPath(path, store))
 	}
 	results = append(results, problems...)
 	sort.Slice(results, func(i, j int) bool { return results[i].File < results[j].File })
@@ -259,25 +282,17 @@ func cmdVerifyBatch(inputs []string, jsonOut bool) int {
 }
 
 func cmdChain(args []string) int {
-	jsonOut := false
-	var paths []string
-	for _, arg := range args {
-		if arg == "--json" {
-			jsonOut = true
-			continue
-		}
-		if strings.HasPrefix(arg, "-") {
-			fmt.Fprintf(os.Stderr, "unknown flag %q\n", arg)
-			return 2
-		}
-		paths = append(paths, arg)
+	paths, store, jsonOut, err := parseTrustedKeys(args)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err.Error())
+		return 2
 	}
 	if len(paths) == 0 {
 		fmt.Fprintln(os.Stderr, "error: chain needs a receipt file, a list of files, or a directory")
 		return 1
 	}
 	collected, skipped, problems := botvow.CollectReceiptPaths(paths)
-	report := botvow.AuditChain(collected, problems)
+	report := botvow.AuditChainWithTrustStore(collected, problems, store)
 	if !jsonOut {
 		for _, path := range skipped {
 			fmt.Fprintf(os.Stderr, "skipped %s (not a BotVow receipt)\n", path)
@@ -311,44 +326,45 @@ func cmdChain(args []string) int {
 	if report.OK {
 		return 0
 	}
+	if botvow.ReceiptHasUntrustedKey(report.Errors) && !jsonOut {
+		fmt.Println(botvow.UntrustedKey)
+	}
 	return 1
 }
 
 func cmdInspect(args []string) int {
-	jsonOut := false
-	path := ""
-	for _, arg := range args {
-		if arg == "--json" {
-			jsonOut = true
-			continue
-		}
-		if strings.HasPrefix(arg, "-") {
-			fmt.Fprintf(os.Stderr, "unknown flag %q\n", arg)
-			return 2
-		}
-		if path != "" {
-			fmt.Fprintln(os.Stderr, "usage: botvow inspect <file> [--json]")
-			return 2
-		}
-		path = arg
-	}
-	if path == "" {
-		fmt.Fprintln(os.Stderr, "usage: botvow inspect <file> [--json]")
+	paths, store, jsonOut, err := parseTrustedKeys(args)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err.Error())
 		return 2
 	}
+	if len(paths) != 1 {
+		fmt.Fprintln(os.Stderr, "usage: botvow inspect <file> [--json] [--trusted-keys PATH]")
+		return 2
+	}
+	path := paths[0]
 	if _, err := os.Stat(path); err != nil {
 		fmt.Fprintf(os.Stderr, "error: %s: not found\n", path)
 		return 1
 	}
-	report, err := botvow.InspectFile(path)
+	var report *botvow.InspectReport
+	if store != nil {
+		report, err = botvow.InspectFileWithTrustStore(path, store)
+	} else {
+		report, err = botvow.InspectFile(path)
+	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %s: malformed JSON (%v)\n", path, err)
 		return 1
 	}
+	untrusted := store != nil && botvow.ReceiptHasUntrustedKey(report.Errors)
 	if jsonOut {
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(report)
+		if untrusted {
+			return 1
+		}
 		return 0
 	}
 	fmt.Printf("file %s\n", report.File)
@@ -366,6 +382,9 @@ func cmdInspect(args []string) int {
 		}
 		if party.MLDSA87 != nil {
 			line += fmt.Sprintf("  mldsa87=%v", party.MLDSA87)
+		}
+		if party.Fingerprint != "" {
+			line += "  fingerprint=" + party.Fingerprint
 		}
 		fmt.Println(line)
 	}
@@ -403,6 +422,10 @@ func cmdInspect(args []string) int {
 	fmt.Printf("valid %v\n", report.Valid)
 	for _, err := range report.Errors {
 		fmt.Println(" - " + err)
+	}
+	if untrusted {
+		fmt.Println(botvow.UntrustedKey)
+		return 1
 	}
 	return 0
 }

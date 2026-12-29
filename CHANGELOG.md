@@ -4,6 +4,12 @@
 
 Milestone package release. The botvow/0.1 and botvow/0.3 wire formats are unchanged. There are no format or breaking API changes.
 
+Sprint 12 (package version remains 0.5.0):
+
+- **Additive `--trusted-keys`:** Python, Go, Node and the GitHub Action can pin authorized public keys or `sha256:<hex>` fingerprints. Cryptographic verification still runs first. An unlisted signer fails with `untrusted_key`.
+- **`botvow keygen --profile auto|ed25519|pq`:** writes a mode-600 private key and a public `.pub.json` with the canonical fingerprint. Private key material is not printed.
+- **Node CLI:** `js/cli.mjs` provides `verify`, `inspect` and `demo` (`npx botvow`).
+
 This release consolidates the leap from v0.4.x to v0.5.0:
 
 - **Go SDK native signer:** `go/botvow` generates Ed25519 and hybrid ML-DSA-87 keys and signs botvow/0.1 and botvow/0.3 receipts with the local pure-Go ML-DSA implementation. `tests/test_go_signer_interop.py` signs in Go and verifies in Python, Node and Go, then checks that a one-character tamper is rejected.

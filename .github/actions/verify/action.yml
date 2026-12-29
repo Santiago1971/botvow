@@ -22,6 +22,14 @@ inputs:
     description: Optional path to write the JSON verification report.
     required: false
     default: ""
+  trusted-keys:
+    description: >
+      Optional path to a trust store JSON file or a directory of public keys.
+      Passed through as the additive --trusted-keys policy: after cryptographic
+      verification, every signer must be in this store. An unlisted signer
+      fails with untrusted_key.
+    required: false
+    default: ""
 
 outputs:
   report:
@@ -42,4 +50,5 @@ runs:
       env:
         INPUT_PATH: ${{ inputs.path }}
         INPUT_REPORT_PATH: ${{ inputs.report-path }}
+        INPUT_TRUSTED_KEYS: ${{ inputs.trusted-keys }}
       run: node "${{ github.action_path }}/verify.mjs"
