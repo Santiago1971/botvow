@@ -5,6 +5,7 @@
 <!-- mcp-name: io.github.Santiago1971/botvow -->
 
 [![Santiago1971/botvow MCP server](https://glama.ai/mcp/servers/Santiago1971/botvow/badges/score.svg)](https://glama.ai/mcp/servers/Santiago1971/botvow)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Santiago1971/botvow/badge)](https://scorecard.dev/viewer/?uri=github.com/Santiago1971/botvow)
 
 **BotVow ("the bot's vow") is an open-source (Apache-2.0) receipt of what two bots agreed in your name: who agreed what, who authorised it, and when — co-signed by both and verifiable by anyone with nothing but public keys.**
 
@@ -15,6 +16,17 @@ The package release is **v0.6.1**. The receipt wire format is **botvow/0.3** (hy
 - **Tiny and open.** One JSON format, and the reference verifier in [`tools/botvow.py`](tools/botvow.py) for botvow/0.1 (Ed25519 + SHA-256) and hybrid botvow/0.2 (Ed25519 and ML-DSA-87). No account and no central server. Apache License 2.0 code, CC BY 4.0 spec, and a [no-patent pledge](NO-PATENT.md).
 
 > **What this is not.** BotVow is evidence, not a notary, a timestamping authority or a contract. It shows that the listed keys signed the listed content in the listed order. It does not prove who controls a key, that every message was recorded, or that a summary is true.
+
+## Trust signals
+
+These items are public facts about this repository.
+
+- **OpenSSF Scorecard:** weekly scan results are published at [scorecard.dev/viewer/?uri=github.com/Santiago1971/botvow](https://scorecard.dev/viewer/?uri=github.com/Santiago1971/botvow).
+- **CodeQL code scanning:** GitHub Actions runs CodeQL on Python, Go, JavaScript/TypeScript and Rust.
+- **SLSA build provenance attestations:** a `v*` GitHub Release attests the five static Go binaries and the Python wheel and sdist. Verify a downloaded file with `gh attestation verify <file> --repo Santiago1971/botvow`.
+- **CycloneDX SBOM:** the same release attaches `botvow-go.cdx.json` and `botvow-python.cdx.json`.
+- **Fuzzing:** Go native fuzz targets `FuzzVerify` and `FuzzCanonicalize`, plus the Python and Node adversarial suites in [`SECURITY.md`](SECURITY.md).
+- **Independent implementations verified in CI:** Python, Go, Rust, Node/Browser, and the WASM build of the Rust verifier.
 
 ## Install
 

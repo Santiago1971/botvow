@@ -55,6 +55,10 @@ class DevPageTests(unittest.TestCase):
         self.assertIn("SignMiddleware", html)
         self.assertIn("/js/dev.js", html)
         self.assertIn("gh attestation verify botvow-linux-amd64 --repo Santiago1971/botvow", html)
+        self.assertIn('id="trust-signals"', html)
+        self.assertIn("https://scorecard.dev/viewer/?uri=github.com/Santiago1971/botvow", html)
+        self.assertIn("gh attestation verify", html)
+        self.assertIn("WASM", html)
 
     def test_interop_matrix_uses_benchmark_numbers(self):
         html = read("docs/dev/index.html")
@@ -83,6 +87,14 @@ class DevPageTests(unittest.TestCase):
             "dev.matrix.yes",
             "dev.prov.h3",
             "dev.prov.p",
+            "dev.signals.h2",
+            "dev.signals.p",
+            "dev.signals.scorecard",
+            "dev.signals.codeql",
+            "dev.signals.slsa",
+            "dev.signals.sbom",
+            "dev.signals.fuzz",
+            "dev.signals.impl",
         ):
             self.assertEqual(strings.count(f"'{key}'"), 3, key)
         self.assertEqual(strings.count("v0.6.1 · Código aberto (Apache-2.0)"), 1)

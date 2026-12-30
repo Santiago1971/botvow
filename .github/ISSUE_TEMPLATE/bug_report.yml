@@ -1,0 +1,57 @@
+name: Bug report
+description: Report a defect in BotVow tools, docs, or CI.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report an unfixed security problem in a public issue.
+        Follow SECURITY.md instead.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What went wrong, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Commands, inputs, and the receipt or file names involved. Do not paste private keys.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package or commit
+      description: For example v0.6.1 or a commit SHA.
+    validations:
+      required: true
+  - type: dropdown
+    id: implementation
+    attributes:
+      label: Implementation
+      options:
+        - Python
+        - Go
+        - Rust
+        - Node / Browser
+        - WASM
+        - GitHub Action
+        - Other
+    validations:
+      required: true

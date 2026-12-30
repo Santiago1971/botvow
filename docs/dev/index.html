@@ -205,6 +205,20 @@ const checked = applyTrustStore(verified, receipt, store);</code></pre>
   <p class="matrix-links"><a href="https://github.com/Santiago1971/botvow/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a></p>
 </section>
 
+<section aria-labelledby="trust-signals">
+  <h2 id="trust-signals" data-i18n="dev.signals.h2">Sinais de confiança</h2>
+  <p data-i18n="dev.signals.p">Factos públicos deste repositório.</p>
+  <ul>
+    <li data-i18n="dev.signals.scorecard">OpenSSF Scorecard: o resultado semanal está em scorecard.dev.</li>
+    <li data-i18n="dev.signals.codeql">CodeQL: a análise de código cobre Python, Go, JavaScript/TypeScript e Rust.</li>
+    <li data-i18n="dev.signals.slsa">Atestações de proveniência SLSA: uma GitHub Release com tag v* atesta os cinco binários Go e o wheel e o sdist Python. Confirma um ficheiro com gh attestation verify FICHEIRO --repo Santiago1971/botvow.</li>
+    <li data-i18n="dev.signals.sbom">SBOM CycloneDX: a mesma release anexa botvow-go.cdx.json e botvow-python.cdx.json.</li>
+    <li data-i18n="dev.signals.fuzz">Fuzzing: alvos nativos Go FuzzVerify e FuzzCanonicalize, e as suites adversariais Python e Node.</li>
+    <li data-i18n="dev.signals.impl">Implementações independentes verificadas em CI: Python, Go, Rust, Node/Browser e o build WASM do verificador Rust.</li>
+  </ul>
+  <p><a href="https://scorecard.dev/viewer/?uri=github.com/Santiago1971/botvow">OpenSSF Scorecard</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/SECURITY.md">SECURITY.md</a></p>
+</section>
+
 <section aria-labelledby="cli">
   <h2 id="cli" data-i18n="dev.cli.h2">CLI</h2>
   <pre><code>pip install botvow          # Ed25519 clássico, botvow/0.1
