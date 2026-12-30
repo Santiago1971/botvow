@@ -54,6 +54,7 @@ class DevPageTests(unittest.TestCase):
         self.assertIn("trusted-keys: trust/allowed.json", html)
         self.assertIn("SignMiddleware", html)
         self.assertIn("/js/dev.js", html)
+        self.assertIn("gh attestation verify botvow-linux-amd64 --repo Santiago1971/botvow", html)
 
     def test_interop_matrix_uses_benchmark_numbers(self):
         html = read("docs/dev/index.html")
@@ -80,6 +81,8 @@ class DevPageTests(unittest.TestCase):
             "dev.qs.copy",
             "dev.matrix.h2",
             "dev.matrix.yes",
+            "dev.prov.h3",
+            "dev.prov.p",
         ):
             self.assertEqual(strings.count(f"'{key}'"), 3, key)
         self.assertEqual(strings.count("v0.6.0 · Código aberto (Apache-2.0)"), 1)

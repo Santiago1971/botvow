@@ -12,11 +12,18 @@ from __future__ import annotations
 
 import inspect
 import json
+from typing import Any, Protocol
 
 from common import BotVowMCP, arguments_from_call, canonical_result, record_handler, tool_name_of
 
 
-def wrap_function_tool(vow, tool, name=None):
+class FunctionToolLike(Protocol):
+    name: str
+
+    async def on_invoke_tool(self, ctx: Any, input_json: Any) -> Any: ...
+
+
+def wrap_function_tool(vow: BotVowMCP, tool: Any, name: str | None = None) -> Any:
     """Wrap a function or a FunctionTool with on_invoke_tool.
 
     Copy-paste:
@@ -30,7 +37,7 @@ def wrap_function_tool(vow, tool, name=None):
         original = tool.on_invoke_tool
         original_call = tool.__call__ if callable(tool) else None
 
-        async def on_invoke_tool(ctx, input_json):
+        async def on_invoke_tool(ctx: Any, input_json: Any) -> Any:
             arguments = arguments_from_call((input_json,), {})
             result = original(ctx, input_json)
             if inspect.isawaitable(result):
@@ -39,7 +46,7 @@ def wrap_function_tool(vow, tool, name=None):
             vow.call(tool_name, arguments, lambda _a: recorded)
             return result
 
-        def wrapped_call(*args, **kwargs):
+        def wrapped_call(*args: Any, **kwargs: Any) -> Any:
             arguments = arguments_from_call(args, kwargs)
             result = original_call(*args, **kwargs) if original_call else original(None, arguments)
             if inspect.isawaitable(result):
@@ -55,7 +62,7 @@ def wrap_function_tool(vow, tool, name=None):
         return tool
 
     if inspect.iscoroutinefunction(tool):
-        async def wrapped(*args, **kwargs):
+        async def wrapped(*args: Any, **kwargs: Any) -> Any:
             arguments = arguments_from_call(args, kwargs)
             result = tool(*args, **kwargs)
             if inspect.isawaitable(result):
@@ -71,10 +78,10 @@ def wrap_function_tool(vow, tool, name=None):
     return record_handler(vow, tool_name, tool)
 
 
-def recorded_function_tool(vow, name=None):
+def recorded_function_tool(vow: BotVowMCP, name: str | None = None) -> Any:
     """Decorator: @recorded_function_tool(vow) above a tool function."""
 
-    def decorator(fn):
+    def decorator(fn: Any) -> Any:
         return wrap_function_tool(vow, fn, name=name or getattr(fn, "__name__", None))
 
     return decorator
@@ -86,15 +93,15 @@ class BotVowToolHooks:
     Prefer wrap_function_tool so the receipt is written even if a hook is skipped.
     """
 
-    def __init__(self, vow):
+    def __init__(self, vow: BotVowMCP) -> None:
         self.vow = vow
-        self._pending = {}
+        self._pending: dict[int, str] = {}
 
-    async def on_tool_start(self, context, agent, tool):
+    async def on_tool_start(self, context: Any, agent: Any, tool: Any) -> None:
         name = tool_name_of(tool, "function_tool")
         self._pending[id(tool)] = name
 
-    async def on_tool_end(self, context, agent, tool, result):
+    async def on_tool_end(self, context: Any, agent: Any, tool: Any, result: Any) -> None:
         name = self._pending.pop(id(tool), tool_name_of(tool, "function_tool"))
         arguments = {}
         if context is not None:
@@ -108,11 +115,11 @@ class BotVowToolHooks:
 class StubFunctionTool:
     """Duck-typed OpenAI Agents FunctionTool used when openai-agents is absent."""
 
-    def __init__(self, name, fn):
+    def __init__(self, name: str, fn: Any) -> None:
         self.name = name
         self._fn = fn
 
-    async def on_invoke_tool(self, ctx, input_json):
+    async def on_invoke_tool(self, ctx: Any, input_json: Any) -> Any:
         if isinstance(input_json, str):
             args = json.loads(input_json) if input_json.strip() else {}
         elif isinstance(input_json, dict):
@@ -124,7 +131,7 @@ class StubFunctionTool:
             result = await result
         return result
 
-    def __call__(self, **kwargs):
+    def __call__(self, **kwargs: Any) -> Any:
         return self._fn(**kwargs)
 
 

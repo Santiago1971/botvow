@@ -264,6 +264,11 @@ npx botvow demo
 chmod +x botvow-linux-amd64
 ./botvow-linux-amd64 --version
 ./botvow-linux-amd64 verify receipt.json</code></pre>
+  <h3 data-i18n="dev.prov.h3">Proveniência e SBOM</h3>
+  <p data-i18n="dev.prov.p">A partir da próxima GitHub Release com tag v*, os cinco binários Go e o wheel e o sdist Python levam atestações de proveniência. As releases anteriores têm só os checksums. Confirma um ficheiro com gh attestation verify FICHEIRO --repo Santiago1971/botvow. A mesma release anexa botvow-go.cdx.json e botvow-python.cdx.json. Abre o JSON CycloneDX e lê bomFormat, specVersion e a lista components (name, version, purl). O SBOM é um inventário da construção; não substitui botvow verify.</p>
+  <pre><code>gh attestation verify botvow-linux-amd64 --repo Santiago1971/botvow
+gh attestation verify botvow-0.6.0-py3-none-any.whl --repo Santiago1971/botvow
+gh attestation verify botvow-0.6.0.tar.gz --repo Santiago1971/botvow</code></pre>
   <p data-i18n="dev.docker.p">O Dockerfile na raiz é multi-stage: golang:1.23-alpine compila o CLI estático e scratch fica só com /botvow. Serve CI/CD e Kubernetes. A imagem do servidor MCP local está em Dockerfile.mcp.</p>
   <pre><code>docker build --build-arg VERSION=0.6.0 -t botvow:0.6.0 .
 docker run --rm botvow:0.6.0 --version
