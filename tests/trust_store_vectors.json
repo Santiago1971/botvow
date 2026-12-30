@@ -1,0 +1,911 @@
+{
+  "spec": "botvow/0.1",
+  "note": "Shared Sprint 13 trust-store lifecycle vectors. Receipts are signed botvow/0.1 logs. This file contains public keys and fingerprints only.",
+  "parties": {
+    "a": {
+      "kid": "ed25519:2a0ebc4f7a2d0fa6",
+      "name": "Lifecycle Bot A (fictional)",
+      "pubkey": "32YavfhQbThwUh5iZ5BTcXt1NKaItw7E4cfL5qskcXM",
+      "kind": "bot",
+      "platform": "bot",
+      "fingerprint": "sha256:2a0ebc4f7a2d0fa64eeeedb13df828cf34b443c94bebc95b87d978b32c9cbeed"
+    },
+    "b": {
+      "kid": "ed25519:6f48e40749fcc4da",
+      "name": "Lifecycle Bot B (fictional)",
+      "pubkey": "_2XXBEnpVE73wnaGRLr6oymozE-_AqGNAYxF-guZs3A",
+      "kind": "bot",
+      "platform": "bot",
+      "fingerprint": "sha256:6f48e40749fcc4daef22253da9ea7136d7f5136bd47e8bff420a346d015ea35b"
+    }
+  },
+  "receipts": {
+    "inside_window": [
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 0,
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ts": "2026-06-15T12:00:00Z",
+        "type": "genesis",
+        "author": "ed25519:2a0ebc4f7a2d0fa6",
+        "content": {
+          "purpose": "delivery",
+          "parties": [
+            {
+              "kid": "ed25519:2a0ebc4f7a2d0fa6",
+              "name": "Lifecycle Bot A (fictional)",
+              "pubkey": "32YavfhQbThwUh5iZ5BTcXt1NKaItw7E4cfL5qskcXM",
+              "kind": "bot",
+              "platform": "bot"
+            },
+            {
+              "kid": "ed25519:6f48e40749fcc4da",
+              "name": "Lifecycle Bot B (fictional)",
+              "pubkey": "_2XXBEnpVE73wnaGRLr6oymozE-_AqGNAYxF-guZs3A",
+              "kind": "bot",
+              "platform": "bot"
+            }
+          ],
+          "privacy": "hashes-only for raw messages; summaries only with consent of both parties"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "O6bbIeSEgHng3DwGr3COHayY_14i3oVJpblBS9EZdwXHuX3wnwGyH21hcDhz64PjdrND9Dtddcwk6jqYerAdAA"
+          },
+          {
+            "kid": "ed25519:6f48e40749fcc4da",
+            "alg": "Ed25519",
+            "sig": "BGZ4w6SCuPwivgKFEOKf4CRlywzJ7Rlp1us0o4qpDF6-lKbzW4sL-1MwBGVl_arbeQ2_NfFpvKjpDwNsFjZgDg"
+          }
+        ],
+        "entry_hash": "2da7b1399656d6d42d1c2697a851086b1bde9541d770b76d35674b3555641afe"
+      },
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 1,
+        "prev_hash": "2da7b1399656d6d42d1c2697a851086b1bde9541d770b76d35674b3555641afe",
+        "ts": "2026-06-15T12:00:00Z",
+        "type": "proposal",
+        "author": "ed25519:2a0ebc4f7a2d0fa6",
+        "content": {
+          "payload_sha256": "abababababababababababababababababababababababababababababababab"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "1E_ay0-3VbjBJsy9YD1sVg78G_vlCQZnuFsuR_IISnut4f9dBm3_jHPwXdOjg4wHyyQG6c0cVn-1vhzKTHLYDQ"
+          }
+        ],
+        "entry_hash": "48f7ef18c2a354bbdb72f541f601bd005fe0e65f5bdd5192b7c2744c5b3d80c4"
+      },
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 2,
+        "prev_hash": "48f7ef18c2a354bbdb72f541f601bd005fe0e65f5bdd5192b7c2744c5b3d80c4",
+        "ts": "2026-06-15T12:00:00Z",
+        "type": "agreement",
+        "author": "ed25519:2a0ebc4f7a2d0fa6",
+        "content": {
+          "summary": "Lifecycle Bot A delivered a fictional payload inside the validity window.",
+          "summary_sha256": "ef2e72d78dcb4d6459963348536a71c504fd81131bc6b9612ad8a9d0d75e3f91",
+          "consent_to_publish_summary": true,
+          "payload_sha256": "abababababababababababababababababababababababababababababababab"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "AeajvgBDGrrGaVZJzPQf8PTqRlHZmWeBgE_2JdA_GyWJGl1PzFSnLQUUWbNJk7rBl1RL-4o19HTGglKlYegLAw"
+          },
+          {
+            "kid": "ed25519:6f48e40749fcc4da",
+            "alg": "Ed25519",
+            "sig": "endlan_ZGfq-FJ05N8dDdUh6cBQGnujZHg8FJMq9t6ER0wl3BJ-S04vWwzzZ639J8pecJ3dEI45lo7yiRqChAg"
+          }
+        ],
+        "entry_hash": "3f6c614796a77733e3807a3ba76902e7c5b36d4f9cee8888f92372fa1f96e1a1"
+      },
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 3,
+        "prev_hash": "3f6c614796a77733e3807a3ba76902e7c5b36d4f9cee8888f92372fa1f96e1a1",
+        "ts": "2026-06-15T12:00:00Z",
+        "type": "seal",
+        "author": "ed25519:6f48e40749fcc4da",
+        "content": {
+          "entries": 3,
+          "note": "chain closed by both parties"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "TWdQnPcreibNk8Oj6tBpmzVOOgVePxFlMqc8hLjKeM43JImKr7zKSFzFKsPVPuvupcD2MzNYajvEUMCo3OSVAw"
+          },
+          {
+            "kid": "ed25519:6f48e40749fcc4da",
+            "alg": "Ed25519",
+            "sig": "qZ9DKDlT47JSlv5DXHrk_ncwcTHKYyU5Zrwrd1tzSSj1rVTN5--JOJD8fCOj1hgxILdOCzeA8jb9wDElfoxnDA"
+          }
+        ],
+        "entry_hash": "7e674f931ad14743323c27bb211567a45b4aed40d30438e299af67b30c0ba3a3"
+      }
+    ],
+    "before_not_before": [
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 0,
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ts": "2025-12-15T12:00:00Z",
+        "type": "genesis",
+        "author": "ed25519:2a0ebc4f7a2d0fa6",
+        "content": {
+          "purpose": "delivery",
+          "parties": [
+            {
+              "kid": "ed25519:2a0ebc4f7a2d0fa6",
+              "name": "Lifecycle Bot A (fictional)",
+              "pubkey": "32YavfhQbThwUh5iZ5BTcXt1NKaItw7E4cfL5qskcXM",
+              "kind": "bot",
+              "platform": "bot"
+            },
+            {
+              "kid": "ed25519:6f48e40749fcc4da",
+              "name": "Lifecycle Bot B (fictional)",
+              "pubkey": "_2XXBEnpVE73wnaGRLr6oymozE-_AqGNAYxF-guZs3A",
+              "kind": "bot",
+              "platform": "bot"
+            }
+          ],
+          "privacy": "hashes-only for raw messages; summaries only with consent of both parties"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "9AtnJtHH2wWYTWEn42yQyNkN-NFPfI2QJP4ZIz6QlWfAuqsPXxPzINfEQGHmdlh1iYA6lo7rl1AV2XuWsoI8Ag"
+          },
+          {
+            "kid": "ed25519:6f48e40749fcc4da",
+            "alg": "Ed25519",
+            "sig": "mzVAYj9vX0or6qxbXhE1-r3DJmryz-YcZumQQJ4Y_shTZ_8p0DEMYgYRI4anYdpH4HuFiOLz5dfDxMwNiCZHDw"
+          }
+        ],
+        "entry_hash": "0dead932f8cfd6257b9b5c87772dd41702b7e1a1c4940ad781a5507180f484d0"
+      },
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 1,
+        "prev_hash": "0dead932f8cfd6257b9b5c87772dd41702b7e1a1c4940ad781a5507180f484d0",
+        "ts": "2025-12-15T12:00:00Z",
+        "type": "proposal",
+        "author": "ed25519:2a0ebc4f7a2d0fa6",
+        "content": {
+          "payload_sha256": "abababababababababababababababababababababababababababababababab"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "-GSjw5livrSmOSXbZsnn2rGHM_yMy_tyzgBy1jaGsCp-qRspQTSG-S7qGgxNeRYLi6uTokm8GmRnrkkt-JCUDQ"
+          }
+        ],
+        "entry_hash": "d93a7d06ab362eef221744ca0fc976e805e0e2d9e4201e781ddc031a00e8b29b"
+      },
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 2,
+        "prev_hash": "d93a7d06ab362eef221744ca0fc976e805e0e2d9e4201e781ddc031a00e8b29b",
+        "ts": "2025-12-15T12:00:00Z",
+        "type": "agreement",
+        "author": "ed25519:2a0ebc4f7a2d0fa6",
+        "content": {
+          "summary": "Lifecycle Bot A delivered a fictional payload before not_before.",
+          "summary_sha256": "7cadee29232db64e22a5d2e16ba65ee2c8b1be95ac945ab3e71d540d6b47c70b",
+          "consent_to_publish_summary": true,
+          "payload_sha256": "abababababababababababababababababababababababababababababababab"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "ZNQpBteq2xZOwiChx8H8RXFNnPPca7oZAXIW1iAn1qTWVoe1gdvsC4iDTvLrlegpyqpMDrcwKSAwkhL4JVOrBg"
+          },
+          {
+            "kid": "ed25519:6f48e40749fcc4da",
+            "alg": "Ed25519",
+            "sig": "0FV__IxkFWTeZA5i9h_9TzRJysEMeD9WQJQmrN52l5v1l04jkdEoz223JRnGqMQYt2ovoYtbVm0dhV67_T2sCA"
+          }
+        ],
+        "entry_hash": "9a8294dc9efde7255284d712a6c834de32271502ed7d0b9dd966da638417bd1d"
+      },
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 3,
+        "prev_hash": "9a8294dc9efde7255284d712a6c834de32271502ed7d0b9dd966da638417bd1d",
+        "ts": "2025-12-15T12:00:00Z",
+        "type": "seal",
+        "author": "ed25519:6f48e40749fcc4da",
+        "content": {
+          "entries": 3,
+          "note": "chain closed by both parties"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "4n4LR6t49nk0NQPra1kJ6FxTGeGHAG9gMwjRgG9v7Onf_kCZMBrDwDUPYIJLC4vAjsx0ByTsD5dLd_H0PUR4Dw"
+          },
+          {
+            "kid": "ed25519:6f48e40749fcc4da",
+            "alg": "Ed25519",
+            "sig": "mNt_KtQTpVDsV2m-CBScJQc1K15ubDmOD7zTB52sAVWX-siOgcD2pjIhBVtIfdUSqjL4SAm2QiJmPp_4juKvAA"
+          }
+        ],
+        "entry_hash": "499de8cfb0766edb3c0fafdc2e3cfc526c2b8a7b7e0208aa910d29125c825564"
+      }
+    ],
+    "after_not_after": [
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 0,
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ts": "2027-01-15T12:00:00Z",
+        "type": "genesis",
+        "author": "ed25519:2a0ebc4f7a2d0fa6",
+        "content": {
+          "purpose": "delivery",
+          "parties": [
+            {
+              "kid": "ed25519:2a0ebc4f7a2d0fa6",
+              "name": "Lifecycle Bot A (fictional)",
+              "pubkey": "32YavfhQbThwUh5iZ5BTcXt1NKaItw7E4cfL5qskcXM",
+              "kind": "bot",
+              "platform": "bot"
+            },
+            {
+              "kid": "ed25519:6f48e40749fcc4da",
+              "name": "Lifecycle Bot B (fictional)",
+              "pubkey": "_2XXBEnpVE73wnaGRLr6oymozE-_AqGNAYxF-guZs3A",
+              "kind": "bot",
+              "platform": "bot"
+            }
+          ],
+          "privacy": "hashes-only for raw messages; summaries only with consent of both parties"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "osMYH_9HwaLyiGOSsD6ylIKERGreOYUY1koUjZLybk719elwybU2IwM9M-FtkNh6EXMTF43hA8QM7aqMoxjxAg"
+          },
+          {
+            "kid": "ed25519:6f48e40749fcc4da",
+            "alg": "Ed25519",
+            "sig": "tbzjvEWRhufp0XNMoaw4NO30R2qJ_0j07Ez-EZocAJkms9ObNjmLdrxondX2ewG25lvPYXagaZPSBZqva4GPBg"
+          }
+        ],
+        "entry_hash": "77c19ca630da2127e9797f1fb12c3cd842dd81b83b9101965cae2e88c41a0f1f"
+      },
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 1,
+        "prev_hash": "77c19ca630da2127e9797f1fb12c3cd842dd81b83b9101965cae2e88c41a0f1f",
+        "ts": "2027-01-15T12:00:00Z",
+        "type": "proposal",
+        "author": "ed25519:2a0ebc4f7a2d0fa6",
+        "content": {
+          "payload_sha256": "abababababababababababababababababababababababababababababababab"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "XhKKViKMgBGgoGzxD0Fxu30DT69qoh8J042UYikaN6SuR8JsGFdhooYMiWqHBPfpF3eI7NPuKRzR59ts_PR7Aw"
+          }
+        ],
+        "entry_hash": "30d7658132a5e7aec751dc84445178b054fdebe59ca35109c7c62e7c8a343f70"
+      },
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 2,
+        "prev_hash": "30d7658132a5e7aec751dc84445178b054fdebe59ca35109c7c62e7c8a343f70",
+        "ts": "2027-01-15T12:00:00Z",
+        "type": "agreement",
+        "author": "ed25519:2a0ebc4f7a2d0fa6",
+        "content": {
+          "summary": "Lifecycle Bot A delivered a fictional payload after not_after.",
+          "summary_sha256": "3118b86d91e14e743ee5e89cfb5e9b9bfa5c6a710f2c9d46e1c6df9a9e7fb30b",
+          "consent_to_publish_summary": true,
+          "payload_sha256": "abababababababababababababababababababababababababababababababab"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "cySIU9Zbmp46zL9nidUgjerUyo9nZ41pa-OcWSkKwMQa_0Hf5hHDWB8ClZhUxeXegagvs6RzaIv95KdUKMJsBQ"
+          },
+          {
+            "kid": "ed25519:6f48e40749fcc4da",
+            "alg": "Ed25519",
+            "sig": "JorUet93BoMIX3NX7cZfV1iBRTIcjyZihzyOEyv-tqw-b5mD9ipPCX-dJC9OSqZRefJKv2MVfC-AeT7wSbKLAw"
+          }
+        ],
+        "entry_hash": "568abf087767f99cc3f1060880f3d6c57375dea2adb32ec6d8353958ccb4c573"
+      },
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 3,
+        "prev_hash": "568abf087767f99cc3f1060880f3d6c57375dea2adb32ec6d8353958ccb4c573",
+        "ts": "2027-01-15T12:00:00Z",
+        "type": "seal",
+        "author": "ed25519:6f48e40749fcc4da",
+        "content": {
+          "entries": 3,
+          "note": "chain closed by both parties"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "WdpweUMe5LndhEtcb_de70AorIVHtbcSJnHCKhOIJXzpXuAYxJCUAaVnJ6wm4LI1TrbuKnM2NvinFaviGlI-Bw"
+          },
+          {
+            "kid": "ed25519:6f48e40749fcc4da",
+            "alg": "Ed25519",
+            "sig": "QnBlDBZVsFBXg_ahJWSwdcWjnTkf39dnCH1tkJwvy8ydcULudMefiymK7QrXNbdWsEss3sfdswEnN9enftLtDA"
+          }
+        ],
+        "entry_hash": "e753f7f90ce3ce59234d177716121a1ae9cb0aaa13fcd2329f8b3abcc5a266ab"
+      }
+    ],
+    "historical_before_revoked_at": [
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 0,
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ts": "2026-05-15T12:00:00Z",
+        "type": "genesis",
+        "author": "ed25519:2a0ebc4f7a2d0fa6",
+        "content": {
+          "purpose": "delivery",
+          "parties": [
+            {
+              "kid": "ed25519:2a0ebc4f7a2d0fa6",
+              "name": "Lifecycle Bot A (fictional)",
+              "pubkey": "32YavfhQbThwUh5iZ5BTcXt1NKaItw7E4cfL5qskcXM",
+              "kind": "bot",
+              "platform": "bot"
+            },
+            {
+              "kid": "ed25519:6f48e40749fcc4da",
+              "name": "Lifecycle Bot B (fictional)",
+              "pubkey": "_2XXBEnpVE73wnaGRLr6oymozE-_AqGNAYxF-guZs3A",
+              "kind": "bot",
+              "platform": "bot"
+            }
+          ],
+          "privacy": "hashes-only for raw messages; summaries only with consent of both parties"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "B2fw8KJpwIQy0yiZGpPOAzpo_7BVesfNo79KxNpORUqV1j08zA6E-i6iLhTPJPHsImMx56KZRD4G_-NPMUYwCw"
+          },
+          {
+            "kid": "ed25519:6f48e40749fcc4da",
+            "alg": "Ed25519",
+            "sig": "kOyT46RgOAwEuZi6dvYc85sMQtmXIrWWReGGJ0sUnGZeUEysCcYLNpsK5Sk_3Fgu6pQeae890vQ-i7BnWi6ICQ"
+          }
+        ],
+        "entry_hash": "6ae34e1d97815620002209f65186ad6f039f85ea98d1d1d17a463301198955df"
+      },
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 1,
+        "prev_hash": "6ae34e1d97815620002209f65186ad6f039f85ea98d1d1d17a463301198955df",
+        "ts": "2026-05-15T12:00:00Z",
+        "type": "proposal",
+        "author": "ed25519:2a0ebc4f7a2d0fa6",
+        "content": {
+          "payload_sha256": "abababababababababababababababababababababababababababababababab"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "YrBvYCC-xRgFGd0soI00Mxz9zFDddV3N36-ZS8Bo0Yb5msfOKe0ZixicwP5fzPOcjhaOkmJ5zPZlSyaAFLZVBg"
+          }
+        ],
+        "entry_hash": "dc6a0a18a3f9f00e4998744a55945915ad989d73f3a9ddf2d3f3c581252bc718"
+      },
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 2,
+        "prev_hash": "dc6a0a18a3f9f00e4998744a55945915ad989d73f3a9ddf2d3f3c581252bc718",
+        "ts": "2026-05-15T12:00:00Z",
+        "type": "agreement",
+        "author": "ed25519:2a0ebc4f7a2d0fa6",
+        "content": {
+          "summary": "Lifecycle Bot A delivered a fictional payload before revoked_at.",
+          "summary_sha256": "823846f9026b9d6cc8de21bafb0f60a79ebc09cfc1399f51b4e2f486528774e3",
+          "consent_to_publish_summary": true,
+          "payload_sha256": "abababababababababababababababababababababababababababababababab"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "Zkbgkusw4G9MAXI4L7HuGU6qp6QIiQDhgxSak6M6xOo5_CJF-BxIYdV8YZwtD19YxgU37XmAoa1rIFfRLq8HBw"
+          },
+          {
+            "kid": "ed25519:6f48e40749fcc4da",
+            "alg": "Ed25519",
+            "sig": "8cZYnT-0C5AInVzJoyFVw6u5yPoT35ZYFkfee0w84CKKZ__QzRAuXq2ycq4_fpwBwtODR19gw6YJ7tXpoye4DQ"
+          }
+        ],
+        "entry_hash": "3b0de5780a313739ca6663b4274b0133f6a60acfdf4547093307a445e718fe9b"
+      },
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 3,
+        "prev_hash": "3b0de5780a313739ca6663b4274b0133f6a60acfdf4547093307a445e718fe9b",
+        "ts": "2026-05-15T12:00:00Z",
+        "type": "seal",
+        "author": "ed25519:6f48e40749fcc4da",
+        "content": {
+          "entries": 3,
+          "note": "chain closed by both parties"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "6W5AiCqHXC4IE5Wi8YvIZUimsxmeK1CipDjuo_v66yh7mEUaURLhRGRSNHc96tngXyb021h7-RD4UPELmQmiAQ"
+          },
+          {
+            "kid": "ed25519:6f48e40749fcc4da",
+            "alg": "Ed25519",
+            "sig": "VX3wbzyfvXSUL-dGPyNxE6-csMthCNvTWlYCw29BUFkrq4Te4qMt06Ld-c3sCZkGN2fslFtgwY9IStQfRJYDCA"
+          }
+        ],
+        "entry_hash": "a61df2e4cac18af0157bcb910fbedc24fc0680e9c77afac67530973ccb604bfe"
+      }
+    ],
+    "equal_revoked_at": [
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 0,
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ts": "2026-06-01T00:00:00Z",
+        "type": "genesis",
+        "author": "ed25519:2a0ebc4f7a2d0fa6",
+        "content": {
+          "purpose": "delivery",
+          "parties": [
+            {
+              "kid": "ed25519:2a0ebc4f7a2d0fa6",
+              "name": "Lifecycle Bot A (fictional)",
+              "pubkey": "32YavfhQbThwUh5iZ5BTcXt1NKaItw7E4cfL5qskcXM",
+              "kind": "bot",
+              "platform": "bot"
+            },
+            {
+              "kid": "ed25519:6f48e40749fcc4da",
+              "name": "Lifecycle Bot B (fictional)",
+              "pubkey": "_2XXBEnpVE73wnaGRLr6oymozE-_AqGNAYxF-guZs3A",
+              "kind": "bot",
+              "platform": "bot"
+            }
+          ],
+          "privacy": "hashes-only for raw messages; summaries only with consent of both parties"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "wqqjhR7bzEhIRkbMY1xh2VmQlytaljCAl30Vrgu3S4j9U6cHDRjANQz54pV-_-DFxJuM3lNBVWJKAILI4A_tCA"
+          },
+          {
+            "kid": "ed25519:6f48e40749fcc4da",
+            "alg": "Ed25519",
+            "sig": "nKjy41eZQ66wTu6Jgono1Klo4pJKHFl7VYdWpJs4lc_P4ZB6mvMEI4WW6jrKKosV1I2Lu-Z6AVmFEdNHmNwmAQ"
+          }
+        ],
+        "entry_hash": "8baa14934d88954d10ece935c79c81d7ad8536694b0d179a0bfe1b07a51ae4c4"
+      },
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 1,
+        "prev_hash": "8baa14934d88954d10ece935c79c81d7ad8536694b0d179a0bfe1b07a51ae4c4",
+        "ts": "2026-06-01T00:00:00Z",
+        "type": "proposal",
+        "author": "ed25519:2a0ebc4f7a2d0fa6",
+        "content": {
+          "payload_sha256": "abababababababababababababababababababababababababababababababab"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "RFbBqWw-3MkWNrDAfM6ePP7xGOmqPPcv2yQB0ckHABi1TmQK55toVPE8ErkNSkXQgW9VesucaXPp_Bb71VmvBg"
+          }
+        ],
+        "entry_hash": "acb52b6a3ec0feee1e1680fb0a9b2e9dd66309fbec18195930ba3423ea9fd278"
+      },
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 2,
+        "prev_hash": "acb52b6a3ec0feee1e1680fb0a9b2e9dd66309fbec18195930ba3423ea9fd278",
+        "ts": "2026-06-01T00:00:00Z",
+        "type": "agreement",
+        "author": "ed25519:2a0ebc4f7a2d0fa6",
+        "content": {
+          "summary": "Lifecycle Bot A delivered a fictional payload at revoked_at.",
+          "summary_sha256": "072b4914e6dabf581ba13df37a253725429410ff84ad8e7036378afddffc18db",
+          "consent_to_publish_summary": true,
+          "payload_sha256": "abababababababababababababababababababababababababababababababab"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "sY2CGsqkvjNgn3psDCI7HKDJJna5ruhCpEsDWHM9mpW1GYGo86vVYK1VZdf3CwS5DkC9X-xh9HZXAibWaAEDAg"
+          },
+          {
+            "kid": "ed25519:6f48e40749fcc4da",
+            "alg": "Ed25519",
+            "sig": "lqIzC5o69v7uju1hTTrKDhomLOTqpm3BG9EqMnsS6JBxrV01HZpTP_3a_Ca_gsSkdEzdkvYmyRM6G7NpABo2Dw"
+          }
+        ],
+        "entry_hash": "0ee37cd084f740b16c6d00e5f45b4d687bc47a8b791af84f834496ccaf9a7997"
+      },
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 3,
+        "prev_hash": "0ee37cd084f740b16c6d00e5f45b4d687bc47a8b791af84f834496ccaf9a7997",
+        "ts": "2026-06-01T00:00:00Z",
+        "type": "seal",
+        "author": "ed25519:6f48e40749fcc4da",
+        "content": {
+          "entries": 3,
+          "note": "chain closed by both parties"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "VqamYp3Tek4voL0cnNBNThsObpfqpObGx-fnjNaXBn4KV-7dgSHc9bErhI8kkWFsFlcqYuCx7zwJMmw0-ur6Ag"
+          },
+          {
+            "kid": "ed25519:6f48e40749fcc4da",
+            "alg": "Ed25519",
+            "sig": "nDLttqOYZW6vAWxdt7IyWClh66HJZrD801L8mKKiD6Kz4qhqIJDZmJLW67hwGtrXkqPOw4CkDdLDoJ03jlJQDA"
+          }
+        ],
+        "entry_hash": "77c768daed7539b7862e88e56d814799b2fee71dd1af122b231a323bef8ba7c6"
+      }
+    ],
+    "after_revoked_at": [
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 0,
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "ts": "2026-07-01T00:00:00Z",
+        "type": "genesis",
+        "author": "ed25519:2a0ebc4f7a2d0fa6",
+        "content": {
+          "purpose": "delivery",
+          "parties": [
+            {
+              "kid": "ed25519:2a0ebc4f7a2d0fa6",
+              "name": "Lifecycle Bot A (fictional)",
+              "pubkey": "32YavfhQbThwUh5iZ5BTcXt1NKaItw7E4cfL5qskcXM",
+              "kind": "bot",
+              "platform": "bot"
+            },
+            {
+              "kid": "ed25519:6f48e40749fcc4da",
+              "name": "Lifecycle Bot B (fictional)",
+              "pubkey": "_2XXBEnpVE73wnaGRLr6oymozE-_AqGNAYxF-guZs3A",
+              "kind": "bot",
+              "platform": "bot"
+            }
+          ],
+          "privacy": "hashes-only for raw messages; summaries only with consent of both parties"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "73kOgrXXilo_JUmEVah64m49gFU1EVQ8ifTz16abdp70_bdSQGGTjfRaBVo17XorAJE8LFaOjeGJSexFDCgkAw"
+          },
+          {
+            "kid": "ed25519:6f48e40749fcc4da",
+            "alg": "Ed25519",
+            "sig": "Xhf95wHUsZU2_P82HwDt4D4cgYondhVXo9lVoIiRq3TOftHCnAXi7a6NmasQwAq9r_MCqObNyugrroPq1KKkCQ"
+          }
+        ],
+        "entry_hash": "7f8fd2ceebcb2640e0950bc765ab36355401f9f608b6b1e447d1719f87dda027"
+      },
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 1,
+        "prev_hash": "7f8fd2ceebcb2640e0950bc765ab36355401f9f608b6b1e447d1719f87dda027",
+        "ts": "2026-07-01T00:00:00Z",
+        "type": "proposal",
+        "author": "ed25519:2a0ebc4f7a2d0fa6",
+        "content": {
+          "payload_sha256": "abababababababababababababababababababababababababababababababab"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "g0CwIc_ABG59X2MCGbCE9NYcvJOdGcIr3Ts4UVR9Czkd_L_cv3u01b65-qqqOxTNpvRFjz79VGooKIFAt1thCQ"
+          }
+        ],
+        "entry_hash": "d794878c35ccbe2926ab9dbeb310a554d345ddc174acb40e4fd595cdd0b8c723"
+      },
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 2,
+        "prev_hash": "d794878c35ccbe2926ab9dbeb310a554d345ddc174acb40e4fd595cdd0b8c723",
+        "ts": "2026-07-01T00:00:00Z",
+        "type": "agreement",
+        "author": "ed25519:2a0ebc4f7a2d0fa6",
+        "content": {
+          "summary": "Lifecycle Bot A delivered a fictional payload after revoked_at.",
+          "summary_sha256": "26db150546ae05bb9e05fac9883083978194bdc8c10c6b22ee1d07094f3d144b",
+          "consent_to_publish_summary": true,
+          "payload_sha256": "abababababababababababababababababababababababababababababababab"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "R_C4HEzDrVk1nj6_Judjfmm_tHgcftf1e8dFzd-i_MV0coWdVE6FXWmNS-75lSP2zG7UBLHlhWOQ07jV_kirAA"
+          },
+          {
+            "kid": "ed25519:6f48e40749fcc4da",
+            "alg": "Ed25519",
+            "sig": "aZj2eMNRDiquqTGrsmqi0-stT0hDZlQzf8Sot06ZkyB5wjc317Vten9hussLf-cX0cD7H0a9pAiYpJS-vGHDDA"
+          }
+        ],
+        "entry_hash": "b24d9f6e067b13d237d71a7192bd2266cb7a029541937338c100809fde543bfc"
+      },
+      {
+        "spec": "botvow/0.1",
+        "chain_id": "bv-2f08894d9b7c",
+        "seq": 3,
+        "prev_hash": "b24d9f6e067b13d237d71a7192bd2266cb7a029541937338c100809fde543bfc",
+        "ts": "2026-07-01T00:00:00Z",
+        "type": "seal",
+        "author": "ed25519:6f48e40749fcc4da",
+        "content": {
+          "entries": 3,
+          "note": "chain closed by both parties"
+        },
+        "signatures": [
+          {
+            "kid": "ed25519:2a0ebc4f7a2d0fa6",
+            "alg": "Ed25519",
+            "sig": "p9tfi-jdXhpCUGzFV9uY_IsYiROokLy4x9lAm8cphd3BhAiV4G5U-H1CM8UU6pKGCiEmp4obzvV0Heb9zLOTDQ"
+          },
+          {
+            "kid": "ed25519:6f48e40749fcc4da",
+            "alg": "Ed25519",
+            "sig": "2mfxQtPVW04N7Cx0_8pKIOYCvlFNHCtVvaVKlme8LLj6i04UwKVuDZfwaKBFo-hZ44tGv5r57RhOqwBYMIqrCw"
+          }
+        ],
+        "entry_hash": "c3edd4fa97dc66f7374cdadab5e87c4948d9736accc1b02e0939aecadcb88cbf"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "inside_window",
+      "receipt": "inside_window",
+      "trust_store": {
+        "trusted_keys": [
+          {
+            "fingerprint": "sha256:2a0ebc4f7a2d0fa64eeeedb13df828cf34b443c94bebc95b87d978b32c9cbeed",
+            "label": "agent-prod-2026-q4",
+            "not_before": "2026-01-01T00:00:00Z",
+            "not_after": "2026-12-31T23:59:59Z"
+          },
+          {
+            "fingerprint": "sha256:6f48e40749fcc4daef22253da9ea7136d7f5136bd47e8bff420a346d015ea35b",
+            "label": "agent-prod-2026-q4-peer",
+            "not_before": "2026-01-01T00:00:00Z",
+            "not_after": "2026-12-31T23:59:59Z"
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "before_not_before",
+      "receipt": "before_not_before",
+      "trust_store": {
+        "trusted_keys": [
+          {
+            "fingerprint": "sha256:2a0ebc4f7a2d0fa64eeeedb13df828cf34b443c94bebc95b87d978b32c9cbeed",
+            "label": "agent-prod-2026-q4",
+            "not_before": "2026-01-01T00:00:00Z",
+            "not_after": "2026-12-31T23:59:59Z"
+          },
+          {
+            "fingerprint": "sha256:6f48e40749fcc4daef22253da9ea7136d7f5136bd47e8bff420a346d015ea35b",
+            "label": "agent-prod-2026-q4-peer",
+            "not_before": "2026-01-01T00:00:00Z",
+            "not_after": "2026-12-31T23:59:59Z"
+          }
+        ]
+      },
+      "expect": "fail",
+      "error": "key_not_yet_valid"
+    },
+    {
+      "id": "after_not_after",
+      "receipt": "after_not_after",
+      "trust_store": {
+        "trusted_keys": [
+          {
+            "fingerprint": "sha256:2a0ebc4f7a2d0fa64eeeedb13df828cf34b443c94bebc95b87d978b32c9cbeed",
+            "label": "agent-prod-2026-q4",
+            "not_before": "2026-01-01T00:00:00Z",
+            "not_after": "2026-12-31T23:59:59Z"
+          },
+          {
+            "fingerprint": "sha256:6f48e40749fcc4daef22253da9ea7136d7f5136bd47e8bff420a346d015ea35b",
+            "label": "agent-prod-2026-q4-peer",
+            "not_before": "2026-01-01T00:00:00Z",
+            "not_after": "2026-12-31T23:59:59Z"
+          }
+        ]
+      },
+      "expect": "fail",
+      "error": "key_expired"
+    },
+    {
+      "id": "historical_before_revoked_at",
+      "receipt": "historical_before_revoked_at",
+      "trust_store": {
+        "trusted_keys": [
+          {
+            "fingerprint": "sha256:2a0ebc4f7a2d0fa64eeeedb13df828cf34b443c94bebc95b87d978b32c9cbeed",
+            "label": "agent-prod-2026-q4",
+            "not_before": "2026-01-01T00:00:00Z",
+            "not_after": "2026-12-31T23:59:59Z",
+            "revoked_at": "2026-06-01T00:00:00Z"
+          },
+          {
+            "fingerprint": "sha256:6f48e40749fcc4daef22253da9ea7136d7f5136bd47e8bff420a346d015ea35b",
+            "label": "agent-prod-2026-q4-peer",
+            "not_before": "2026-01-01T00:00:00Z",
+            "not_after": "2026-12-31T23:59:59Z",
+            "revoked_at": "2026-06-01T00:00:00Z"
+          }
+        ]
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "equal_revoked_at",
+      "receipt": "equal_revoked_at",
+      "trust_store": {
+        "trusted_keys": [
+          {
+            "fingerprint": "sha256:2a0ebc4f7a2d0fa64eeeedb13df828cf34b443c94bebc95b87d978b32c9cbeed",
+            "label": "agent-prod-2026-q4",
+            "not_before": "2026-01-01T00:00:00Z",
+            "not_after": "2026-12-31T23:59:59Z",
+            "revoked_at": "2026-06-01T00:00:00Z"
+          },
+          {
+            "fingerprint": "sha256:6f48e40749fcc4daef22253da9ea7136d7f5136bd47e8bff420a346d015ea35b",
+            "label": "agent-prod-2026-q4-peer",
+            "not_before": "2026-01-01T00:00:00Z",
+            "not_after": "2026-12-31T23:59:59Z",
+            "revoked_at": "2026-06-01T00:00:00Z"
+          }
+        ]
+      },
+      "expect": "fail",
+      "error": "key_revoked"
+    },
+    {
+      "id": "after_revoked_at",
+      "receipt": "after_revoked_at",
+      "trust_store": {
+        "trusted_keys": [
+          {
+            "fingerprint": "sha256:2a0ebc4f7a2d0fa64eeeedb13df828cf34b443c94bebc95b87d978b32c9cbeed",
+            "label": "agent-prod-2026-q4",
+            "not_before": "2026-01-01T00:00:00Z",
+            "not_after": "2026-12-31T23:59:59Z",
+            "revoked_at": "2026-06-01T00:00:00Z"
+          },
+          {
+            "fingerprint": "sha256:6f48e40749fcc4daef22253da9ea7136d7f5136bd47e8bff420a346d015ea35b",
+            "label": "agent-prod-2026-q4-peer",
+            "not_before": "2026-01-01T00:00:00Z",
+            "not_after": "2026-12-31T23:59:59Z",
+            "revoked_at": "2026-06-01T00:00:00Z"
+          }
+        ]
+      },
+      "expect": "fail",
+      "error": "key_revoked"
+    },
+    {
+      "id": "immediate_revocation",
+      "receipt": "inside_window",
+      "trust_store": {
+        "trusted_keys": [
+          {
+            "fingerprint": "sha256:2a0ebc4f7a2d0fa64eeeedb13df828cf34b443c94bebc95b87d978b32c9cbeed",
+            "revoked": true
+          },
+          {
+            "fingerprint": "sha256:6f48e40749fcc4daef22253da9ea7136d7f5136bd47e8bff420a346d015ea35b",
+            "revoked": true
+          }
+        ]
+      },
+      "expect": "fail",
+      "error": "key_revoked"
+    },
+    {
+      "id": "untrusted_key",
+      "receipt": "inside_window",
+      "trust_store": {
+        "trusted_keys": [
+          "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+        ]
+      },
+      "expect": "fail",
+      "error": "untrusted_key"
+    },
+    {
+      "id": "plain_fingerprint",
+      "receipt": "inside_window",
+      "trust_store": {
+        "trusted_keys": [
+          "sha256:2a0ebc4f7a2d0fa64eeeedb13df828cf34b443c94bebc95b87d978b32c9cbeed",
+          "sha256:6f48e40749fcc4daef22253da9ea7136d7f5136bd47e8bff420a346d015ea35b"
+        ]
+      },
+      "expect": "pass"
+    }
+  ]
+}

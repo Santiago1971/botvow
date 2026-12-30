@@ -2,6 +2,16 @@
 
 No dates are promised. Each phase is done when its checks pass.
 
+## Milestone v0.5.1
+
+Package release v0.5.1 prepares the Sprint 12–13 trust-store work. Receipt wire formats remain botvow/0.3 and botvow/0.1.
+
+- [x] Additive `--trusted-keys` key pinning on Python, Go, Node and the GitHub Action
+- [x] Trust-store `not_before` / `not_after` / `revoked_at` / `revoked` lifecycle rotation and revocation
+- [x] Shared cross-language vectors in `tests/trust_store_vectors.json`
+- [x] `botvow keygen --profile auto|ed25519|pq`
+- [x] Node CLI `npx botvow`
+
 ## Milestone v0.5.0
 
 Package release v0.5.0 consolidates the v0.4.x work and the distribution pieces below. Receipt wire formats remain botvow/0.3 and botvow/0.1.

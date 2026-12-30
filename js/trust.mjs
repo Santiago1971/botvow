@@ -4,7 +4,8 @@
 /**
  * Additive key pinning for BotVow verification.
  * Receipt wire formats are unchanged. After cryptographic verification,
- * every genesis party must match a pinned key or fingerprint.
+ * every genesis party must match a pinned key or fingerprint. Optional
+ * per-key metadata is then evaluated against each receipt entry timestamp.
  */
 
 import { createHash } from "node:crypto";
@@ -12,8 +13,13 @@ import fs from "node:fs";
 import path from "node:path";
 
 export const UNTRUSTED_KEY = "untrusted_key";
+export const KEY_NOT_YET_VALID = "key_not_yet_valid";
+export const KEY_EXPIRED = "key_expired";
+export const KEY_REVOKED = "key_revoked";
+export const TRUST_POLICY_ERRORS = [UNTRUSTED_KEY, KEY_NOT_YET_VALID, KEY_EXPIRED, KEY_REVOKED];
 
 const PRIVATE_FIELDS = new Set(["privkey", "pq_privkey", "private_key", "secret_key"]);
+const ISO8601_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 
 function sha256Hex(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
@@ -60,6 +66,29 @@ function fingerprintHex(value) {
   return text.startsWith("sha256:") ? text.slice(7) : text;
 }
 
+export function parseIso8601Utc(value, field) {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new Error(`trust store ${field} must be an ISO-8601 UTC timestamp`);
+  }
+  const text = value.trim();
+  if (!ISO8601_UTC.test(text)) {
+    throw new Error(`trust store ${field} is not a parseable ISO-8601 UTC timestamp: ${value}`);
+  }
+  const ms = Date.parse(text);
+  if (Number.isNaN(ms)) {
+    throw new Error(`trust store ${field} is not a parseable ISO-8601 UTC timestamp: ${value}`);
+  }
+  return ms;
+}
+
+function parseReceiptTs(value) {
+  try {
+    return parseIso8601Utc(value, "ts");
+  } catch {
+    return null;
+  }
+}
+
 function partyEd25519(party) {
   if (!party || typeof party !== "object") return null;
   for (const field of ["pubkey", "ed25519_public_key", "public_key", "ed25519"]) {
@@ -78,11 +107,16 @@ function partyMldsa87(party) {
   return null;
 }
 
-export class TrustStore {
+export class TrustEntry {
   constructor() {
     this.fingerprints = new Set();
     this.prefixes = new Set();
     this.keys = new Set();
+    this.label = null;
+    this.notBefore = null;
+    this.notAfter = null;
+    this.revokedAt = null;
+    this.revoked = false;
   }
 
   addFingerprint(value) {
@@ -146,6 +180,39 @@ export class TrustStore {
     }
     return false;
   }
+
+  policyError(receiptTs) {
+    if (receiptTs == null) return null;
+    if (this.revoked && this.revokedAt == null) return KEY_REVOKED;
+    if (this.revokedAt != null && receiptTs >= this.revokedAt) return KEY_REVOKED;
+    if (this.notBefore != null && receiptTs < this.notBefore) return KEY_NOT_YET_VALID;
+    if (this.notAfter != null && receiptTs > this.notAfter) return KEY_EXPIRED;
+    return null;
+  }
+}
+
+export class TrustStore {
+  constructor() {
+    this.entries = [];
+    this.fingerprints = new Set();
+    this.prefixes = new Set();
+    this.keys = new Set();
+  }
+
+  addEntry(entry) {
+    this.entries.push(entry);
+    for (const fp of entry.fingerprints) this.fingerprints.add(fp);
+    for (const prefix of entry.prefixes) this.prefixes.add(prefix);
+    for (const key of entry.keys) this.keys.add(key);
+  }
+
+  matchingEntries(party) {
+    return this.entries.filter((entry) => entry.matchesParty(party));
+  }
+
+  matchesParty(party) {
+    return this.matchingEntries(party).length > 0;
+  }
 }
 
 function looksLikeReceipt(value) {
@@ -155,20 +222,44 @@ function looksLikeReceipt(value) {
   return "chain_id" in first && "seq" in first && "entry_hash" in first;
 }
 
+function applyLifecycle(entry, source) {
+  if (!source || typeof source !== "object") return;
+  if (Object.prototype.hasOwnProperty.call(source, "label") && source.label != null) {
+    if (typeof source.label !== "string") throw new Error("trust store label must be a string");
+    entry.label = source.label;
+  }
+  for (const field of ["not_before", "not_after", "revoked_at"]) {
+    if (!Object.prototype.hasOwnProperty.call(source, field) || source[field] == null) continue;
+    const parsed = parseIso8601Utc(source[field], field);
+    if (field === "not_before") entry.notBefore = parsed;
+    if (field === "not_after") entry.notAfter = parsed;
+    if (field === "revoked_at") entry.revokedAt = parsed;
+  }
+  if (Object.prototype.hasOwnProperty.call(source, "revoked") && source.revoked != null) {
+    if (typeof source.revoked !== "boolean") throw new Error("trust store revoked must be a boolean");
+    entry.revoked = source.revoked;
+  }
+}
+
 function ingestEntry(store, entry) {
   if (typeof entry === "string") {
     const text = entry.trim();
+    const item = new TrustEntry();
     const hex = fingerprintHex(text);
     if ((/^sha256:/i.test(text) || hex.length === 16 || hex.length === 64) && /^[0-9a-f]+$/.test(hex)) {
-      store.addFingerprint(text);
+      item.addFingerprint(text);
       if (hex.length === 64) {
         const raw = decodeKeyBytes(hex);
-        if (raw && raw.length === 32) store.addKeyBytes(raw);
+        if (raw && raw.length === 32) item.addKeyBytes(raw);
       }
+      if (item.fingerprints.size || item.prefixes.size || item.keys.size) store.addEntry(item);
       return;
     }
     const raw = decodeKeyBytes(text);
-    if (raw) store.addKeyBytes(raw);
+    if (raw) {
+      item.addKeyBytes(raw);
+      store.addEntry(item);
+    }
     return;
   }
   if (entry && typeof entry === "object" && !Array.isArray(entry)) {
@@ -176,7 +267,10 @@ function ingestEntry(store, entry) {
     for (const [k, v] of Object.entries(entry)) {
       if (!PRIVATE_FIELDS.has(k)) cleaned[k] = v;
     }
-    store.addParty(cleaned);
+    const item = new TrustEntry();
+    applyLifecycle(item, cleaned);
+    item.addParty(cleaned);
+    if (item.fingerprints.size || item.prefixes.size || item.keys.size) store.addEntry(item);
   }
 }
 
@@ -236,7 +330,8 @@ export function loadTrustStore(filePath) {
       }
       try {
         ingestJsonValue(store, JSON.parse(text));
-      } catch {
+      } catch (err) {
+        if (err && /trust store/.test(String(err.message || err))) throw err;
         const trimmed = text.trim();
         if (trimmed) ingestEntry(store, trimmed);
       }
@@ -254,36 +349,93 @@ export function receiptParties(receipt) {
   return Array.isArray(content.parties) ? content.parties.filter((p) => p && typeof p === "object") : [];
 }
 
-export function untrustedKeyErrors(receipt, store) {
-  const errors = [];
-  for (const party of receiptParties(receipt)) {
-    if (store.matchesParty(party)) continue;
-    const kid = party.kid || "(unknown kid)";
-    let detail = `${UNTRUSTED_KEY}: signer ${kid} is not in the trust store`;
-    const ed = partyEd25519(party);
-    const pq = partyMldsa87(party);
-    if (ed) {
-      try {
-        detail += ` (fingerprint ${publicKeyFingerprint(ed, pq)})`;
-      } catch {
-        /* ignore */
-      }
+function receiptTimestamps(receipt) {
+  const stamps = [];
+  if (!Array.isArray(receipt)) return stamps;
+  for (const entry of receipt) {
+    if (!entry || typeof entry !== "object") continue;
+    const parsed = parseReceiptTs(entry.ts);
+    if (parsed != null) stamps.push(parsed);
+  }
+  return stamps;
+}
+
+function partyLabel(party) {
+  const kid = party.kid || "(unknown kid)";
+  let fp = null;
+  const ed = partyEd25519(party);
+  const pq = partyMldsa87(party);
+  if (ed) {
+    try {
+      fp = publicKeyFingerprint(ed, pq);
+    } catch {
+      fp = null;
     }
+  }
+  return { kid, fp };
+}
+
+function entryAllows(matches, stamp) {
+  let first = null;
+  for (const entry of matches) {
+    const err = entry.policyError(stamp);
+    if (!err) return null;
+    if (!first) first = err;
+  }
+  return first;
+}
+
+export function trustPolicyErrors(receipt, store) {
+  const errors = [];
+  const parties = receiptParties(receipt);
+  for (const party of parties) {
+    if (store.matchesParty(party)) continue;
+    const { kid, fp } = partyLabel(party);
+    let detail = `${UNTRUSTED_KEY}: signer ${kid} is not in the trust store`;
+    if (fp) detail += ` (fingerprint ${fp})`;
     errors.push(detail);
   }
-  return errors;
+  if (errors.length) return { code: UNTRUSTED_KEY, errors };
+
+  let stamps = receiptTimestamps(receipt);
+  if (!stamps.length) stamps = [null];
+  let code = null;
+  for (const party of parties) {
+    const matches = store.matchingEntries(party);
+    const { kid, fp } = partyLabel(party);
+    for (const stamp of stamps) {
+      const policy = entryAllows(matches, stamp);
+      if (!policy) continue;
+      if (!code) code = policy;
+      const when = stamp == null ? "(missing ts)" : new Date(stamp).toISOString().replace(/\.\d{3}Z$/, "Z");
+      let detail = `${policy}: signer ${kid} at ${when}`;
+      if (fp) detail += ` (fingerprint ${fp})`;
+      errors.push(detail);
+      break;
+    }
+  }
+  return { code, errors };
+}
+
+export function untrustedKeyErrors(receipt, store) {
+  const result = trustPolicyErrors(receipt, store);
+  return result.code === UNTRUSTED_KEY ? result.errors : [];
 }
 
 export function applyTrustStore(result, receipt, store) {
   if (!store || !result || !result.ok) return result;
-  const errors = untrustedKeyErrors(receipt, store);
-  if (!errors.length) return { ...result, trusted: true };
+  const policy = trustPolicyErrors(receipt, store);
+  if (!policy.errors.length) return { ...result, trusted: true };
   return {
     ...result,
     ok: false,
-    error: UNTRUSTED_KEY,
-    reason: UNTRUSTED_KEY,
+    error: policy.code,
+    reason: policy.code,
     trusted: false,
-    errors: [...(result.errors || []), ...errors],
+    errors: [...(result.errors || []), ...policy.errors],
   };
+}
+
+export function isTrustPolicyError(code) {
+  return TRUST_POLICY_ERRORS.includes(code);
 }

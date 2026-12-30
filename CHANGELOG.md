@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.1] - 2026-12-29
+
+Package release. The botvow/0.1 and botvow/0.3 wire formats are unchanged. There are no format or breaking API changes.
+
+Sprint 12–13:
+
+- **Additive `--trusted-keys`:** Python, Go, Node and the GitHub Action can pin authorized public keys or `sha256:<hex>` fingerprints. Cryptographic verification still runs first. An unlisted signer fails with `untrusted_key`.
+- **Key rotation and revocation:** trust-store entries may carry optional `label`, `not_before`, `not_after`, `revoked_at` and `revoked`. A timestamp before `not_before` fails with `key_not_yet_valid`, a timestamp after `not_after` fails with `key_expired`, and a revoked key fails with `key_revoked`. A receipt strictly earlier than `revoked_at` stays auditable. Unparseable lifecycle timestamps fail on load. Shared cases in [`tests/trust_store_vectors.json`](tests/trust_store_vectors.json) run in CI across Python, Go and Node.
+- **`botvow keygen --profile auto|ed25519|pq`:** writes a mode-600 private key and a public `.pub.json` with the canonical fingerprint. Private key material is not printed.
+- **Node CLI:** `js/cli.mjs` provides `verify`, `inspect` and `demo` (`npx botvow`).
+- **Site copy:** footer notes are `v0.5.1 · Código aberto (Apache-2.0)` (PT) and `v0.5.1 · Open source (Apache-2.0)` (EN/FR). The package release is v0.5.1; receipt wire formats remain botvow/0.3 and botvow/0.1.
+
 ## [0.5.0] - 2026-12-29
 
 Milestone package release. The botvow/0.1 and botvow/0.3 wire formats are unchanged. There are no format or breaking API changes.

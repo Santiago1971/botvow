@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Static BotVow Go CLI. Multi-stage: golang builder -> scratch.
-#   docker build --build-arg VERSION=0.5.0 -t botvow:0.5.0 .
-#   docker run --rm botvow:0.5.0 --version
-#   docker run --rm -v "$PWD:/work" -w /work botvow:0.5.0 verify receipt.json
+#   docker build --build-arg VERSION=0.5.1 -t botvow:0.5.1 .
+#   docker run --rm botvow:0.5.1 --version
+#   docker run --rm -v "$PWD:/work" -w /work botvow:0.5.1 verify receipt.json
 #
 # The local MCP server image is Dockerfile.mcp.
 
@@ -12,11 +12,11 @@ FROM golang:1.23-alpine AS builder
 WORKDIR /src
 COPY go/botvow/go.mod ./
 COPY go/botvow/ ./
-ARG VERSION=0.5.0
+ARG VERSION=0.5.1
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/botvow ./cmd/botvow
 
 FROM scratch
-ARG VERSION=0.5.0
+ARG VERSION=0.5.1
 LABEL org.opencontainers.image.title="botvow" \
       org.opencontainers.image.description="Static BotVow CLI: sign, verify, inspect and audit co-signed receipt chains." \
       org.opencontainers.image.source="https://github.com/Santiago1971/botvow" \

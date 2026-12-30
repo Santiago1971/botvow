@@ -39,11 +39,12 @@ from cryptography.exceptions import InvalidSignature
 from botvow_trust import (
     UNTRUSTED_KEY,
     apply_trust_store,
+    is_trust_policy_error,
     load_trust_store,
     public_key_fingerprint,
 )
 
-__version__ = "0.5.0"
+__version__ = "0.5.1"
 SPEC = "botvow/0.1"
 SPEC_V2 = "botvow/0.2"          # hybrid: Ed25519 + ML-DSA-87, both required (SPEC.md section 11)
 SPEC_V3 = "botvow/0.3"          # hybrid-only, plus revoke and hash refs (SPEC.md section 12)
@@ -892,19 +893,19 @@ def cmd_inspect(args):
             log,
             store,
         )
-        if checked.get("error") == UNTRUSTED_KEY:
+        if is_trust_policy_error(checked.get("error")):
             untrusted = True
             report["valid"] = False
             report["status"] = "REJECTED"
-            report["error"] = UNTRUSTED_KEY
-            report["reason"] = UNTRUSTED_KEY
+            report["error"] = checked.get("error")
+            report["reason"] = checked.get("reason") or checked.get("error")
             report["errors"] = list(checked.get("errors") or [])
     if getattr(args, "json", False):
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
         _print_inspect(report)
         if untrusted:
-            print(UNTRUSTED_KEY)
+            print(report.get("error") or UNTRUSTED_KEY)
     return 1 if untrusted else 0
 
 
@@ -2591,9 +2592,9 @@ def cmd_verify(args):
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0 if result["ok"] else 1
     errs = result["errors"]
-    if result.get("error") == UNTRUSTED_KEY:
+    if is_trust_policy_error(result.get("error")):
         print("REJECTED")
-        print(UNTRUSTED_KEY)
+        print(result.get("error"))
         for e in errs:
             print(" - " + e)
         return 1
@@ -2938,12 +2939,21 @@ def cmd_chain(args):
     if skipped and not args.json:
         for path in skipped:
             print(f"skipped {path} (not a BotVow receipt)", file=sys.stderr)
-    if any(UNTRUSTED_KEY in str(err) for err in (report.get("errors") or [])):
-        report["error"] = UNTRUSTED_KEY
-        report["reason"] = UNTRUSTED_KEY
+    policy_error = None
+    for err in report.get("errors") or []:
+        text = str(err)
+        for code in ("untrusted_key", "key_revoked", "key_not_yet_valid", "key_expired"):
+            if code in text:
+                policy_error = code
+                break
+        if policy_error:
+            break
+    if policy_error:
+        report["error"] = policy_error
+        report["reason"] = policy_error
     print_chain_report(report, getattr(args, "json", False))
-    if not getattr(args, "json", False) and report.get("error") == UNTRUSTED_KEY:
-        print(UNTRUSTED_KEY)
+    if not getattr(args, "json", False) and is_trust_policy_error(report.get("error")):
+        print(report.get("error"))
     return 0 if report["ok"] else 1
 
 
@@ -3259,7 +3269,7 @@ def build_parser():
     v.add_argument("--head", default=None)
     v.add_argument("--json", action="store_true", help="print the structured verify result, including the coverage bound")
     v.add_argument("--trusted-keys", dest="trusted_keys", default=None,
-                   help="JSON trust store or directory of public keys; unlisted signers fail with untrusted_key")
+                   help="JSON trust store or directory of public keys; unlisted, expired or revoked signers fail with a structured error")
     v.set_defaults(func=cmd_verify)
 
     ts = sub.add_parser("timestamp", help="optional RFC 3161 sidecar: hash locally, send only the SHA-256 digest")
