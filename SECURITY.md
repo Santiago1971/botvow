@@ -66,7 +66,7 @@ To rotate a key, pin the old key and the new key together and overlap their `not
 
 ## Release artifacts, provenance and SBOM
 
-Starting with the next `v*` GitHub Release, the five static Go CLI binaries and the Python wheel and sdist carry GitHub build provenance attestations. Releases published before that change have checksums only.
+GitHub Release v0.6.1 and later `v*` releases attest the five static Go CLI binaries and the Python wheel and sdist. Earlier releases have checksums only.
 
 Verify a downloaded file with the GitHub CLI:
 
