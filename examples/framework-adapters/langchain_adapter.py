@@ -10,10 +10,19 @@ langgraph are not required.
 """
 from __future__ import annotations
 
+from typing import Any, Protocol
+
 from common import BotVowMCP, arguments_from_call, canonical_result, record_handler, tool_name_of
 
 
-def wrap_tool(vow, tool, name=None):
+class LangChainToolLike(Protocol):
+    name: str
+    description: str
+
+    def invoke(self, input: Any = None, config: Any = None, **kwargs: Any) -> Any: ...
+
+
+def wrap_tool(vow: BotVowMCP, tool: Any, name: str | None = None) -> Any:
     """Wrap a LangChain tool or a plain callable.
 
     Copy-paste:
@@ -27,15 +36,15 @@ def wrap_tool(vow, tool, name=None):
         return record_handler(vow, tool_name, tool)
 
     class Wrapped:
-        def __init__(self):
+        def __init__(self) -> None:
             self._tool = tool
             self.name = tool_name
             self.description = getattr(tool, "description", "")
 
-        def invoke(self, input=None, config=None, **kwargs):
+        def invoke(self, input: Any = None, config: Any = None, **kwargs: Any) -> Any:
             arguments = arguments_from_call((input,) if input is not None else (), kwargs)
 
-            def handler(_recorded):
+            def handler(_recorded: Any) -> Any:
                 if hasattr(self._tool, "invoke"):
                     try:
                         result = self._tool.invoke(input, config=config, **kwargs)
@@ -49,28 +58,28 @@ def wrap_tool(vow, tool, name=None):
 
             return vow.call(tool_name, arguments, handler)
 
-        def _run(self, *args, **kwargs):
+        def _run(self, *args: Any, **kwargs: Any) -> Any:
             return self.invoke(arguments_from_call(args, kwargs))
 
-        def __call__(self, *args, **kwargs):
+        def __call__(self, *args: Any, **kwargs: Any) -> Any:
             return self.invoke(arguments_from_call(args, kwargs))
 
     return Wrapped()
 
 
-def wrap_tools(vow, tools):
+def wrap_tools(vow: BotVowMCP, tools: list[Any]) -> list[Any]:
     """Wrap every tool before handing the list to a LangGraph ToolNode."""
     return [wrap_tool(vow, tool) for tool in tools]
 
 
-def wrap_tool_node(vow, node, name="tool_node"):
+def wrap_tool_node(vow: BotVowMCP, node: Any, name: str = "tool_node") -> Any:
     """Wrap a LangGraph ToolNode.invoke / ainvoke-style object."""
 
     class WrappedNode:
-        def invoke(self, state, config=None, **kwargs):
+        def invoke(self, state: Any, config: Any = None, **kwargs: Any) -> Any:
             arguments = arguments_from_call((state,), kwargs)
 
-            def handler(_recorded):
+            def handler(_recorded: Any) -> Any:
                 if hasattr(node, "invoke"):
                     try:
                         result = node.invoke(state, config=config, **kwargs)
@@ -82,7 +91,7 @@ def wrap_tool_node(vow, node, name="tool_node"):
 
             return vow.call(name, arguments, handler)
 
-        def __call__(self, state):
+        def __call__(self, state: Any) -> Any:
             return self.invoke(state)
 
     return WrappedNode()
@@ -91,27 +100,27 @@ def wrap_tool_node(vow, node, name="tool_node"):
 class StubLangChainTool:
     """Duck-typed LangChain tool used when langchain is not installed."""
 
-    def __init__(self, name, fn, description=""):
+    def __init__(self, name: str, fn: Any, description: str = "") -> None:
         self.name = name
         self.description = description
         self._fn = fn
 
-    def invoke(self, input=None, config=None, **kwargs):
+    def invoke(self, input: Any = None, config: Any = None, **kwargs: Any) -> Any:
         arguments = arguments_from_call((input,) if input is not None else (), kwargs)
         return self._fn(**arguments) if arguments else self._fn()
 
-    def _run(self, **kwargs):
+    def _run(self, **kwargs: Any) -> Any:
         return self._fn(**kwargs)
 
 
 class StubToolNode:
     """Duck-typed LangGraph ToolNode used when langgraph is not installed."""
 
-    def __init__(self, tools):
+    def __init__(self, tools: list[Any]) -> None:
         self.tools = list(tools)
 
-    def invoke(self, state, config=None, **kwargs):
-        calls = []
+    def invoke(self, state: Any, config: Any = None, **kwargs: Any) -> Any:
+        calls: list[Any] = []
         if isinstance(state, dict):
             calls = state.get("tool_calls") or state.get("calls") or []
         results = []

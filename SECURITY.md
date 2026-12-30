@@ -64,4 +64,20 @@ Cryptographic verification still runs first. If a genesis signer is missing from
 
 To rotate a key, pin the old key and the new key together and overlap their `not_before` / `not_after` windows so receipts signed during the handover still verify. To revoke a compromised key and keep historical receipts auditable, set `revoked_at` to the compromise time. Use `revoked: true` with no `revoked_at` when every receipt from that key must fail. `--json` reports the exact error code. Python `verify`, `chain`, `inspect` and `export`, the Go CLI, and the Node CLI (`npx botvow`) apply the same rules. Shared cases live in [`tests/trust_store_vectors.json`](tests/trust_store_vectors.json).
 
+## Release artifacts, provenance and SBOM
+
+Starting with the next `v*` GitHub Release, the five static Go CLI binaries and the Python wheel and sdist carry GitHub build provenance attestations. Releases published before that change have checksums only.
+
+Verify a downloaded file with the GitHub CLI:
+
+```bash
+gh attestation verify botvow-linux-amd64 --repo Santiago1971/botvow
+gh attestation verify botvow-0.6.0-py3-none-any.whl --repo Santiago1971/botvow
+gh attestation verify botvow-0.6.0.tar.gz --repo Santiago1971/botvow
+```
+
+Replace the versioned wheel and sdist names with the files from that release. A successful check prints the workflow identity and the commit that built the file. `sha256sum -c SHA256SUMS.txt` still checks the Go binaries. The Python release also attaches `SHA256SUMS-python.txt`.
+
+Each of those releases also attaches a CycloneDX JSON SBOM: `botvow-go.cdx.json` for the Go module and `botvow-python.cdx.json` for the Python distributions. Open the file and read `bomFormat` (`CycloneDX`), `specVersion`, and the `components` list (`name`, `version`, `purl`). The SBOM is an inventory of the build inputs. It is not a receipt and it does not replace `botvow verify`.
+
 A receipt is technical evidence, with no guaranteed legal value. Demo keys are fictional.

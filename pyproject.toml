@@ -24,6 +24,7 @@ classifiers = [
   "Environment :: Console",
   "Intended Audience :: Developers",
   "Topic :: Security",
+  "Typing :: Typed",
 ]
 
 [project.optional-dependencies]
@@ -31,6 +32,7 @@ schema = ["jsonschema>=4"]
 # botvow/0.2 and botvow/0.3 (hybrid Ed25519 + ML-DSA-87) need ML-DSA, available from cryptography 48.
 # botvow/0.1 works with the base dependency; hybrid commands stop with a clear message without this extra.
 pq = ["cryptography>=48"]
+dev = ["mypy>=1.8", "pytest>=8"]
 
 [project.urls]
 Homepage = "https://botvow.org"
@@ -43,7 +45,41 @@ botvow = "botvow:main"
 botvow-mcp = "mcp_server:main"
 
 [tool.setuptools]
-py-modules = ["botvow", "botvow_trust", "mcp_server", "mcp_middleware", "check_schema", "ap2_adapter"]
+py-modules = ["botvow_trust", "mcp_server", "mcp_middleware", "check_schema", "ap2_adapter"]
+
+[tool.setuptools.packages.find]
+where = ["tools"]
+include = ["botvow*"]
 
 [tool.setuptools.package-dir]
 "" = "tools"
+
+[tool.setuptools.package-data]
+botvow = ["py.typed"]
+
+# mypy --strict covers the public SDK surface only:
+#   botvow (package __init__), mcp_middleware, botvow_trust,
+#   and the independent framework adapters under examples/framework-adapters.
+# botvow._impl is the historical reference implementation; rewriting every
+# internal helper to strict types is out of scope. Consumers type-check
+# against the annotated public wrappers and py.typed.
+[tool.mypy]
+python_version = "3.10"
+strict = true
+mypy_path = "tools:examples/framework-adapters"
+files = [
+  "tools/botvow/__init__.py",
+  "tools/mcp_middleware.py",
+  "tools/botvow_trust.py",
+  "examples/framework-adapters/common.py",
+  "examples/framework-adapters/langchain_adapter.py",
+  "examples/framework-adapters/openai_agents_adapter.py",
+  "examples/framework-adapters/crewai_adapter.py",
+]
+warn_unused_ignores = true
+show_error_codes = true
+
+[[tool.mypy.overrides]]
+module = ["botvow._impl", "botvow._impl.*"]
+ignore_errors = true
+follow_imports = "skip"

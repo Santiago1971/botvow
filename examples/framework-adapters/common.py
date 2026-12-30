@@ -13,6 +13,8 @@ from __future__ import annotations
 import json
 import os
 import sys
+from collections.abc import Callable
+from typing import Any
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -23,10 +25,10 @@ if TOOLS not in sys.path:
 from mcp_middleware import BotVowMCP  # noqa: E402
 
 
-def arguments_from_call(args, kwargs):
+def arguments_from_call(args: tuple[Any, ...], kwargs: dict[str, Any]) -> dict[str, Any]:
     """Normalise a single arguments dict, kwargs, or mixed tool input."""
     if kwargs and not args:
-        return _jsonable(dict(kwargs))
+        return _as_dict(dict(kwargs))
     if len(args) == 1 and not kwargs:
         return _as_arguments(args[0])
     if not args and not kwargs:
@@ -38,14 +40,14 @@ def arguments_from_call(args, kwargs):
         if len(args) > 1:
             out["_args"] = [_jsonable(a) for a in args[1:]]
     out.update(kwargs)
-    return _jsonable(out)
+    return _as_dict(out)
 
 
-def _as_arguments(value):
+def _as_arguments(value: Any) -> dict[str, Any]:
     if value is None:
         return {}
     if isinstance(value, dict):
-        return _jsonable(dict(value))
+        return _as_dict(dict(value))
     if isinstance(value, str):
         text = value.strip()
         if text.startswith("{") or text.startswith("["):
@@ -54,13 +56,20 @@ def _as_arguments(value):
             except json.JSONDecodeError:
                 return {"input": value}
             if isinstance(parsed, dict):
-                return _jsonable(parsed)
+                return _as_dict(parsed)
             return {"input": parsed}
         return {"input": value}
     return {"input": _jsonable(value)}
 
 
-def _jsonable(value):
+def _as_dict(value: Any) -> dict[str, Any]:
+    converted = _jsonable(value)
+    if isinstance(converted, dict):
+        return converted
+    return {"input": converted}
+
+
+def _jsonable(value: Any) -> Any:
     if value is None or isinstance(value, (str, int, bool)):
         return value
     if isinstance(value, dict):
@@ -77,7 +86,7 @@ def _jsonable(value):
     return str(value)
 
 
-def canonical_result(value):
+def canonical_result(value: Any) -> Any:
     """JSON-serializable result for hashing. Raw values are not stored."""
     if value is None or isinstance(value, (str, int, bool)):
         return value
@@ -92,13 +101,13 @@ def canonical_result(value):
     return {"result": str(value)}
 
 
-def record_handler(vow, tool_name, handler):
+def record_handler(vow: BotVowMCP, tool_name: str, handler: Callable[..., Any]) -> Callable[..., Any]:
     """Return a handler that records the call through BotVowMCP, then runs."""
 
-    def wrapped(*args, **kwargs):
+    def wrapped(*args: Any, **kwargs: Any) -> Any:
         arguments = arguments_from_call(args, kwargs)
 
-        def invoke(_recorded):
+        def invoke(_recorded: Any) -> Any:
             if args or kwargs:
                 try:
                     result = handler(*args, **kwargs)
@@ -119,7 +128,7 @@ def record_handler(vow, tool_name, handler):
     return wrapped
 
 
-def tool_name_of(tool, fallback="tool"):
+def tool_name_of(tool: object, fallback: str = "tool") -> str:
     name = getattr(tool, "name", None)
     if isinstance(name, str) and name.strip():
         return name

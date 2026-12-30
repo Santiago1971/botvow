@@ -17,6 +17,7 @@ import json
 import os
 import re
 from datetime import datetime, timezone
+from typing import Any
 
 UNTRUSTED_KEY = "untrusted_key"
 KEY_NOT_YET_VALID = "key_not_yet_valid"
@@ -38,7 +39,7 @@ def sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def decode_key_bytes(value):
+def decode_key_bytes(value: object) -> bytes | None:
     """Decode a public key from raw bytes, hex, standard base64, or base64url."""
     if value is None:
         return None
@@ -51,11 +52,11 @@ def decode_key_bytes(value):
         return None
     if _HEX.fullmatch(text) and len(text) % 2 == 0:
         try:
-            raw = bytes.fromhex(text)
+            decoded = bytes.fromhex(text)
         except ValueError:
-            raw = None
-        if raw:
-            return raw
+            decoded = b""
+        if decoded:
+            return decoded
     padded = text + "=" * (-len(text) % 4)
     for decoder in (base64.urlsafe_b64decode, base64.b64decode):
         try:
@@ -67,7 +68,7 @@ def decode_key_bytes(value):
     return None
 
 
-def public_key_fingerprint(ed_raw, pq_raw=None) -> str:
+def public_key_fingerprint(ed_raw: bytes | bytearray, pq_raw: bytes | bytearray | None = None) -> str:
     """Canonical fingerprint: sha256:<hex> of the normalised public key material.
 
     Ed25519-only parties hash the 32-byte public key. Hybrid parties hash
@@ -88,7 +89,7 @@ def fingerprint_hex(fingerprint: str) -> str:
     return text
 
 
-def parse_iso8601_utc(value, field):
+def parse_iso8601_utc(value: object, field: str) -> datetime:
     """Parse an ISO-8601 UTC timestamp. Unparseable values raise ValueError."""
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"trust store {field} must be an ISO-8601 UTC timestamp")
@@ -105,7 +106,7 @@ def parse_iso8601_utc(value, field):
     return parsed.astimezone(timezone.utc)
 
 
-def parse_receipt_ts(value):
+def parse_receipt_ts(value: object) -> datetime | None:
     """Parse a receipt entry timestamp. Returns None when the value is unusable."""
     if not isinstance(value, str) or not value.strip():
         return None
@@ -118,17 +119,17 @@ def parse_receipt_ts(value):
 class TrustEntry:
     """One pinned key or fingerprint, with optional lifecycle metadata."""
 
-    def __init__(self):
-        self.fingerprints = set()
-        self.prefixes = set()
-        self.keys = set()
-        self.label = None
-        self.not_before = None
-        self.not_after = None
-        self.revoked_at = None
+    def __init__(self) -> None:
+        self.fingerprints: set[str] = set()
+        self.prefixes: set[str] = set()
+        self.keys: set[bytes] = set()
+        self.label: str | None = None
+        self.not_before: datetime | None = None
+        self.not_after: datetime | None = None
+        self.revoked_at: datetime | None = None
         self.revoked = False
 
-    def add_fingerprint(self, value):
+    def add_fingerprint(self, value: object) -> None:
         if not isinstance(value, str):
             return
         text = value.strip().lower()
@@ -143,7 +144,7 @@ class TrustEntry:
         elif len(text) == 16:
             self.prefixes.add(text)
 
-    def add_key_bytes(self, raw):
+    def add_key_bytes(self, raw: bytes | bytearray | None) -> None:
         if not raw:
             return
         blob = bytes(raw)
@@ -152,7 +153,7 @@ class TrustEntry:
         self.fingerprints.add(digest)
         self.prefixes.add(digest[:16])
 
-    def add_party(self, party):
+    def add_party(self, party: object) -> None:
         if not isinstance(party, dict):
             return
         ed = _party_ed25519(party)
@@ -173,13 +174,13 @@ class TrustEntry:
             if isinstance(party.get(extra), str):
                 self.add_fingerprint(party[extra])
 
-    def matches_party(self, party) -> bool:
+    def matches_party(self, party: object) -> bool:
         if not isinstance(party, dict):
             return False
         ed = _party_ed25519(party)
         pq = _party_mldsa87(party)
-        candidates_fp = []
-        candidates_keys = []
+        candidates_fp: list[str] = []
+        candidates_keys: list[bytes] = []
         if ed:
             candidates_keys.append(ed)
             candidates_fp.append(sha256_hex(ed))
@@ -203,7 +204,7 @@ class TrustEntry:
                 return True
         return False
 
-    def policy_error(self, receipt_ts):
+    def policy_error(self, receipt_ts: datetime | None) -> str | None:
         """Return a lifecycle error code for this timestamp, or None if allowed."""
         if receipt_ts is None:
             return None
@@ -221,51 +222,51 @@ class TrustEntry:
 class TrustStore:
     """Pinned public keys and fingerprints, with optional per-key lifecycle."""
 
-    def __init__(self):
-        self.entries = []
-        self.fingerprints = set()
-        self.prefixes = set()
-        self.keys = set()
+    def __init__(self) -> None:
+        self.entries: list[TrustEntry] = []
+        self.fingerprints: set[str] = set()
+        self.prefixes: set[str] = set()
+        self.keys: set[bytes] = set()
 
-    def add_entry(self, entry: TrustEntry):
+    def add_entry(self, entry: TrustEntry) -> None:
         self.entries.append(entry)
         self.fingerprints.update(entry.fingerprints)
         self.prefixes.update(entry.prefixes)
         self.keys.update(entry.keys)
 
-    def add_fingerprint(self, value):
+    def add_fingerprint(self, value: object) -> None:
         entry = TrustEntry()
         entry.add_fingerprint(value)
         if entry.fingerprints or entry.prefixes:
             self.add_entry(entry)
 
-    def add_key_bytes(self, raw):
+    def add_key_bytes(self, raw: bytes | bytearray | None) -> None:
         entry = TrustEntry()
         entry.add_key_bytes(raw)
         if entry.keys:
             self.add_entry(entry)
 
-    def add_party(self, party):
+    def add_party(self, party: object) -> None:
         entry = TrustEntry()
         entry.add_party(party)
         if entry.fingerprints or entry.prefixes or entry.keys:
             self.add_entry(entry)
 
-    def matching_entries(self, party):
+    def matching_entries(self, party: object) -> list[TrustEntry]:
         return [entry for entry in self.entries if entry.matches_party(party)]
 
-    def matches_party(self, party) -> bool:
+    def matches_party(self, party: object) -> bool:
         return bool(self.matching_entries(party))
 
-    def untrusted_parties(self, parties):
-        missing = []
+    def untrusted_parties(self, parties: list[Any] | None) -> list[object]:
+        missing: list[object] = []
         for party in parties or []:
             if not self.matches_party(party):
                 missing.append(party)
         return missing
 
 
-def _party_ed25519(party):
+def _party_ed25519(party: dict[str, object]) -> bytes | None:
     for field in ("pubkey", "ed25519_public_key", "public_key", "ed25519"):
         raw = decode_key_bytes(party.get(field))
         if raw and len(raw) == 32:
@@ -273,7 +274,7 @@ def _party_ed25519(party):
     return None
 
 
-def _party_mldsa87(party):
+def _party_mldsa87(party: dict[str, object]) -> bytes | None:
     for field in ("pq_pubkey", "mldsa87_public_key", "pq_public_key"):
         raw = decode_key_bytes(party.get(field))
         if raw and len(raw) == 2592:
@@ -281,16 +282,18 @@ def _party_mldsa87(party):
     return None
 
 
-def receipt_parties(log):
+def receipt_parties(log: object) -> list[dict[str, object]]:
     if not (isinstance(log, list) and log and isinstance(log[0], dict)):
         return []
-    content = log[0].get("content") if isinstance(log[0].get("content"), dict) else {}
-    parties = content.get("parties") if isinstance(content.get("parties"), list) else []
+    raw_content = log[0].get("content")
+    content = raw_content if isinstance(raw_content, dict) else {}
+    raw_parties = content.get("parties")
+    parties = raw_parties if isinstance(raw_parties, list) else []
     return [p for p in parties if isinstance(p, dict)]
 
 
-def receipt_timestamps(log):
-    stamps = []
+def receipt_timestamps(log: object) -> list[datetime]:
+    stamps: list[datetime] = []
     if not isinstance(log, list):
         return stamps
     for entry in log:
@@ -301,7 +304,7 @@ def receipt_timestamps(log):
     return stamps
 
 
-def _looks_like_receipt(value) -> bool:
+def _looks_like_receipt(value: object) -> bool:
     if not (isinstance(value, list) and value and isinstance(value[0], dict)):
         return False
     first = value[0]
@@ -311,7 +314,7 @@ def _looks_like_receipt(value) -> bool:
     return "chain_id" in first and "seq" in first and "entry_hash" in first
 
 
-def _apply_lifecycle(entry: TrustEntry, source):
+def _apply_lifecycle(entry: TrustEntry, source: object) -> None:
     if not isinstance(source, dict):
         return
     if "label" in source and source["label"] is not None:
@@ -327,7 +330,7 @@ def _apply_lifecycle(entry: TrustEntry, source):
         entry.revoked = source["revoked"]
 
 
-def _ingest_json_value(store: TrustStore, value):
+def _ingest_json_value(store: TrustStore, value: object) -> None:
     if isinstance(value, list):
         if _looks_like_receipt(value):
             return
@@ -346,7 +349,7 @@ def _ingest_json_value(store: TrustStore, value):
         _ingest_entry(store, value)
 
 
-def _ingest_entry(store: TrustStore, entry):
+def _ingest_entry(store: TrustStore, entry: object) -> None:
     if isinstance(entry, str):
         text = entry.strip()
         item = TrustEntry()
@@ -362,9 +365,9 @@ def _ingest_entry(store: TrustStore, entry):
             if item.fingerprints or item.prefixes or item.keys:
                 store.add_entry(item)
             return
-        raw = decode_key_bytes(text)
-        if raw:
-            item.add_key_bytes(raw)
+        decoded_key = decode_key_bytes(text)
+        if decoded_key:
+            item.add_key_bytes(decoded_key)
             store.add_entry(item)
         return
     if isinstance(entry, dict):
@@ -376,7 +379,7 @@ def _ingest_entry(store: TrustStore, entry):
             store.add_entry(item)
 
 
-def _read_json_file(path):
+def _read_json_file(path: str) -> object:
     with open(path, encoding="utf-8") as fh:
         return json.load(fh)
 
@@ -417,7 +420,7 @@ def load_trust_store(path: str) -> TrustStore:
     return store
 
 
-def _party_label(party):
+def _party_label(party: dict[str, object]) -> tuple[object, str | None]:
     kid = party.get("kid") or "(unknown kid)"
     ed = _party_ed25519(party)
     pq = _party_mldsa87(party)
@@ -430,8 +433,8 @@ def _party_label(party):
     return kid, fp
 
 
-def _entry_allows(entries, receipt_ts):
-    errors = []
+def _entry_allows(entries: list[TrustEntry], receipt_ts: datetime | None) -> str | None:
+    errors: list[str] = []
     for entry in entries:
         err = entry.policy_error(receipt_ts)
         if err is None:
@@ -440,25 +443,27 @@ def _entry_allows(entries, receipt_ts):
     return errors[0] if errors else None
 
 
-def trust_policy_errors(log, store: TrustStore):
+def trust_policy_errors(log: object, store: TrustStore) -> tuple[str | None, list[str]]:
     """Return (error_code, messages). Crypto verification must already have succeeded."""
     parties = receipt_parties(log)
     missing = store.untrusted_parties(parties)
     if missing:
-        errors = []
+        missing_errors: list[str] = []
         for party in missing:
+            if not isinstance(party, dict):
+                continue
             kid, fp = _party_label(party)
             detail = f"{UNTRUSTED_KEY}: signer {kid} is not in the trust store"
             if fp:
                 detail += f" (fingerprint {fp})"
-            errors.append(detail)
-        return UNTRUSTED_KEY, errors
+            missing_errors.append(detail)
+        return UNTRUSTED_KEY, missing_errors
 
-    stamps = receipt_timestamps(log)
+    stamps: list[datetime | None] = list(receipt_timestamps(log))
     if not stamps:
         stamps = [None]
-    errors = []
-    code = None
+    errors: list[str] = []
+    code: str | None = None
     for party in parties:
         matches = store.matching_entries(party)
         kid, fp = _party_label(party)
@@ -477,14 +482,14 @@ def trust_policy_errors(log, store: TrustStore):
     return code, errors
 
 
-def untrusted_key_errors(log, store: TrustStore):
+def untrusted_key_errors(log: object, store: TrustStore) -> list[str]:
     code, errors = trust_policy_errors(log, store)
     if code == UNTRUSTED_KEY:
         return errors
     return []
 
 
-def apply_trust_store(result, log, store):
+def apply_trust_store(result: dict[str, object], log: object, store: TrustStore | None) -> dict[str, object]:
     """After cryptographic verification, apply pinning and lifecycle policy."""
     if store is None:
         return result
@@ -500,9 +505,10 @@ def apply_trust_store(result, log, store):
     out["error"] = code
     out["reason"] = code
     out["trusted"] = False
-    out["errors"] = list(result.get("errors") or []) + errors
+    existing = result.get("errors") or []
+    out["errors"] = list(existing) + errors if isinstance(existing, list) else list(errors)
     return out
 
 
-def is_trust_policy_error(code) -> bool:
+def is_trust_policy_error(code: object) -> bool:
     return code in TRUST_POLICY_ERRORS

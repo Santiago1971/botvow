@@ -9,10 +9,19 @@ Receipts reuse tools/mcp_middleware.py. The crewai package is not required.
 """
 from __future__ import annotations
 
+from typing import Any, Protocol
+
 from common import BotVowMCP, arguments_from_call, canonical_result, record_handler, tool_name_of
 
 
-def wrap_tool(vow, tool, name=None):
+class CrewToolLike(Protocol):
+    name: str
+    description: str
+
+    def _run(self, *args: Any, **kwargs: Any) -> Any: ...
+
+
+def wrap_tool(vow: BotVowMCP, tool: Any, name: str | None = None) -> Any:
     """Wrap a CrewAI BaseTool (or duck-typed stand-in).
 
     Copy-paste:
@@ -24,15 +33,15 @@ def wrap_tool(vow, tool, name=None):
     tool_name = name or tool_name_of(tool, "crewai_tool")
 
     class Wrapped:
-        def __init__(self):
+        def __init__(self) -> None:
             self._tool = tool
             self.name = tool_name
             self.description = getattr(tool, "description", "")
 
-        def _run(self, *args, **kwargs):
+        def _run(self, *args: Any, **kwargs: Any) -> Any:
             arguments = arguments_from_call(args, kwargs)
 
-            def handler(_recorded):
+            def handler(_recorded: Any) -> Any:
                 if hasattr(self._tool, "_run"):
                     result = self._tool._run(*args, **kwargs)
                 elif hasattr(self._tool, "run"):
@@ -43,16 +52,16 @@ def wrap_tool(vow, tool, name=None):
 
             return vow.call(tool_name, arguments, handler)
 
-        def run(self, *args, **kwargs):
+        def run(self, *args: Any, **kwargs: Any) -> Any:
             return self._run(*args, **kwargs)
 
-        def __call__(self, *args, **kwargs):
+        def __call__(self, *args: Any, **kwargs: Any) -> Any:
             return self._run(*args, **kwargs)
 
     return Wrapped()
 
 
-def wrap_task(vow, task_name, handler):
+def wrap_task(vow: BotVowMCP, task_name: str, handler: Any) -> Any:
     """Record a CrewAI task delegation as a co-signed receipt."""
     return record_handler(vow, task_name, handler)
 
@@ -60,16 +69,16 @@ def wrap_task(vow, task_name, handler):
 class StubCrewTool:
     """Duck-typed CrewAI BaseTool used when crewai is not installed."""
 
-    def __init__(self, name, fn, description=""):
+    def __init__(self, name: str, fn: Any, description: str = "") -> None:
         self.name = name
         self.description = description
         self._fn = fn
 
-    def _run(self, *args, **kwargs):
+    def _run(self, *args: Any, **kwargs: Any) -> Any:
         arguments = arguments_from_call(args, kwargs)
         return self._fn(**arguments) if arguments else self._fn()
 
-    def run(self, *args, **kwargs):
+    def run(self, *args: Any, **kwargs: Any) -> Any:
         return self._run(*args, **kwargs)
 
 

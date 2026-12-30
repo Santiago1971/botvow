@@ -1,0 +1,3 @@
+include LICENSE NOTICE LICENSE-docs README.md
+include tools/botvow.py
+recursive-include tools/botvow py.typed *.py

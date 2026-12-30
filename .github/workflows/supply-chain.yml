@@ -1,0 +1,95 @@
+# Dry-run of the release build, CycloneDX SBOM and checksum path.
+# Runs on pull requests and pushes. It does not publish, attest, or upload
+# release assets. Attestations start on the next v* GitHub Release.
+name: Supply-chain dry-run
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python-dist:
+    name: Python wheel, sdist and SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build wheel and sdist
+        run: python -m pip install --upgrade build && python -m build
+      - name: Wheel ships py.typed
+        run: python3 -m zipfile -l dist/*.whl | grep -E 'botvow/py.typed$'
+      - name: Generate CycloneDX SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: dist
+          format: cyclonedx-json
+          artifact-name: botvow-python.cdx.json
+          output-file: dist/botvow-python.cdx.json
+          upload-artifact: true
+          upload-release-assets: false
+      - name: Write checksums and keep the SBOM as a workflow artifact
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          sbom = json.load(open("dist/botvow-python.cdx.json", encoding="utf-8"))
+          assert sbom.get("bomFormat") == "CycloneDX", sbom.get("bomFormat")
+          print("SBOM OK", sbom.get("specVersion"), len(sbom.get("components") or []))
+          PY
+          (cd dist && sha256sum *.whl *.tar.gz botvow-python.cdx.json > SHA256SUMS-python.txt && cat SHA256SUMS-python.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-supply-chain-dry-run
+          path: dist/
+
+  go-binaries:
+    name: Static Go CLI and SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - name: Build static binaries
+        working-directory: go/botvow
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          set -euo pipefail
+          mkdir -p "${GITHUB_WORKSPACE}/dist-go"
+          ldflags="-s -w -X main.version=ci"
+          GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags "${ldflags}" -o "${GITHUB_WORKSPACE}/dist-go/botvow-linux-amd64" ./cmd/botvow
+          GOOS=linux   GOARCH=arm64 go build -trimpath -ldflags "${ldflags}" -o "${GITHUB_WORKSPACE}/dist-go/botvow-linux-arm64" ./cmd/botvow
+          GOOS=darwin  GOARCH=amd64 go build -trimpath -ldflags "${ldflags}" -o "${GITHUB_WORKSPACE}/dist-go/botvow-darwin-amd64" ./cmd/botvow
+          GOOS=darwin  GOARCH=arm64 go build -trimpath -ldflags "${ldflags}" -o "${GITHUB_WORKSPACE}/dist-go/botvow-darwin-arm64" ./cmd/botvow
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "${ldflags}" -o "${GITHUB_WORKSPACE}/dist-go/botvow-windows-amd64.exe" ./cmd/botvow
+      - name: Generate CycloneDX SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: go/botvow
+          format: cyclonedx-json
+          artifact-name: botvow-go.cdx.json
+          output-file: dist-go/botvow-go.cdx.json
+          upload-artifact: true
+          upload-release-assets: false
+      - name: Write checksums
+        working-directory: dist-go
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          sbom = json.load(open("botvow-go.cdx.json", encoding="utf-8"))
+          assert sbom.get("bomFormat") == "CycloneDX", sbom.get("bomFormat")
+          print("SBOM OK", sbom.get("specVersion"), len(sbom.get("components") or []))
+          PY
+          sha256sum botvow-linux-amd64 botvow-linux-arm64 botvow-darwin-amd64 botvow-darwin-arm64 botvow-windows-amd64.exe botvow-go.cdx.json > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-supply-chain-dry-run
+          path: dist-go/

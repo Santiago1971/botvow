@@ -1,6 +1,7 @@
 # Static Go CLI binaries for a published GitHub Release.
 # Runs only for v* tags (not go/botvow/* module tags). The Release already
 # exists when this workflow uploads assets. PyPI publishing stays in publish.yml.
+# Provenance attestations apply to the five static binaries on that v* path.
 name: Release Go CLI
 
 on:
@@ -17,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -36,12 +39,30 @@ jobs:
           GOOS=darwin  GOARCH=amd64 go build -trimpath -ldflags "${ldflags}" -o "${GITHUB_WORKSPACE}/dist-go/botvow-darwin-amd64" ./cmd/botvow
           GOOS=darwin  GOARCH=arm64 go build -trimpath -ldflags "${ldflags}" -o "${GITHUB_WORKSPACE}/dist-go/botvow-darwin-arm64" ./cmd/botvow
           GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "${ldflags}" -o "${GITHUB_WORKSPACE}/dist-go/botvow-windows-amd64.exe" ./cmd/botvow
+      - name: Generate CycloneDX SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: go/botvow
+          format: cyclonedx-json
+          artifact-name: botvow-go.cdx.json
+          output-file: dist-go/botvow-go.cdx.json
+          upload-artifact: true
+          upload-release-assets: false
       - name: Write SHA256SUMS.txt
         working-directory: dist-go
         run: |
           set -euo pipefail
-          sha256sum botvow-linux-amd64 botvow-linux-arm64 botvow-darwin-amd64 botvow-darwin-arm64 botvow-windows-amd64.exe > SHA256SUMS.txt
+          sha256sum botvow-linux-amd64 botvow-linux-arm64 botvow-darwin-amd64 botvow-darwin-arm64 botvow-windows-amd64.exe botvow-go.cdx.json > SHA256SUMS.txt
           cat SHA256SUMS.txt
+      - name: Attest static Go CLI provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist-go/botvow-linux-amd64
+            dist-go/botvow-linux-arm64
+            dist-go/botvow-darwin-amd64
+            dist-go/botvow-darwin-arm64
+            dist-go/botvow-windows-amd64.exe
       - name: Upload release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -54,5 +75,6 @@ jobs:
             dist-go/botvow-darwin-amd64 \
             dist-go/botvow-darwin-arm64 \
             dist-go/botvow-windows-amd64.exe \
+            dist-go/botvow-go.cdx.json \
             dist-go/SHA256SUMS.txt \
             --clobber
