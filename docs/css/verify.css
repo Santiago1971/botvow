@@ -56,3 +56,4 @@ table.report-table thead th{font-weight:500;background:var(--sheet);color:var(--
 .ok{color:#1d6b32}.bad{color:#8a1c1c}
 .errors{margin:.8rem 0 0;padding-left:1.2rem;font:.9rem/1.45 var(--font-ui)}
 .errors li{margin:.25rem 0}
+.engine-note{margin:.45rem 0 0}

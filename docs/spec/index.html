@@ -120,6 +120,11 @@ python3 tools/botvow.py verify-timestamp receipt.json --tsr receipt.tsr --ca-fil
           <td data-i18n="matrix.rust.how">rust/botvow — Rust puro, cargo test --release</td>
           <td data-i18n="matrix.score">38/38 vectores</td>
         </tr>
+        <tr>
+          <th scope="row" data-i18n="matrix.wasm">WASM (Rust)</th>
+          <td data-i18n="matrix.wasm.how">botvow.org/verify/wasm/ — o mesmo verificador Rust em WebAssembly, servido localmente</td>
+          <td data-i18n="matrix.score">38/38 vectores</td>
+        </tr>
       </tbody>
     </table>
   </div>
@@ -128,7 +133,7 @@ python3 tools/botvow.py verify-timestamp receipt.json --tsr receipt.tsr --ca-fil
 
 <section aria-labelledby="desempenho">
   <h2 id="desempenho" data-i18n="spec.perf.h2">Desempenho</h2>
-  <p data-i18n="spec.perf.p">Os tempos de criação e de verificação offline, em Python, Node.js, Go e Rust, estão medidos em comandos reproduzíveis. Nesta máquina, verificar botvow/0.1 (~4011 bytes) deu 1139 ops/s em Python, 1049 em Node.js e 2095 em Go. botvow/0.3 (~55215 bytes) deu 427, 46 e 155 ops/s. Os 38 vectores oficiais passaram 38/38 em 119 ms (Python), 844 ms (Node.js), 263 ms (Go) e 121 ms (Rust). Python, Node.js, Go e Rust criam e verificam recibos. Os números não são uma garantia de serviço.</p>
+  <p data-i18n="spec.perf.p">Os tempos de criação e de verificação offline, em Python, Node.js, Go e Rust, estão medidos em comandos reproduzíveis. Nesta máquina, verificar botvow/0.1 (~4011 bytes) deu 1139 ops/s em Python, 1049 em Node.js e 2095 em Go. botvow/0.3 (~55215 bytes) deu 427, 46 e 155 ops/s. Os 38 vectores oficiais passaram 38/38 em 119 ms (Python), 844 ms (Node.js), 263 ms (Go) e 121 ms (Rust). O verificador WASM em Node passou 38/38 em 544 ms. Python, Node.js, Go e Rust criam e verificam recibos. Os números não são uma garantia de serviço.</p>
   <p><a href="https://github.com/Santiago1971/botvow/blob/main/docs/BENCHMARKS.md" data-i18n="spec.perf.link">docs/BENCHMARKS.md</a> · <code>python3 benchmarks/run.py</code></p>
 </section>
 
@@ -193,6 +198,6 @@ python3 tools/botvow.py verify-timestamp receipt.json --tsr receipt.tsr --ca-fil
   <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="/assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
 </footer>
 </div>
-<script type="module" src="/js/site.js?v=20261229e"></script>
+<script type="module" src="/js/site.js?v=20261230c"></script>
 </body>
 </html>

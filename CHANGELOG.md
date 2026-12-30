@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Sprint 17:
+
+- **WebAssembly verifier:** [`rust/botvow-wasm`](rust/botvow-wasm/) binds the pure-Rust verifier for `wasm32-unknown-unknown`. [`scripts/build_wasm.sh`](scripts/build_wasm.sh) writes [`docs/verify/wasm/botvow_bg.wasm`](docs/verify/wasm/botvow_bg.wasm) and the local JS glue. [https://botvow.org/verify/](https://botvow.org/verify/) loads that module first and falls back to the Web Crypto verifier. CI job **WASM verifier** checks 38/38 conformance vectors, 32/32 JCS vectors and 9/9 Trust Store vectors. Receipt wire formats remain botvow/0.3 and botvow/0.1. Package version stays 0.6.0.
+
 ## [0.6.0] - 2026-12-30
 
 Milestone package release. The botvow/0.1 and botvow/0.3 wire formats are unchanged. There are no format or breaking API changes.

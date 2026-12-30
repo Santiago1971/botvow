@@ -460,6 +460,14 @@ fn walk_dir(path: &Path, store: &mut TrustStore) -> Result<(), String> {
     Ok(())
 }
 
+/// Parse a trust-store JSON document. Used by the WASM verifier, which has no filesystem.
+pub fn load_trust_store_json(raw: &[u8]) -> Result<TrustStore, String> {
+    let value = parse_json(raw).map_err(|e| format!("trusted-keys JSON: {e}"))?;
+    let mut store = TrustStore::default();
+    ingest_json_value(&mut store, &value)?;
+    Ok(store)
+}
+
 pub fn load_trust_store(path: &str) -> Result<TrustStore, String> {
     if path.trim().is_empty() {
         return Err("trusted-keys path is empty".into());

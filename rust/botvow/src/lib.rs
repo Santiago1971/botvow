@@ -25,8 +25,8 @@ pub use sign::{
     write_receipt, KeyPair, ReceiptOptions,
 };
 pub use trust::{
-    load_trust_store, public_key_fingerprint, receipt_trust_error, TrustStore, KEY_EXPIRED,
-    KEY_NOT_YET_VALID, KEY_REVOKED, UNTRUSTED_KEY,
+    load_trust_store, load_trust_store_json, public_key_fingerprint, receipt_trust_error,
+    TrustStore, KEY_EXPIRED, KEY_NOT_YET_VALID, KEY_REVOKED, UNTRUSTED_KEY,
 };
 pub use verify::{
     verify_chain, verify_chain_head, verify_with_options, verify_with_trust_store, Ref, Revocation,

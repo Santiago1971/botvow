@@ -10,6 +10,7 @@ import {
   payloadSha256,
 } from "/js/botvow-sign-browser.mjs?v=20261229d";
 import { inspectReceipt } from "/js/botvow-browser.mjs?v=20261229d";
+import { loadWasmEngine } from "/verify/wasm-engine.mjs";
 import { flipJsonText } from "/verify/tamper.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -136,7 +137,22 @@ async function ensureParties() {
 }
 
 async function renderLive(receipt) {
-  const report = await inspectReceipt(receipt);
+  const inspectReport = await inspectReceipt(receipt);
+  let report = inspectReport;
+  try {
+    const engine = await loadWasmEngine();
+    const wasmReport = engine.verify(JSON.stringify(receipt));
+    report = {
+      ...inspectReport,
+      ok: wasmReport.ok,
+      errors: wasmReport.errors || [],
+      spec: wasmReport.spec || inspectReport.spec,
+      head: wasmReport.head || inspectReport.head,
+      head_hash: wasmReport.head_hash || inspectReport.head_hash,
+    };
+  } catch {
+    report = inspectReport;
+  }
   lastReport = report;
   paintReport(report);
   setPlayEstado("", report.ok ? "ok" : "bad", report.ok ? "verify.ok" : "verify.falhou");

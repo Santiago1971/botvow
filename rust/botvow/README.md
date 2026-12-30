@@ -47,4 +47,11 @@ Benchmark the 38 official vectors:
 cargo run --release --example bench_conformance
 ```
 
+The same verifier also builds to WebAssembly for [https://botvow.org/verify/](https://botvow.org/verify/):
+
+```bash
+bash ../../scripts/build_wasm.sh
+node ../../tests/test_wasm_verifier.mjs
+```
+
 A receipt is technical evidence, with no guaranteed legal value. Demo keys in `examples/` and `conformance/` are fictional.
