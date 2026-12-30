@@ -291,3 +291,18 @@ jobs:
         run: go test -count=1 -run 'TestJCS' ./...
       - name: Go fuzz seed corpus
         run: go test -count=1 -run 'TestFuzzSeedsDoNotPanic' ./...
+
+  rust:
+    name: Rust verifier
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust/botvow
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/botvow
+      - name: Test the Rust verifier
+        run: cargo test --release

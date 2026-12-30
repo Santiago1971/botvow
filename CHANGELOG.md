@@ -4,6 +4,10 @@
 
 Package release. The botvow/0.1 and botvow/0.3 wire formats are unchanged. There are no format or breaking API changes.
 
+Sprint 14:
+
+- **Rust verifier:** [`rust/botvow`](rust/botvow/) is the fourth independent CI-verified implementation (Python, Node.js, Go, Rust). It is pure Rust, verifies botvow/0.1, botvow/0.2 and botvow/0.3 receipts, checks purchase mandates, and applies the additive `--trusted-keys` lifecycle policy. `cargo test --release` runs the 38 conformance vectors, the RFC 8785 JCS vectors and the 9 trust-store lifecycle vectors. Package version stays 0.5.1.
+
 Sprint 12–13:
 
 - **Additive `--trusted-keys`:** Python, Go, Node and the GitHub Action can pin authorized public keys or `sha256:<hex>` fingerprints. Cryptographic verification still runs first. An unlisted signer fails with `untrusted_key`.

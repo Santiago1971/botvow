@@ -16,3 +16,4 @@ docs/ietf/*.xml
 docs/ietf/*.txt
 go/botvow/botvow
 go/botvow/cmd/botvow/botvow
+rust/botvow/target/

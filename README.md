@@ -123,7 +123,7 @@ const result = await vow.call("search_catalog", { q: "mug" }, async () => ({ hit
 
 A two-minute Buyer and Supplier demo is in [`examples/two-agent-purchase/`](examples/two-agent-purchase/): `python3 examples/two-agent-purchase/demo.py`. Copy-paste adapters for the official MCP Python SDK (`FastMCP`) and the official MCP Node SDK (`registerTool` / `tool`) are in [`examples/mcp-server-receipts/`](examples/mcp-server-receipts/). Independent drop-in adapters for LangChain / LangGraph, the OpenAI Agents SDK, and CrewAI are in [`examples/framework-adapters/`](examples/framework-adapters/). Those adapters are examples only; no affiliation or endorsement by those projects is implied.
 
-Measured create and verify timings for Python, Node.js and Go are in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md). Reproduce them with `python3 benchmarks/run.py`.
+Measured create and verify timings for Python, Node.js, Go and Rust are in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md). Reproduce them with `python3 benchmarks/run.py`. Rust conformance timing: `cd rust/botvow && cargo run --release --example bench_conformance`.
 
 ## Quick start (built-in samples)
 
@@ -173,9 +173,10 @@ python3 conformance/run.py
 node conformance/run.mjs
 cd go/botvow && go test ./...
 # library import: github.com/Santiago1971/botvow/go/botvow
+cd rust/botvow && cargo test --release
 ```
 
-`python3 conformance/run.py` checks the Python reference verifier (and the browser verifier where it applies). `node conformance/run.mjs` checks the independent Node.js / TypeScript verifier in [`js/botvow.mjs`](js/botvow.mjs) against all 38 vectors, with no Python and no `npm install` (Node 20+). `go test ./...` in [`go/botvow`](go/botvow/) checks the independent Go verifier against the same 38 vectors, with no third-party modules. A third-party verifier can load the same receipts and compare each outcome with `expect`. No vector needs a private key or a network call. See [conformance/README.md](conformance/README.md), [js/README.md](js/README.md) and [go/botvow/README.md](go/botvow/README.md).
+`python3 conformance/run.py` checks the Python reference verifier (and the browser verifier where it applies). `node conformance/run.mjs` checks the independent Node.js / TypeScript verifier in [`js/botvow.mjs`](js/botvow.mjs) against all 38 vectors, with no Python and no `npm install` (Node 20+). `go test ./...` in [`go/botvow`](go/botvow/) checks the independent Go verifier against the same 38 vectors, with no third-party modules. `cargo test --release` in [`rust/botvow`](rust/botvow/) checks the fourth independent CI-verified implementation (Python, Node.js, Go, Rust) against the same 38 vectors, the RFC 8785 JCS vectors and the trust-store lifecycle vectors. A third-party verifier can load the same receipts and compare each outcome with `expect`. No vector needs a private key or a network call. See [conformance/README.md](conformance/README.md), [js/README.md](js/README.md), [go/botvow/README.md](go/botvow/README.md) and [rust/botvow/README.md](rust/botvow/README.md).
 
 Anyone can also check a receipt or a purchase mandate in the browser at [https://botvow.org/verify](https://botvow.org/verify). The page is offline and client-side: it uses the Web Crypto verifier in [`js/botvow-browser.mjs`](js/botvow-browser.mjs), with the same canonical JSON, chain rules and `checkMandate` as the Node verifier. The same page has a **Generate & sign receipt** playground that builds a `botvow/0.1` receipt locally with ephemeral keys ([`js/botvow-sign-browser.mjs`](js/botvow-sign-browser.mjs)). Nothing is uploaded.
 

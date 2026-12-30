@@ -1,0 +1,41 @@
+[package]
+name = "botvow"
+version = "0.5.1"
+edition = "2021"
+license = "Apache-2.0"
+description = "Independent pure-Rust offline verifier for BotVow receipts."
+repository = "https://github.com/Santiago1971/botvow"
+readme = "README.md"
+publish = false
+rust-version = "1.83"
+
+[lib]
+name = "botvow"
+path = "src/lib.rs"
+
+[[bin]]
+name = "botvow-verify"
+path = "src/bin/botvow_verify.rs"
+
+[[bin]]
+name = "botvow"
+path = "src/bin/botvow.rs"
+
+[dependencies]
+base64 = "0.22"
+ed25519-dalek = { version = "2.2", default-features = false, features = ["std", "fast"] }
+fips204 = { version = "0.4.6", default-features = false, features = ["ml-dsa-87"] }
+hex = "0.4"
+regex = "1"
+ryu = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["arbitrary_precision"] }
+sha2 = "0.10"
+time = { version = "0.3", features = ["parsing", "formatting"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[[example]]
+name = "bench_conformance"
+path = "examples/bench_conformance.rs"
