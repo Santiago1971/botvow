@@ -7,6 +7,7 @@ submissiontype: independent
 ipr: trust200902
 area: Security
 v: 3
+date: 2027-01-01
 keyword:
   - receipts
   - agents
@@ -481,39 +482,54 @@ time of writing, in the manner of {{RFC7942}}. It is informational.
 
 Note to RFC Editor: please remove this section before publication.
 
-Four independent implementations are checked in CI against the same
-offline rules. Receipt wire formats remain botvow/0.1, botvow/0.2 and
-botvow/0.3. The package version documented here is 0.6.1.
+The implementations listed here are in the BotVow repository at
+https://github.com/Santiago1971/botvow. Receipt wire formats remain
+botvow/0.1, botvow/0.2 and botvow/0.3. The current package release is
+v0.6.1.
 
 Python:
-: The reference signer, verifier, CLI and MCP adapters live in the
-  BotVow repository. `python3 tools/botvow.py verify` and
-  `check-mandate` are the reference commands. Licence: Apache-2.0.
+: The reference signer, verifier, CLI and MCP adapters. The commands
+  `python3 tools/botvow.py verify` and `check-mandate` are the
+  reference verification commands. Licence: Apache-2.0.
 
 Go:
-: `go/botvow` is a standard-library, CGO-free signer, verifier and
-  chain auditor, with a static CLI. Licence: Apache-2.0.
+: `go/botvow` is a standard-library signer, verifier and chain
+  auditor that does not use CGO, with a static CLI. Licence:
+  Apache-2.0.
 
-Node.js / TypeScript / Browser:
-: `js/` contains the Node verifier, strict `.d.ts` declarations, the
-  `npx botvow` CLI, and a 100% client-side browser playground.
-  Licence: Apache-2.0.
+Node.js:
+: `js/` contains the Node.js verifier, TypeScript declarations, and
+  the `npx botvow` CLI. Licence: Apache-2.0.
 
 Rust:
 : `rust/botvow` is a pure-Rust signer, verifier and chain auditor.
-  It generates keys and signs botvow/0.1 and botvow/0.3 receipts, and
+  It generates keys and signs botvow/0.1 and botvow/0.3 receipts.
   `audit_chain` checks hash continuity, forks, duplicates, time order
   and optional `--trusted-keys` lifecycle errors. Licence: Apache-2.0.
 
-Coverage shared by those implementations:
+Rust to WASM browser verifier:
+: `rust/botvow-wasm` binds the Rust verifier for the browser. The
+  page https://botvow.org/verify/ loads that module and uses the
+  JavaScript verifier if WebAssembly is unavailable. Licence:
+  Apache-2.0.
 
-- 38/38 offline conformance vectors {{BOTVOW-CONF}}
+Coverage checked in CI:
+
+- 38/38 offline conformance vectors {{BOTVOW-CONF}} in Python,
+  Node.js, Go, Rust and the WASM verifier
 - 25 valid and 7 reject RFC 8785 JCS vectors {{BOTVOW-JCS}}
 - 9/9 trust-store lifecycle vectors {{BOTVOW-TRUST}}
 - reproducible conformance benchmarks
-- 4-way bidirectional interoperability: a receipt signed in Rust for
+- bidirectional interoperability: a receipt signed in Rust for
   botvow/0.1 and botvow/0.3 verifies in Python, Go, Node.js and Rust,
-  and a 1-character tamper is rejected by all four
+  and a 1-character tamper is rejected
+
+Release v0.6.1 artifacts carry SLSA build provenance attestations
+(GitHub artifact attestations). The GitHub Release also attaches
+`botvow-go.intoto.jsonl` and `botvow-python.intoto.jsonl`.
+
+The OpenSSF Scorecard score for
+https://github.com/Santiago1971/botvow was 6.6/10 on 2026-12-30.
 
 No implementation listed here needs a private key or a network call to
 verify a receipt.

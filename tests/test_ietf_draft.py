@@ -26,6 +26,10 @@ class IetfDraftTests(unittest.TestCase):
     def test_cli_exits_zero(self):
         self.assertEqual(draft.main([DRAFT]), 0)
 
+    def test_committed_artifacts(self):
+        errors = draft.validate_artifacts()
+        self.assertEqual(errors, [], "\n".join(errors))
+
 
 if __name__ == "__main__":
     unittest.main()
