@@ -17,8 +17,10 @@ record stays with the buyer's side until the buyer chooses to produce it.
 The other field names (`checkout_events`, `authorization_record`,
 `authorization_status`, `order`) are fixture names, not proposed wire fields.
 The grading follows the issue discussion by @Qunlay1, @aeoess, @VoiceScapee and
-@maximusrufus. It is not a maintainer decision, and it is not a UCP conformance
-result.
+@maximusrufus, and the later rule that `intent_reference` and a presented AP2
+mandate are not sent for the same purchase
+([ucp#1311 comment](https://github.com/Universal-Commerce-Protocol/ucp/issues/1311#issuecomment-8211963849)).
+It is not a maintainer decision, and it is not a UCP conformance result.
 
 ## What the rows tell apart
 
@@ -133,7 +135,7 @@ The paired rows, all `unresolved` / `hold`:
 The earlier rows report the same fields: `order-has-no-intent-reference` is
 `never_attached`, and `reference-cleared-by-update-and-absent-on-order`, which
 supplies no clearing record, is `cleared_by_update` with status `incomplete`.
-Their expected results are unchanged. The kit has 52 rows.
+Their expected results are unchanged. The kit has 55 rows.
 
 `clearing_provenance` sits inside `checkout_events`, so it is part of the
 evidence bundle bound by the row's receipt. Changing it after signing is
@@ -151,40 +153,59 @@ It does not decide the dispute.
 the hash of the closed Checkout Mandate or points only at the buyer's own
 approval.
 
-@Qunlay1, the issue author, answered on ucp#1311: the closed Checkout Mandate
-hash stays with the AP2 Mandates extension, which delivers the signed mandate to
-the Business at completion. `intent_reference` is for an authorization the
-Business does not receive, such as a standing spending limit or an approval kept
-in the buyer's own tools, so its `value` points at that record. A Platform
-using both sends the mandate through AP2 and a reference to the broader
-authorization here. This extension defines no scheme, for AP2 or any other
-format; a scheme for AP2 records would be defined by AP2 under its own
-namespace. The in-force and coverage checks are made from the record and its
-status under each scheme's rules, which the extension leaves to the scheme.
+After review of [ucp#1312](https://github.com/Universal-Commerce-Protocol/ucp/pull/1312),
+the proposal now says `intent_reference` and an AP2 mandate are not sent for
+the same purchase. An Order carries one pointer to the buyer's authorization.
+`intent_reference` is for purchases where no AP2 mandate is presented. A
+Platform that holds a Checkout Mandate without presenting it may carry that
+mandate's digest as `intent_reference`, under a scheme that names exactly which
+bytes are hashed.
+See [ucp#1311 comment](https://github.com/Universal-Commerce-Protocol/ucp/issues/1311#issuecomment-8211963849).
+
+This extension defines no scheme, for AP2 or any other format. The fixture
+scheme below is a BotVow fixture identifier, not a scheme defined by UCP or AP2.
 
 @VoiceScapee noted that `ap2-scheme-value-meaning-open` should stay
 unresolved. It does: `org.example.ap2-mandates` is a fixture placeholder, not a
 scheme defined by AP2, so the row stays `unresolved` / `hold`,
-`ap2_value_meaning_unresolved`. Only its note was updated.
+`ap2_value_meaning_unresolved`.
 
-The paired boundary rows use a fixture field, `policy.ap2_mandates_extension`,
-for the closed Checkout Mandate delivered through AP2. It is reported as
-`ap2_mandates_extension` and is not graded by this kit; it never changes the
-`intent_reference` verdict.
+The AP2 rows use a fixture field, `policy.ap2_mandates_extension`.
+`delivered_at_completion: true` means the mandate is presented. When that is
+true and `intent_reference` is also present, the row is `violated` / `fail`,
+`intent_reference_with_ap2_mandate`.
 
 - `ap2-ucp-coexistence-standing-authorization-referenced`: the AP2 extension
-  delivers the closed Checkout Mandate, and `intent_reference` points at the
-  broader buyer-held standing authorization under the defined fixture scheme
-  `org.botvow.fixture.intent-record`. Graded under that scheme's rules:
-  `reference_check` matched, `in_force_check` in force, `coverage_check`
-  within limits. Result: `supported` / `pass`.
-- `ap2-closed-checkout-mandate-hash-without-scheme-rule`: the closed Checkout
-  Mandate hash is placed in `intent_reference` under
-  `org.example.ap2.checkout-mandate`, an AP2-looking scheme string that AP2 has
-  not defined. Result: `unresolved` / `hold`, `scheme_unrecognized`.
+  presents the closed Checkout Mandate, and the Order carries no
+  `intent_reference`. Result: `supported` / `pass`.
+- `ap2-mandate-and-intent-reference-rejected`: the AP2 mandate is presented and
+  `intent_reference` is also carried. Result: `violated` / `fail`,
+  `intent_reference_with_ap2_mandate`.
+- `ap2-closed-checkout-mandate-hash-without-scheme-rule`: the mandate is
+  presented and the closed Checkout Mandate hash is also placed in
+  `intent_reference`. Result: `violated` / `fail`,
+  `intent_reference_with_ap2_mandate`.
+- `ucp-platform-held-checkout-mandate-digest-as-intent-reference`: the Platform
+  holds the Checkout Mandate without presenting it
+  (`delivered_at_completion: false`) and carries its digest as
+  `intent_reference`. The digest is recomputed from the stored mandate and
+  matches. Result: `supported` / `pass`.
+- `ucp-platform-held-checkout-mandate-digest-mismatch`: same held mandate, but
+  `intent_reference.value` is not that digest. Result: `violated` / `fail`,
+  `reference_points_to_different_record`.
+
+Scheme `org.botvow.fixture.ap2-checkout-mandate`:
+
+- `value` is the lowercase hexadecimal SHA-256 of the RFC 8785 JCS canonical
+  UTF-8 bytes of the Checkout Mandate JSON object stored at
+  `policy.ap2_mandates_extension.checkout_mandate`.
+- Every field of that stored object enters the hash, including signature
+  fields (`signatures`). No field is stripped before canonicalization.
+- The hash is over the canonical JSON object, not over pretty-printed file
+  bytes and not over a JWT compact serialization.
 
 `policy.ap2_mandates_extension` is inside `policy`, so it is bound by the
-row's receipt. Offline replay does not check the AP2 mandate itself.
+row's receipt. Offline replay does not verify AP2 mandate signatures.
 
 ## Mapping to BotVow `purchase_mandate` / `check-mandate`
 
@@ -267,7 +288,7 @@ curl -s https://luca.network/ucp/schemes/spr-intent-nonce/vectors.json | sha256s
 sha256sum interop/ucp-1311/luca-spr-intent-nonce-vectors.json
 ```
 
-These 19 cases are **not** rows of `vectors.json`. That file keeps its 52
+These 19 cases are **not** rows of `vectors.json`. That file keeps its 55
 fixture rows unchanged. The Luca cases use the scheme's own result names, and
 they carry no BotVow receipt: the sealed SPR intent is checked with the
 company's Ed25519 public key supplied in each case.
@@ -323,6 +344,6 @@ python3 scripts/run_ucp_1311_vectors.py --luca-only --table
 python3 scripts/run_ucp_1311_vectors.py --no-luca --table
 ```
 
-`--table` prints the 52 fixture rows, then the 19 Luca cases, and ends with
-`# passed: 52/52`, `# luca passed: 19/19` and `# total passed: 71/71`.
-`--json` keeps `count` at 52 and adds `luca`, `total_passed` and `total_count`.
+`--table` prints the 55 fixture rows, then the 19 Luca cases, and ends with
+`# passed: 55/55`, `# luca passed: 19/19` and `# total passed: 74/74`.
+`--json` keeps `count` at 55 and adds `luca`, `total_passed` and `total_count`.

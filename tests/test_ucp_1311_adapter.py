@@ -3,6 +3,7 @@
 
 """ucp-1311/0.1 offline intent-reference vectors."""
 import copy
+import hashlib
 import json
 import os
 import subprocess
@@ -17,6 +18,7 @@ sys.path.insert(0, os.path.join(ROOT, "ref"))
 
 import ucp_1311_adapter as ad
 import botvow
+from jcs import jcs_bytes
 
 VECTORS_PATH = os.path.join(ROOT, "interop", "ucp-1311", "vectors.json")
 README_PATH = os.path.join(ROOT, "interop", "ucp-1311", "README.md")
@@ -66,8 +68,8 @@ class VectorFileTests(unittest.TestCase):
         self.assertEqual(self.bundle["schema"], "ucp-1311/0.1")
         self.assertEqual(self.bundle["source"], "Universal-Commerce-Protocol/ucp#1311")
         self.assertEqual(self.bundle["profile"], "ucp-1311-fixtures")
-        self.assertEqual(len(self.bundle["rows"]), 52)
-        self.assertEqual(len(self.rows), 52)
+        self.assertEqual(len(self.bundle["rows"]), 55)
+        self.assertEqual(len(self.rows), 55)
 
     def test_receipts_are_shared_and_hold_no_private_keys(self):
         blob = json.dumps(self.bundle)
@@ -102,7 +104,7 @@ class VectorFileTests(unittest.TestCase):
         self.need_mldsa()
         _bundle, results, failures = ad.run_bundle(VECTORS_PATH)
         self.assertEqual(failures, [])
-        self.assertEqual(len(results), 52)
+        self.assertEqual(len(results), 55)
         for got in results:
             self.assertIs(got["execution_authorized"], False, got["id"])
 
@@ -110,7 +112,7 @@ class VectorFileTests(unittest.TestCase):
         counts = {}
         for row in self.bundle["rows"]:
             counts[row["category"]] = counts.get(row["category"], 0) + 1
-        self.assertEqual(sum(counts.values()), 52)
+        self.assertEqual(sum(counts.values()), 55)
         self.assertEqual(set(counts), {"positive", "negative", "hold"})
 
     def test_three_checks_are_reported_separately(self):
@@ -260,6 +262,9 @@ class VectorFileTests(unittest.TestCase):
             [
                 "ap2-ucp-coexistence-standing-authorization-referenced",
                 "ap2-closed-checkout-mandate-hash-without-scheme-rule",
+                "ap2-mandate-and-intent-reference-rejected",
+                "ucp-platform-held-checkout-mandate-digest-as-intent-reference",
+                "ucp-platform-held-checkout-mandate-digest-mismatch",
             ],
         )
         never = self.rows["order-has-no-intent-reference"]["expected"]
@@ -404,24 +409,31 @@ class VectorFileTests(unittest.TestCase):
         ):
             self.assertIn(row_id, text)
         self.assertIn("prove runtime UI visibility", text)
-        self.assertIn("52", text)
+        self.assertIn("55", text)
 
     def test_ap2_ucp_coexistence_boundary(self):
         co = self.got("ap2-ucp-coexistence-standing-authorization-referenced")
         self.assertEqual((co["native_verdict"], co["disposition"], co["finding"]), ("supported", "pass", "valid"))
-        self.assertEqual(co["checks"]["reference_check"], "matched")
-        self.assertEqual(co["checks"]["in_force_check"], "in_force")
-        self.assertEqual(co["checks"]["coverage_check"], "within_limits")
+        self.assertEqual(co["checks"]["reference_check"], "absent")
         self.assertIs(co["ap2_mandates_extension"]["delivered_at_completion"], True)
         self.assertEqual(co["ap2_mandates_extension"]["graded_by"], "ap2_mandates_extension")
-        ref = self.rows["ap2-ucp-coexistence-standing-authorization-referenced"]["inputs"]["order"]["intent_reference"]
-        self.assertEqual(ref["scheme"], "org.botvow.fixture.intent-record")
-        self.assertNotEqual(ref["value"], co["ap2_mandates_extension"]["checkout_mandate_hash"])
+        order = self.rows["ap2-ucp-coexistence-standing-authorization-referenced"]["inputs"]["order"]
+        self.assertNotIn("intent_reference", order)
+        for event in self.rows["ap2-ucp-coexistence-standing-authorization-referenced"]["inputs"]["checkout_events"]:
+            self.assertNotIn("intent_reference", event)
+
+        dual = self.got("ap2-mandate-and-intent-reference-rejected")
+        self.assertEqual(
+            (dual["native_verdict"], dual["disposition"], dual["finding"]),
+            ("violated", "fail", "intent_reference_with_ap2_mandate"),
+        )
+        self.assertIs(dual["ap2_mandates_extension"]["delivered_at_completion"], True)
+        self.assertIn("intent_reference", self.rows["ap2-mandate-and-intent-reference-rejected"]["inputs"]["order"])
 
         closed = self.got("ap2-closed-checkout-mandate-hash-without-scheme-rule")
         self.assertEqual(
-            (closed["native_verdict"], closed["disposition"], closed["finding"], closed["gap"]),
-            ("unresolved", "hold", "scheme_unrecognized", "scheme_rules"),
+            (closed["native_verdict"], closed["disposition"], closed["finding"]),
+            ("violated", "fail", "intent_reference_with_ap2_mandate"),
         )
         closed_ref = self.rows["ap2-closed-checkout-mandate-hash-without-scheme-rule"]["inputs"]["order"]["intent_reference"]
         self.assertEqual(closed_ref["value"], closed["ap2_mandates_extension"]["checkout_mandate_hash"])
@@ -430,8 +442,31 @@ class VectorFileTests(unittest.TestCase):
         still_open = self.got("ap2-scheme-value-meaning-open")
         self.assertEqual((still_open["disposition"], still_open["finding"]), ("hold", "ap2_value_meaning_unresolved"))
         self.assertNotIn("ap2_mandates_extension", still_open)
-        for got in (co, closed, still_open):
+        for got in (co, dual, closed, still_open):
             self.assertIs(got["execution_authorized"], False, got["id"])
+
+    def test_held_checkout_mandate_digest_is_recomputed_from_stored_mandate(self):
+        row = self.rows["ucp-platform-held-checkout-mandate-digest-as-intent-reference"]
+        mandate = row["inputs"]["policy"]["ap2_mandates_extension"]["checkout_mandate"]
+        recomputed = hashlib.sha256(jcs_bytes(mandate)).hexdigest()
+        self.assertEqual(row["inputs"]["order"]["intent_reference"]["scheme"], "org.botvow.fixture.ap2-checkout-mandate")
+        self.assertEqual(row["inputs"]["order"]["intent_reference"]["value"], recomputed)
+        self.assertIs(row["inputs"]["policy"]["ap2_mandates_extension"]["delivered_at_completion"], False)
+        self.assertIn("signatures", mandate)
+        got = self.got("ucp-platform-held-checkout-mandate-digest-as-intent-reference")
+        self.assertEqual((got["native_verdict"], got["disposition"], got["finding"]), ("supported", "pass", "valid"))
+        self.assertEqual(got["checks"]["reference_check"], "matched")
+        self.assertEqual(got["checks"]["record"], "identified")
+        mismatch = self.got("ucp-platform-held-checkout-mandate-digest-mismatch")
+        self.assertEqual(
+            (mismatch["native_verdict"], mismatch["disposition"], mismatch["finding"]),
+            ("violated", "fail", "reference_points_to_different_record"),
+        )
+        stored = self.rows["ucp-platform-held-checkout-mandate-digest-mismatch"]["inputs"]["policy"]["ap2_mandates_extension"]["checkout_mandate"]
+        self.assertNotEqual(
+            self.rows["ucp-platform-held-checkout-mandate-digest-mismatch"]["inputs"]["order"]["intent_reference"]["value"],
+            hashlib.sha256(jcs_bytes(stored)).hexdigest(),
+        )
 
     def test_ap2_extension_record_is_bound_and_does_not_grade(self):
         self.need_mldsa()
@@ -440,11 +475,10 @@ class VectorFileTests(unittest.TestCase):
         got = ad.evaluate_row(row, self.bundle)
         self.assertEqual((got["disposition"], got["finding"]), ("fail", "tampered_binding"))
         self.assertNotIn("ap2_mandates_extension", got)
-        # Without the extension record, the same defined-scheme reference grades the same way.
-        base = self.got("standing-limit-in-force-within-limits")
-        co = self.got("ap2-ucp-coexistence-standing-authorization-referenced")
-        for key in ("native_verdict", "disposition", "finding", "gap"):
-            self.assertEqual(base[key], co[key], key)
+        held = copy.deepcopy(self.rows["ucp-platform-held-checkout-mandate-digest-as-intent-reference"])
+        held["inputs"]["policy"]["ap2_mandates_extension"]["checkout_mandate"]["amount_minor"] = 1
+        got = ad.evaluate_row(held, self.bundle)
+        self.assertEqual((got["disposition"], got["finding"]), ("fail", "tampered_binding"))
         self.assertIsNone(ad.ap2_extension_view({"policy": {"max_status_age_seconds": 3600}}))
         self.assertIsNone(ad.ap2_extension_view({"policy": {"ap2_mandates_extension": "x"}}))
 
@@ -452,7 +486,11 @@ class VectorFileTests(unittest.TestCase):
         with open(README_PATH, encoding="utf-8") as fh:
             text = fh.read()
         self.assertIn("ap2-ucp-coexistence-standing-authorization-referenced", text)
-        self.assertIn("ap2-closed-checkout-mandate-hash-without-scheme-rule", text)
+        self.assertIn("ap2-mandate-and-intent-reference-rejected", text)
+        self.assertIn("ucp-platform-held-checkout-mandate-digest-as-intent-reference", text)
+        self.assertIn("org.botvow.fixture.ap2-checkout-mandate", text)
+        self.assertIn("intent_reference_with_ap2_mandate", text)
+        self.assertIn("issuecomment-8211963849", text)
         self.assertIn("defines no scheme", text)
 
     def test_adapter_never_reads_expected(self):
@@ -474,11 +512,11 @@ class VectorFileTests(unittest.TestCase):
         proc = subprocess.run([sys.executable, RUNNER, "--table"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("# schema: ucp-1311/0.1", proc.stdout)
-        self.assertIn("# passed: 52/52", proc.stdout)
+        self.assertIn("# passed: 55/55", proc.stdout)
         proc = subprocess.run([sys.executable, RUNNER, "--json"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         payload = json.loads(proc.stdout)
-        self.assertEqual(payload["count"], 52)
+        self.assertEqual(payload["count"], 55)
         self.assertEqual(payload["failed"], 0)
         self.assertTrue(all(r["execution_authorized"] is False for r in payload["rows"]))
 
@@ -525,9 +563,9 @@ class LucaSprIntentNonceTests(unittest.TestCase):
         self.assertEqual(self.luca["scheme"], "network.luca.spr.intent-nonce.1")
         self.assertEqual([v["id"] for v in self.luca["vectors"]], ["S%02d" % i for i in range(1, 20)])
 
-    def test_fixture_file_still_has_52_rows(self):
+    def test_fixture_file_still_has_55_rows(self):
         bundle = load_bundle()
-        self.assertEqual(len(bundle["rows"]), 52)
+        self.assertEqual(len(bundle["rows"]), 55)
         self.assertNotIn("luca", json.dumps(bundle))
 
     def test_all_19_match_upstream_expect(self):
@@ -599,25 +637,25 @@ class LucaSprIntentNonceTests(unittest.TestCase):
         self.assertEqual(ad.evaluate_luca_vector(self.vectors["S02"])["reference_check"], "matched")
         self.assertEqual(ad.evaluate_luca_vector(self.vectors["S05"])["reference_check"], "mismatch")
 
-    def test_cli_reports_52_plus_19(self):
+    def test_cli_reports_55_plus_19(self):
         if not botvow.has_mldsa():
             self.skipTest("ML-DSA-87 unavailable")
         proc = subprocess.run([sys.executable, RUNNER, "--table"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("# passed: 52/52", proc.stdout)
+        self.assertIn("# passed: 55/55", proc.stdout)
         self.assertIn("# luca passed: 19/19", proc.stdout)
-        self.assertIn("# total passed: 71/71", proc.stdout)
+        self.assertIn("# total passed: 74/74", proc.stdout)
         proc = subprocess.run([sys.executable, RUNNER, "--json"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         payload = json.loads(proc.stdout)
-        self.assertEqual(payload["count"], 52)
+        self.assertEqual(payload["count"], 55)
         self.assertEqual(payload["luca"]["count"], 19)
-        self.assertEqual(payload["total_count"], 71)
-        self.assertEqual(payload["total_passed"], 71)
+        self.assertEqual(payload["total_count"], 74)
+        self.assertEqual(payload["total_passed"], 74)
         proc = subprocess.run([sys.executable, RUNNER, "--luca-only", "--table"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("# luca passed: 19/19", proc.stdout)
-        self.assertNotIn("# passed: 52/52", proc.stdout)
+        self.assertNotIn("# passed: 55/55", proc.stdout)
 
     def test_readme_documents_luca_scheme(self):
         with open(README_PATH, encoding="utf-8") as fh:
