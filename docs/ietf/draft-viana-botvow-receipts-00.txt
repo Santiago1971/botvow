@@ -1,0 +1,728 @@
+
+
+
+
+Network Working Group                                           H. Viana
+Internet-Draft                                       BotVow contributors
+Intended status: Informational                            1 January 2027
+Expires: 5 July 2027
+
+
+  BotVow Receipts: Co-signed Hash-Chained Records of Agent Agreements
+                     draft-viana-botvow-receipts-00
+
+Abstract
+
+   BotVow is a JSON receipt format for a co-signed, hash-chained record
+   of what two bots or agents agreed, authorised, and delivered.  Each
+   party signs with its own key.  Anyone who holds a copy of the receipt
+   can verify it offline with the public keys listed in the genesis
+   entry.  There is no account and no central server.  This document
+   describes the botvow/0.1, botvow/0.2 and botvow/0.3 formats as
+   implemented in BotVow package version 0.6.1, including hybrid Ed25519
+   and ML-DSA-87 signatures, revocation, optional hash references, and
+   an optional detached RFC 3161 timestamp sidecar.
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+   Internet-Drafts are working documents of the Internet Engineering
+   Task Force (IETF).  Note that other groups may also distribute
+   working documents as Internet-Drafts.  The list of current Internet-
+   Drafts is at https://datatracker.ietf.org/drafts/current/.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time.  It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 5 July 2027.
+
+Copyright Notice
+
+   Copyright (c) 2027 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents (https://trustee.ietf.org/
+   license-info) in effect on the date of publication of this document.
+   Please review these documents carefully, as they describe your rights
+   and restrictions with respect to this document.
+
+
+
+Viana                      Expires 5 July 2027                  [Page 1]
+
+Internet-Draft               BotVow Receipts                January 2027
+
+
+Table of Contents
+
+   1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   2
+   2.  Requirements Language . . . . . . . . . . . . . . . . . . . .   3
+   3.  Terminology . . . . . . . . . . . . . . . . . . . . . . . . .   3
+   4.  Data Model  . . . . . . . . . . . . . . . . . . . . . . . . .   3
+     4.1.  Parties and Keys  . . . . . . . . . . . . . . . . . . . .   4
+   5.  Canonicalization  . . . . . . . . . . . . . . . . . . . . . .   4
+     5.1.  RFC 8785 Interoperability Notes . . . . . . . . . . . . .   5
+   6.  Signatures and Hash Chaining  . . . . . . . . . . . . . . . .   5
+     6.1.  Hybrid Signatures (botvow/0.2 and botvow/0.3) . . . . . .   5
+   7.  Bilateral Receipts  . . . . . . . . . . . . . . . . . . . . .   6
+   8.  Offline Verification  . . . . . . . . . . . . . . . . . . . .   6
+   9.  Revocation  . . . . . . . . . . . . . . . . . . . . . . . . .   7
+   10. Optional Detached RFC 3161 Timestamp Sidecar  . . . . . . . .   7
+   11. Privacy Considerations  . . . . . . . . . . . . . . . . . . .   8
+   12. Security Considerations . . . . . . . . . . . . . . . . . . .   8
+   13. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  10
+   14. References  . . . . . . . . . . . . . . . . . . . . . . . . .  10
+     14.1.  Normative References . . . . . . . . . . . . . . . . . .  10
+     14.2.  Informative References . . . . . . . . . . . . . . . . .  11
+   Appendix A.  Conformance Vectors  . . . . . . . . . . . . . . . .  12
+   Appendix B.  Implementation Status  . . . . . . . . . . . . . . .  12
+   Appendix C.  Acknowledgements . . . . . . . . . . . . . . . . . .  13
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  13
+
+1.  Introduction
+
+   Bots and agents increasingly make commitments and deliveries on
+   behalf of their operators.  A local log kept by one party can be
+   rewritten by whoever controls that party.  BotVow records the same
+   event as a JSON array of entries that both parties co-sign.  Each
+   entry is linked to the previous entry by a SHA-256 hash.  A later
+   edit, deletion, or reordering is detected by offline verification.
+
+   The receipt stores hashes of messages or files.  It does not store
+   the raw message.  A short summary is stored only when both parties
+   consent.
+
+   This document is an Informational description of the existing BotVow
+   format.  It is not an IETF standard.  The receipt spec values remain
+   botvow/0.1, botvow/0.2 and botvow/0.3.  The rules in this document
+   follow the BotVow specification [BOTVOW-SPEC].
+
+
+
+
+
+
+
+
+Viana                      Expires 5 July 2027                  [Page 2]
+
+Internet-Draft               BotVow Receipts                January 2027
+
+
+2.  Requirements Language
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in
+   BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.
+
+3.  Terminology
+
+   Receipt:  A JSON array of BotVow entries that form one hash-chained
+      log.
+
+   Entry:  One JSON object in a receipt, with the members listed in
+      Section 4.
+
+   Party:  A bot or agent identified in the genesis by a key identifier,
+      a name, and one or more public keys.
+
+   Head hash:  The entry_hash of the last entry in a receipt.
+
+   Seal:  The entry that closes a receipt.  In botvow/0.3, a revoke
+      entry MAY follow the seal.
+
+4.  Data Model
+
+   Each entry is a JSON object [RFC8259] with exactly these members:
+
+   *  spec
+
+   *  chain_id
+
+   *  seq
+
+   *  prev_hash
+
+   *  ts
+
+   *  type
+
+   *  author
+
+   *  content
+
+   *  signatures
+
+   *  entry_hash
+
+
+
+
+Viana                      Expires 5 July 2027                  [Page 3]
+
+Internet-Draft               BotVow Receipts                January 2027
+
+
+   Unknown entry members MUST be rejected. seq MUST be 0 for the genesis
+   and MUST increase by 1. ts is an RFC 3339 [RFC3339] UTC time of the
+   form YYYY-MM-DDTHH:MM:SSZ claimed by the author. ts is not a trusted
+   timestamp.
+
+   For botvow/0.1, spec MUST be "botvow/0.1" and type MUST be one of
+   genesis, proposal, counter, agreement, amendment, termination, or
+   seal. botvow/0.2 uses the same types. botvow/0.3 adds the type revoke
+   (Section 9).
+
+   content MUST NOT contain rules, own_rules, exceptions, exception,
+   rules_override, or policy_override.  A receipt that adds party-
+   specific rules MUST be rejected even if every party signed it.
+
+4.1.  Parties and Keys
+
+   In botvow/0.1 the signature algorithm is Ed25519 [RFC8032].  Public
+   keys are carried raw, base64url without padding [RFC4648].
+
+   kid = "ed25519:" || hex(SHA-256(raw public key))[0:16]
+
+   The genesis content.parties array lists every party with kid, name,
+   and pubkey, and optionally kind ("bot" or "agent"), platform, and
+   agent_card.  A verifier MUST check that each kid matches its pubkey.
+   kind is descriptive only.
+
+   botvow/0.2 and botvow/0.3 are hybrid.  Each party has an Ed25519 key
+   and an ML-DSA-87 key [FIPS204].  Public keys are carried raw,
+   base64url without padding: pubkey (Ed25519) and pq_pubkey (ML-DSA-
+   87). pq_alg MUST be "ML-DSA-87".  The key identifier is:
+
+   kid = "bv2:" || hex(SHA-256("botvow/0.2-kid" || 0x00
+                               || ed25519_pub || mldsa87_pub))[0:32]
+
+   A verifier MUST recompute the kid from both public keys.
+
+5.  Canonicalization
+
+   canonical(x) is UTF-8 JSON with keys sorted lexicographically, no
+   insignificant whitespace, and no floating-point numbers.  This is a
+   strict subset of the JSON Canonicalization Scheme [RFC8785].
+
+   Floating-point numbers MUST NOT appear in a receipt.  Amounts in the
+   purchase-mandate application profile are integers in minor currency
+   units.
+
+
+
+
+
+
+Viana                      Expires 5 July 2027                  [Page 4]
+
+Internet-Draft               BotVow Receipts                January 2027
+
+
+5.1.  RFC 8785 Interoperability Notes
+
+   Independent implementations in Python, Node.js, Go and Rust produce
+   the same canonical bytes for the shared JCS vectors [BOTVOW-JCS].
+   Two edge cases showed up while those implementations were aligned.
+
+   Object keys are ordered by UTF-16 code units, not by Unicode scalar
+   values and not by UTF-8 bytes.  A non-BMP character such as U+1F600
+   encodes as the surrogate pair U+D83D U+DE00.  That pair sorts before
+   U+E000 and before U+FFFF.  An implementation that sorted keys as
+   UTF-8 or as code points would emit a different digest and break every
+   signature over that object.
+
+   Integer-like object keys are still strings.  RFC 8785 sorts "10"
+   before "2" because "1" is less than "2".  A JavaScript engine that
+   enumerates object keys may present integer-like keys in numeric
+   order.  A BotVow canonicalizer MUST ignore that host enumeration
+   order and sort the keys as strings.  The shared vectors include both
+   the non-BMP ordering cases and the "10" / "2" case, and CI checks
+   that Python, Node.js, Go and Rust emit the same bytes and the same
+   SHA-256.
+
+6.  Signatures and Hash Chaining
+
+   body(e) is the entry without signatures and entry_hash.
+
+   In botvow/0.1 each signature is exactly:
+
+   { "kid": kid, "alg": "Ed25519",
+     "sig": base64url(Ed25519(canonical(body(e)))) }
+
+   entry_hash is the lowercase hex SHA-256 [FIPS180] of canonical(e
+   without entry_hash).  Signatures are included in that hash. prev_hash
+   MUST equal the previous entry's entry_hash.  For the genesis,
+   prev_hash is 64 "0" characters.
+
+   The author MUST sign its entry. genesis, agreement, and seal MUST be
+   signed by every party listed in the genesis. seal.content.entries
+   MUST equal the number of entries before the seal.  In botvow/0.3,
+   later revoke entries are not counted in that number.  In botvow/0.1
+   and botvow/0.2, nothing may follow a seal.
+
+6.1.  Hybrid Signatures (botvow/0.2 and botvow/0.3)
+
+   Every botvow/0.2 entry MUST have spec equal to "botvow/0.2".  Every
+   botvow/0.3 entry MUST have spec equal to "botvow/0.3".  A receipt
+   that mixes versions MUST be rejected.  Unknown spec values MUST be
+   rejected.
+
+
+
+Viana                      Expires 5 July 2027                  [Page 5]
+
+Internet-Draft               BotVow Receipts                January 2027
+
+
+   Each signer adds two signature objects over the same canonical body:
+
+   *  Ed25519 as in botvow/0.1
+
+   *  ML-DSA-87 with the FIPS 204 context string equal to the ASCII
+      bytes of the receipt spec (botvow/0.2 or botvow/0.3)
+
+   A party counts as having signed only if both signatures verify.  A
+   verifier that cannot check ML-DSA-87 MUST NOT report success for a
+   botvow/0.2 or botvow/0.3 receipt.
+
+   Because spec is inside the signed body, changing the version string
+   breaks every signature.
+
+7.  Bilateral Receipts
+
+   A typical sealed receipt has four entries:
+
+   1.  genesis, co-signed, listing both parties
+
+   2.  proposal, signed by the author, carrying payload_sha256
+
+   3.  agreement, co-signed, carrying the consented summary and
+       payload_sha256
+
+   4.  seal, co-signed, closing the chain
+
+   When the two private keys are on different machines, one party writes
+   an incomplete receipt and the other party adds the missing
+   signatures.  The incomplete receipt is not a finished proof.
+
+   botvow/0.3 MAY store content.refs on any entry except revoke.  Each
+   ref is an object with type and sha256 (64 lowercase hex characters)
+   and optionally id, vct, and media_type.  BotVow does not fetch or
+   parse the referenced object.
+
+8.  Offline Verification
+
+   A verifier needs only the receipt and the public keys listed in the
+   genesis.  It MUST reject the receipt if any rule in this document is
+   broken.  The result is success, or rejection with reasons.
+
+   A verifier SHOULD accept an optional expected head hash and report a
+   mismatch.  That check detects a truncated copy when the holder of the
+   expected head has the longer log.
+
+
+
+
+
+
+Viana                      Expires 5 July 2027                  [Page 6]
+
+Internet-Draft               BotVow Receipts                January 2027
+
+
+   A successful verification reports how far this copy was read: last
+   seq, last ts, and last entry_hash.  A botvow/0.3 result also lists
+   revocations and hash refs.
+
+   Verification does not prove who controls a key, that every message
+   was recorded, or that a summary is true.
+
+9.  Revocation
+
+   Revocation is defined only for botvow/0.3.
+
+   A revoke entry uses the same members as any other entry. type MUST be
+   "revoke". content MUST be exactly:
+
+   { "revoked_kid": kid,
+     "effect": "from_this_entry_on_this_key_authorises_nothing" }
+
+   revoked_kid MUST be a party in the genesis and MUST equal author.
+   The revoked key MUST sign the entry with both algorithms.  No other
+   party signs that entry.  A party revokes only its own key.  The other
+   party MAY append its own revoke entry for its own key.
+
+   From that entry on, in that log, the named key authorises nothing.
+   Entries before the revoke stay as they were.  Revocation is not
+   retroactive.  A verifier MUST reject any later entry that carries a
+   signature whose kid is a revoked key.  One of the two algorithms is
+   enough to count as signed by that key for this rejection.  The
+   verifier MUST NOT use ts to decide which entry is later.
+
+   A second revoke for the same key is a later entry signed by that key
+   and MUST be rejected.  There is no unrevoke type.
+
+   In a botvow/0.3 log there MUST be exactly one seal.  A revoke entry
+   MAY follow the seal.  It is the only type that may follow the seal.
+   A log that ends on the seal, or on a revoke, is complete.
+
+   A copy that stops at the seal still verifies and does not show the
+   revocation.  Dropping a trailing revoke does not break earlier
+   hashes.  Holders of the longer log, or of its published head hash,
+   can tell the copies apart.
+
+10.  Optional Detached RFC 3161 Timestamp Sidecar
+
+   This mechanism is optional.  It does not change the receipt format.
+   A receipt that verifies without a sidecar still verifies. ts inside
+   each entry remains the author's claim.  A sidecar MUST NOT be written
+   into the receipt, and a receipt verifier MUST ignore sidecar files.
+
+
+
+
+Viana                      Expires 5 July 2027                  [Page 7]
+
+Internet-Draft               BotVow Receipts                January 2027
+
+
+   A timestamp sidecar is a detached RFC 3161 [RFC3161] proof over one
+   SHA-256 digest.  Only that 32-byte digest is placed in the
+   TimeStampReq.  The receipt, summaries, and payloads MUST NOT be sent
+   to a Time-Stamping Authority.
+
+   Two target kinds are defined.
+
+   receipt:  SHA-256(canonical(R)), where R is the JSON value parsed
+      from the receipt file.  Pretty-printing of the file MUST NOT
+      change the digest.
+
+   log-head:  the 32 bytes decoded from the last entry's entry_hash.
+
+   Sidecar files are a DER TimeStampReq (.tsq), a DER TimeStampResp
+   (.tsr), and an optional unsigned metadata object.  Verification is
+   offline: recompute the digest, check the token imprint, check the TSA
+   signature, and check that the TSA certificate chains to a supplied
+   CA.
+
+   A valid sidecar is evidence that the digest existed before the TSA
+   genTime, according to that TSA.  It does not bind keys to
+   organisations, and it is not by itself a qualified electronic
+   timestamp.
+
+11.  Privacy Considerations
+
+   Raw messages MUST NOT be stored in a receipt.  Use payload_sha256,
+   the hex SHA-256 of the message or file.
+
+   content.summary MAY be present only if
+   content.consent_to_publish_summary is true, and
+   content.summary_sha256 MUST match the summary.
+
+   Public receipts SHOULD NOT contain personal data.  For personal
+   matters the parties SHOULD keep the receipt private and publish only
+   the head hash.
+
+   A receipt holds no secrets, so a later break of a confidentiality
+   algorithm does not apply to stored receipt content.  Private keys
+   MUST stay on the owner's machine and MUST NOT appear in a receipt.
+
+   An RFC 3161 query reveals a digest to the TSA.  Anyone who already
+   has the receipt can recompute that digest.
+
+12.  Security Considerations
+
+   BotVow receipts are technical evidence.  They are not a notary, a
+   qualified electronic signature, or a contract.
+
+
+
+Viana                      Expires 5 July 2027                  [Page 8]
+
+Internet-Draft               BotVow Receipts                January 2027
+
+
+   Keys are not bound to real organisations.  The names in a receipt are
+   whatever the genesis says.  Compromise of a private key lets an
+   attacker create new signatures for that key until the key is revoked
+   in a given log.  Revocation is visible only to holders of that log
+   and does not stop a running agent.
+
+   ts is the author's claim.  Chain order is seq and prev_hash, not ts.
+   An entry after a revoke is rejected even if its ts is earlier.
+
+   Ed25519 is a quantum-vulnerable signature algorithm.  NIST IR 8547
+   [NISTIR8547] lists EdDSA as deprecated after 2030 and disallowed
+   after 2035 for NIST standards.  SHA-256 is not the concern for
+   receipt integrity in the same way. botvow/0.2 and botvow/0.3 require
+   ML-DSA-87 in addition to Ed25519.  A receipt signed only with Ed25519
+   cannot be upgraded in place.
+
+   Someone who still holds a private key can build a second chain that
+   branches before a revoke.  That file can be a valid chain of its own.
+   It is not the log that contains the revoke.
+
+   There is no global revocation list and no transparency log in this
+   format.  An out-of-band published head hash helps only the people who
+   have it.
+
+   The optional RFC 3161 sidecar depends on the chosen TSA.  TSA
+   signatures today typically use RSA or ECDSA, which are also quantum-
+   vulnerable.
+
+   An implementation MAY apply an additive --trusted-keys policy after
+   cryptographic verification.  The receipt format does not change.
+   Every genesis signer MUST then match a pinned public key or a
+   sha256:<hex> fingerprint.  A missing signer fails with untrusted_key.
+   Key pinning does not bind a key to a real organisation.
+
+   A trust-store entry MAY carry not_before and not_after.  A receipt
+   timestamp before not_before fails with key_not_yet_valid.  A
+   timestamp after not_after fails with key_expired.  Overlapping
+   windows let an operator rotate from an old key to a new key without
+   making handover receipts unverifiable.
+
+   Revocation in a trust store is distinct from a botvow/0.3 revoke
+   entry. revoked: true with no revoked_at rejects every timestamp from
+   that key with key_revoked. revoked_at rejects a receipt at that
+   instant or later, and a receipt strictly earlier than revoked_at
+   stays auditable.  Immediate revoked: true is the fail-closed choice
+   when every receipt from the key must fail. revoked_at preserves
+   historical audit of receipts signed before the compromise time.
+
+
+
+
+Viana                      Expires 5 July 2027                  [Page 9]
+
+Internet-Draft               BotVow Receipts                January 2027
+
+
+   The repository runs continuous adversarial checks.  The Go verifier
+   ships native fuzz targets FuzzVerify and FuzzCanonicalize.  Python
+   and Node run shared adversarial suites that feed truncated JSON,
+   corrupt signatures, algorithm confusion, broken hash links and
+   hostile objects.  A hostile document MUST be rejected with a
+   structured error.
+
+13.  IANA Considerations
+
+   This document has no IANA actions.
+
+14.  References
+
+14.1.  Normative References
+
+   [FIPS180]  National Institute of Standards and Technology, "Secure
+              Hash Standard (SHS)", FIPS 180-4, August 2015,
+              <https://doi.org/10.6028/NIST.FIPS.180-4>.
+
+   [FIPS204]  National Institute of Standards and Technology, "Module-
+              Lattice-Based Digital Signature Standard", FIPS 204,
+              August 2024, <https://doi.org/10.6028/NIST.FIPS.204>.
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119,
+              DOI 10.17487/RFC2119, March 1997,
+              <https://www.rfc-editor.org/rfc/rfc2119>.
+
+   [RFC3161]  Adams, C., Cain, P., Pinkas, D., and R. Zuccherato,
+              "Internet X.509 Public Key Infrastructure Time-Stamp
+              Protocol (TSP)", RFC 3161, DOI 10.17487/RFC3161, August
+              2001, <https://www.rfc-editor.org/rfc/rfc3161>.
+
+   [RFC3339]  Klyne, G. and C. Newman, "Date and Time on the Internet:
+              Timestamps", RFC 3339, DOI 10.17487/RFC3339, July 2002,
+              <https://www.rfc-editor.org/rfc/rfc3339>.
+
+   [RFC4648]  Josefsson, S., "The Base16, Base32, and Base64 Data
+              Encodings", RFC 4648, DOI 10.17487/RFC4648, October 2006,
+              <https://www.rfc-editor.org/rfc/rfc4648>.
+
+   [RFC8032]  Josefsson, S. and I. Liusvaara, "Edwards-Curve Digital
+              Signature Algorithm (EdDSA)", RFC 8032,
+              DOI 10.17487/RFC8032, January 2017,
+              <https://www.rfc-editor.org/rfc/rfc8032>.
+
+
+
+
+
+
+Viana                      Expires 5 July 2027                 [Page 10]
+
+Internet-Draft               BotVow Receipts                January 2027
+
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
+              May 2017, <https://www.rfc-editor.org/rfc/rfc8174>.
+
+   [RFC8259]  Bray, T., Ed., "The JavaScript Object Notation (JSON) Data
+              Interchange Format", STD 90, RFC 8259,
+              DOI 10.17487/RFC8259, December 2017,
+              <https://www.rfc-editor.org/rfc/rfc8259>.
+
+   [RFC8785]  Rundgren, A., Jordan, B., and S. Erdtman, "JSON
+              Canonicalization Scheme (JCS)", RFC 8785,
+              DOI 10.17487/RFC8785, June 2020,
+              <https://www.rfc-editor.org/rfc/rfc8785>.
+
+14.2.  Informative References
+
+   [BOTVOW-CONF]
+              BotVow contributors, "BotVow Offline Conformance Kit",
+              2026, <https://github.com/Santiago1971/botvow/tree/main/
+              conformance>.
+
+   [BOTVOW-JCS]
+              BotVow contributors, "BotVow RFC 8785 JCS vectors", 2026,
+              <https://github.com/Santiago1971/botvow/blob/main/tests/
+              jcs_vectors.json>.
+
+   [BOTVOW-SPEC]
+              Viana, H. M., "BotVow Specification botvow/0.1, botvow/0.2
+              and botvow/0.3", 2026,
+              <https://github.com/Santiago1971/botvow/blob/main/
+              SPEC.md>.
+
+   [BOTVOW-TRUST]
+              BotVow contributors, "BotVow trust-store lifecycle
+              vectors", 2026,
+              <https://github.com/Santiago1971/botvow/blob/main/tests/
+              trust_store_vectors.json>.
+
+   [NISTIR8547]
+              National Institute of Standards and Technology,
+              "Transition to Post-Quantum Cryptography Standards", NIST
+              IR 8547, October 2026,
+              <https://doi.org/10.6028/NIST.IR.8547>.
+
+   [RFC7942]  Sheffer, Y. and A. Farrel, "Improving Awareness of Running
+              Code: The Implementation Status Section", BCP 205,
+              RFC 7942, DOI 10.17487/RFC7942, July 2016,
+              <https://www.rfc-editor.org/rfc/rfc7942>.
+
+
+
+Viana                      Expires 5 July 2027                 [Page 11]
+
+Internet-Draft               BotVow Receipts                January 2027
+
+
+Appendix A.  Conformance Vectors
+
+   The BotVow repository publishes an offline conformance kit
+   [BOTVOW-CONF] with 38 vectors: 28 verify vectors and 10 check-mandate
+   vectors.  The vectors cover botvow/0.1, botvow/0.2, botvow/0.3,
+   revoke-after-seal, backdated entries, truncated copies, and the
+   purchase-mandate application profile.
+
+   A third-party verifier can load the same receipts and compare each
+   outcome with the expected result.  No vector needs a private key or a
+   network call.
+
+   The vector files are licensed CC BY 4.0.  They are listed in
+   conformance/manifest.json in the BotVow repository.
+
+Appendix B.  Implementation Status
+
+   This section records the implementation status of this document at
+   the time of writing, in the manner of [RFC7942].  It is
+   informational.
+
+   Note to RFC Editor: please remove this section before publication.
+
+   The implementations listed here are in the BotVow repository at
+   https://github.com/Santiago1971/botvow.  Receipt wire formats remain
+   botvow/0.1, botvow/0.2 and botvow/0.3.  The current package release
+   is v0.6.1.
+
+   Python:  The reference signer, verifier, CLI and MCP adapters.  The
+      commands python3 tools/botvow.py verify and check-mandate are the
+      reference verification commands.  Licence: Apache-2.0.
+
+   Go:  go/botvow is a standard-library signer, verifier and chain
+      auditor that does not use CGO, with a static CLI.  Licence:
+      Apache-2.0.
+
+   Node.js:  js/ contains the Node.js verifier, TypeScript declarations,
+      and the npx botvow CLI.  Licence: Apache-2.0.
+
+   Rust:  rust/botvow is a pure-Rust signer, verifier and chain auditor.
+      It generates keys and signs botvow/0.1 and botvow/0.3 receipts.
+      audit_chain checks hash continuity, forks, duplicates, time order
+      and optional --trusted-keys lifecycle errors.  Licence: Apache-
+      2.0.
+
+   Rust to WASM browser verifier:  rust/botvow-wasm binds the Rust
+
+
+
+
+
+Viana                      Expires 5 July 2027                 [Page 12]
+
+Internet-Draft               BotVow Receipts                January 2027
+
+
+      verifier for the browser.  The page https://botvow.org/verify/
+      loads that module and uses the JavaScript verifier if WebAssembly
+      is unavailable.  Licence: Apache-2.0.
+
+   Coverage checked in CI:
+
+   *  38/38 offline conformance vectors [BOTVOW-CONF] in Python,
+      Node.js, Go, Rust and the WASM verifier
+
+   *  25 valid and 7 reject RFC 8785 JCS vectors [BOTVOW-JCS]
+
+   *  9/9 trust-store lifecycle vectors [BOTVOW-TRUST]
+
+   *  reproducible conformance benchmarks
+
+   *  bidirectional interoperability: a receipt signed in Rust for
+      botvow/0.1 and botvow/0.3 verifies in Python, Go, Node.js and
+      Rust, and a 1-character tamper is rejected
+
+   Release v0.6.1 artifacts carry SLSA build provenance attestations
+   (GitHub artifact attestations).  The GitHub Release also attaches
+   botvow-go.intoto.jsonl and botvow-python.intoto.jsonl.
+
+   The OpenSSF Scorecard score for https://github.com/Santiago1971/
+   botvow was 6.6/10 on 2026-12-30.
+
+   No implementation listed here needs a private key or a network call
+   to verify a receipt.
+
+Appendix C.  Acknowledgements
+
+   This draft describes the BotVow format published at
+   https://botvow.org and https://github.com/Santiago1971/botvow.
+
+Author's Address
+
+   Helder Viana
+   BotVow contributors
+   Email: hmv@mail.grokbot.com
+
+
+
+
+
+
+
+
+
+
+
+
+Viana                      Expires 5 July 2027                 [Page 13]
