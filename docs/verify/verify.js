@@ -3,7 +3,7 @@
 
 // Offline /verify page. Same-origin examples only. No uploads, no third-party scripts.
 import { initLang } from "/js/i18n.js?v=20261229d";
-import { STRINGS } from "/js/strings.js?v=20261229f";
+import { STRINGS } from "/js/strings.js?v=20261230a";
 import { checkMandate, inspectReceipt, webCryptoSupport } from "/js/botvow-browser.mjs";
 import { flipJsonText } from "/verify/tamper.mjs";
 import { bindPlayground, initPlayground } from "/verify/playground.mjs?v=20261229d";

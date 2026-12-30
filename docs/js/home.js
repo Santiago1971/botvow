@@ -3,7 +3,7 @@
 
 // Homepage: language switcher plus an offline tamper demo of a real signed receipt.
 import { initLang } from './i18n.js?v=20261229c';
-import { STRINGS } from './strings.js?v=20261229f';
+import { STRINGS } from './strings.js?v=20261230a';
 import { inspectReceipt, webCryptoSupport } from './botvow-browser.mjs';
 import { flipJsonText } from '../verify/tamper.mjs';
 

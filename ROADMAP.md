@@ -2,6 +2,16 @@
 
 No dates are promised. Each phase is done when its checks pass.
 
+## Milestone v0.6.0
+
+Package release v0.6.0 consolidates Sprints 14–16. Receipt wire formats remain botvow/0.3 and botvow/0.1.
+
+- [x] Pure-Rust signer, verifier, `audit_chain`, RFC 8785 JCS and Trust Store lifecycle in `rust/botvow`
+- [x] Four-language bidirectional CI interoperability: Python, Go, Rust and Node/Browser
+- [x] Idiomatic Go `net/http` middleware in `go/botvow` with optional Trust Store enforcement
+- [x] IETF Internet-Draft RFC 7942 implementation status, RFC 8785 notes and Security Considerations (prepared, not submitted)
+- [x] Multi-language Dev-first quickstart tabs and CI-verified interoperability matrix on `botvow.org/dev/` (PT/EN/FR)
+
 ## Milestone v0.5.1
 
 Package release v0.5.1 prepares the Sprint 12–15 trust-store, Rust and Internet-Draft work. Receipt wire formats remain botvow/0.3 and botvow/0.1.
