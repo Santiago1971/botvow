@@ -2751,6 +2751,53 @@
         "auto_retry": false,
         "re_review": true
       }
+    },
+    {
+      "id": "hitl-recipient-swap-amount-fixed",
+      "inputs": {
+        "approval": {
+          "approval_id": "hitl-a-money-minor-units",
+          "tool_call_id": "call-01",
+          "decision": "approve",
+          "tool": "transfer",
+          "args": {
+            "amount_minor": "10000",
+            "currency": "USD",
+            "recipient": "vendor"
+          },
+          "resolved_handler": "mcp://payments.example/tools/transfer",
+          "digest_alg": "sha256",
+          "canon": "jcs-rfc8785-domain-v1",
+          "action_digest": "3f3144c1b67af60abec6d333d509f4f0d2344824f045ade678e38e5c8d3ae12d"
+        },
+        "pending_call": {
+          "tool": "transfer",
+          "args": {
+            "amount_minor": "10000",
+            "currency": "USD",
+            "recipient": "attacker"
+          },
+          "tool_call_id": "call-01",
+          "resolved_handler": "mcp://payments.example/tools/transfer"
+        },
+        "receipt_id": "rcpt-money-minor-units",
+        "claim_ledger": {
+          "hitl-a-money-minor-units": {
+            "status": "unused"
+          }
+        },
+        "request": "dispatch",
+        "checked_at": "2026-12-25T11:59:00Z",
+        "outcome_timeout_s": 30
+      },
+      "expected": {
+        "native_verdict": "approval_mismatch",
+        "disposition": "hold",
+        "finding": "approval_mismatch",
+        "approval_spent": false,
+        "auto_retry": false,
+        "re_review": true
+      }
     }
   ]
 }

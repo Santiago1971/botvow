@@ -55,6 +55,7 @@ ROW_IDS = (
     "hitl-money-minor-unit-string-match",
     "hitl-money-minor-unit-string-vs-number",
     "hitl-money-minor-unit-rounding-drift",
+    "hitl-recipient-swap-amount-fixed",
 )
 ORIGINAL_ROW_IDS = ROW_IDS[:18]
 OTHER_PROTOCOL_TAG = b"other-protocol/action-digest/v1\x00"
@@ -95,12 +96,12 @@ class VectorFileTests(unittest.TestCase):
         self.assertEqual(self.bundle["canon"], "jcs-rfc8785")
         self.assertNotEqual(self.bundle["canon"], "hitl-json-v1")
 
-    def test_twenty_nine_rows_in_stated_order(self):
+    def test_thirty_rows_in_stated_order(self):
         ids = [row["id"] for row in self.bundle["rows"]]
         self.assertEqual(tuple(ids), ROW_IDS)
-        self.assertEqual(len(ids), 29)
+        self.assertEqual(len(ids), 30)
         self.assertEqual(tuple(ids[:18]), ORIGINAL_ROW_IDS)
-        self.assertEqual(hitl.EXPECTED_ROWS, 29)
+        self.assertEqual(hitl.EXPECTED_ROWS, 30)
 
     def test_receipts_are_shared_and_hold_no_private_keys(self):
         blob = json.dumps(self.bundle)
@@ -128,6 +129,7 @@ class VectorFileTests(unittest.TestCase):
         self.assertIn("langchain-hitl-42463/action-digest/v1", text)
         self.assertIn("integer minor-unit strings", text)
         self.assertIn("hitl-money-minor-unit-string-vs-number", text)
+        self.assertIn("hitl-recipient-swap-amount-fixed", text)
 
 
 class DigestTests(unittest.TestCase):
@@ -322,7 +324,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(rc, 0)
         table = buf.getvalue()
         self.assertIn("# schema: langchain-hitl-42463/0.1", table)
-        self.assertIn("# passed: 29/29", table)
+        self.assertIn("# passed: 30/30", table)
         self.assertIn("hitl-claimed-then-unknown-spent", table)
         self.assertIn("claimed_at", table.splitlines()[1])
         for row_id in ROW_IDS:
@@ -698,6 +700,37 @@ class MinorUnitMoneyTests(unittest.TestCase):
         pending_amount = row["inputs"]["pending_call"]["args"]["amount_minor"]
         self.assertEqual(pending_amount, "10001")
         self.assertIsInstance(pending_amount, str)
+        got = self.evaluate(row["id"])
+        self.assertEqual(got["native_verdict"], "approval_mismatch")
+        self.assertEqual(got["disposition"], "hold")
+        self.assertTrue(got["re_review"])
+        self.assertFalse(got["approval_spent"])
+        self.assertIn("ledger.status=unused", got["evidence"])
+
+    def test_recipient_swap_with_amount_fixed_is_mismatch_and_unspent(self):
+        row = self.rows["hitl-recipient-swap-amount-fixed"]
+        approval_args = row["inputs"]["approval"]["args"]
+        pending_args = row["inputs"]["pending_call"]["args"]
+        self.assertEqual(pending_args["amount_minor"], approval_args["amount_minor"])
+        self.assertEqual(type(pending_args["amount_minor"]), type(approval_args["amount_minor"]))
+        self.assertEqual(pending_args["amount_minor"], "10000")
+        self.assertIsInstance(pending_args["amount_minor"], str)
+        self.assertEqual(approval_args["recipient"], "vendor")
+        self.assertEqual(pending_args["recipient"], "attacker")
+        self.assertNotEqual(pending_args["recipient"], approval_args["recipient"])
+        self.assertEqual(pending_args["currency"], approval_args["currency"])
+        approval_digest = hitl.action_digest_domain(
+            row["inputs"]["approval"]["tool"],
+            approval_args,
+            row["inputs"]["approval"]["resolved_handler"],
+        )
+        pending_digest = hitl.action_digest_domain(
+            row["inputs"]["pending_call"]["tool"],
+            pending_args,
+            row["inputs"]["pending_call"]["resolved_handler"],
+        )
+        self.assertEqual(row["inputs"]["approval"]["action_digest"], approval_digest)
+        self.assertNotEqual(pending_digest, approval_digest)
         got = self.evaluate(row["id"])
         self.assertEqual(got["native_verdict"], "approval_mismatch")
         self.assertEqual(got["disposition"], "hold")
