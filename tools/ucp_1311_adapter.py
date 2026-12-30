@@ -52,6 +52,11 @@ import re
 import sys
 from datetime import datetime, timezone
 
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+
 SCHEMA = "ucp-1311/0.1"
 PROFILE = "ucp-1311-fixtures"
 DIGEST_ALG = "sha256"
@@ -86,10 +91,13 @@ SCHEME_FORMATS = {
     "org.botvow.fixture.intent-record": "jcs-sha256-hex",
     "org.botvow.fixture.intent-record-b64": "jcs-sha256-b64url",
     "org.example.ap2-mandates": "ap2-closed-checkout-mandate",
-    "org.botvow.fixture.ap2-checkout-receipt-reference": "ap2-checkout-receipt-reference",
+    "network.luca.ap2.checkout-mandate.1": "ap2-checkout-receipt-reference",
 }
 AP2_FORMAT = "ap2-closed-checkout-mandate"
 AP2_CHECKOUT_RECEIPT_FORMAT = "ap2-checkout-receipt-reference"
+LUCA_AP2_SCHEME = "network.luca.ap2.checkout-mandate.1"
+LUCA_AP2_VALUE_RE = re.compile(r"^[A-Za-z0-9_-]{43}$")
+DEFAULT_LUCA_AP2_VECTORS = os.path.join(ROOT, "interop", "ucp-1311", "luca-ap2-checkout-mandate-1.vectors.json")
 DUAL_POINTER_FINDING = "intent_reference_with_ap2_mandate"
 DIGEST_MISMATCH_FINDING = "intent_reference_digest_mismatch"
 ENCODING_MISMATCH_FINDING = "intent_reference_encoding_mismatch"
@@ -134,33 +142,57 @@ def b64url_nopad(data):
     return base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
 
 
-def closed_issuer_jwt(presentation):
-    """Issuer-signed JWT of the closed mandate: last ~~ segment, up to its first ~.
-
-    Disclosures, the trailing ~, and any KB-JWT after that first ~ are excluded."""
-    if not isinstance(presentation, str) or not presentation:
+def closed_jwt_from_presentation(presentation):
+    """Published selection: presentation.rsplit("~~", 1)[-1].split("~", 1)[0]."""
+    if not isinstance(presentation, str) or presentation == "":
         return None
-    closed = presentation.rsplit("~~", 1)[-1]
-    issuer = closed.split("~", 1)[0]
-    if issuer.count(".") != 2 or not issuer:
+    return presentation.rsplit("~~", 1)[-1].split("~", 1)[0]
+
+
+def closed_issuer_jwt(presentation):
+    """Issuer-signed JWT of the closed mandate, using the published selection."""
+    issuer = closed_jwt_from_presentation(presentation)
+    if not issuer or issuer.count(".") != 2:
         return None
     return issuer
 
 
 def ap2_checkout_receipt_reference(presentation):
-    """AP2#406 Checkout Receipt reference: SHA-256, base64url without padding,
-    over the closed mandate's issuer-signed JWT compact serialization only."""
-    issuer = closed_issuer_jwt(presentation)
-    if issuer is None:
+    """SHA-256, base64url without padding, over the ASCII bytes of the selected issuer-signed JWT."""
+    issuer = closed_jwt_from_presentation(presentation)
+    if not issuer:
         return None
-    return b64url_nopad(hashlib.sha256(issuer.encode("ascii")).digest())
+    try:
+        raw = issuer.encode("ascii")
+    except UnicodeEncodeError:
+        return None
+    return b64url_nopad(hashlib.sha256(raw).digest())
 
 
 def ap2_checkout_receipt_reference_hex(presentation):
-    issuer = closed_issuer_jwt(presentation)
-    if issuer is None:
+    issuer = closed_jwt_from_presentation(presentation)
+    if not issuer:
         return None
-    return hashlib.sha256(issuer.encode("ascii")).hexdigest()
+    try:
+        raw = issuer.encode("ascii")
+    except UnicodeEncodeError:
+        return None
+    return hashlib.sha256(raw).hexdigest()
+
+
+def earlier_form_reference(presentation):
+    """Earlier AP2 form: SHA-256 of the closed segment up to and including its last ~."""
+    if not isinstance(presentation, str) or presentation == "":
+        return None
+    seg = presentation.rsplit("~~", 1)[-1]
+    cut = seg.rfind("~")
+    if cut < 0:
+        return None
+    try:
+        raw = seg[: cut + 1].encode("ascii")
+    except UnicodeEncodeError:
+        return None
+    return b64url_nopad(hashlib.sha256(raw).digest())
 
 
 def sd_jwt_with_disclosures_reference(presentation):
@@ -1124,16 +1156,301 @@ def format_luca_table(results, failures):
     return "\n".join(lines)
 
 
+# ---------------------------------------------------------------------------
+# Scheme network.luca.ap2.checkout-mandate.1
+# Spec: https://luca.network/ucp/schemes/ap2-checkout-mandate/
+# Vectors: https://luca.network/ucp/schemes/ap2-checkout-mandate/vectors.json
+#
+# The checker reads id and input only. Selection uses:
+#   presentation.rsplit("~~", 1)[-1].split("~", 1)[0]
+# ---------------------------------------------------------------------------
+
+LUCA_AP2_NE = "not_evaluated"
+
+
+def _b64d(text):
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def _jwk_public(jwk):
+    x = int.from_bytes(_b64d(jwk["x"]), "big")
+    y = int.from_bytes(_b64d(jwk["y"]), "big")
+    return ec.EllipticCurvePublicNumbers(x, y, ec.SECP256R1()).public_key()
+
+
+def _verify_es256(jwk, token):
+    header_b64, payload_b64, sig_b64 = token.split(".")
+    sig = _b64d(sig_b64)
+    if len(sig) != 64:
+        raise ValueError("signature length")
+    der = encode_dss_signature(int.from_bytes(sig[:32], "big"), int.from_bytes(sig[32:], "big"))
+    _jwk_public(jwk).verify(der, (header_b64 + "." + payload_b64).encode("ascii"), ec.ECDSA(hashes.SHA256()))
+    return json.loads(_b64d(payload_b64))
+
+
+def _parse_disclosures(parts):
+    found = []
+    for item in parts:
+        if item == "":
+            continue
+        found.append((item, b64url_nopad(hashlib.sha256(item.encode("ascii")).digest()), json.loads(_b64d(item))))
+    return found
+
+
+def _resolve_sd(payload, disclosures):
+    by_digest = {digest: decoded for _raw, digest, decoded in disclosures}
+    claims = dict(payload)
+    resolved = []
+    for item in claims.get("delegate_payload") or []:
+        if isinstance(item, dict) and set(item) == {"..."}:
+            decoded = by_digest.get(item["..."])
+            if decoded is None:
+                raise ValueError("missing delegate disclosure")
+            if isinstance(decoded, list) and len(decoded) == 2:
+                resolved.append(decoded[1])
+            elif isinstance(decoded, list) and len(decoded) == 3:
+                resolved.append({decoded[1]: decoded[2]})
+            else:
+                raise ValueError("delegate disclosure")
+        else:
+            resolved.append(item)
+    if "delegate_payload" in claims:
+        claims["_resolved_delegates"] = resolved
+    for digest in list(claims.get("_sd") or []):
+        decoded = by_digest.get(digest)
+        if decoded is None:
+            continue
+        if not (isinstance(decoded, list) and len(decoded) == 3):
+            raise ValueError("sd disclosure")
+        claims[decoded[1]] = decoded[2]
+    return claims
+
+
+def _find_vct(claims, vct):
+    for item in claims.get("_resolved_delegates") or []:
+        if isinstance(item, dict) and item.get("vct") == vct:
+            return item
+    if claims.get("vct") == vct:
+        return claims
+    return None
+
+
+def verify_luca_ap2_presentation(inp, current_time=None, check_time=False):
+    pres = inp["presentation"]
+    hops = pres.split("~~")
+    if len(hops) < 2:
+        raise ValueError("chain")
+    open_hop = hops[0]
+    open_parts = open_hop.split("~")
+    open_payload = _verify_es256(inp["user_public_jwk"], open_parts[0])
+    open_disclosures = _parse_disclosures(open_parts[1:])
+    open_claims = _resolve_sd(open_payload, open_disclosures)
+    open_mandate = _find_vct(open_claims, "mandate.checkout.open.1")
+    if not isinstance(open_mandate, dict):
+        raise ValueError("open mandate")
+    agent = (open_mandate.get("cnf") or {}).get("jwk")
+    if not isinstance(agent, dict):
+        raise ValueError("cnf")
+
+    closed_hop = hops[-1]
+    closed_parts = closed_hop.split("~")
+    jwt_parts = [p for p in closed_parts if p and p.count(".") == 2]
+    if not jwt_parts:
+        raise ValueError("closed jwt")
+    closed_payload = _verify_es256(agent, jwt_parts[0])
+    disc_parts = [p for p in closed_parts[1:] if p and p.count(".") != 2]
+    closed_disclosures = _parse_disclosures(disc_parts)
+    closed_claims = _resolve_sd(closed_payload, closed_disclosures)
+    if closed_payload.get("aud") != inp.get("expected_aud") or closed_payload.get("nonce") != inp.get("expected_nonce"):
+        raise ValueError("aud/nonce")
+    if "sd_hash" in closed_payload:
+        if closed_payload.get("sd_hash") != b64url_nopad(hashlib.sha256((open_hop + "~").encode("ascii")).digest()):
+            raise ValueError("sd_hash")
+    elif "issuer_jwt_hash" in closed_payload:
+        if closed_payload.get("issuer_jwt_hash") != b64url_nopad(hashlib.sha256(open_parts[0].encode("ascii")).digest()):
+            raise ValueError("issuer_jwt_hash")
+    else:
+        raise ValueError("binding")
+
+    closed_mandate = _find_vct(closed_claims, "mandate.checkout.1")
+    if isinstance(closed_mandate, dict) and "_sd" in closed_mandate and "checkout_jwt" not in closed_mandate:
+        closed_mandate = _resolve_sd(closed_mandate, closed_disclosures)
+    if not isinstance(closed_mandate, dict):
+        raise ValueError("closed mandate")
+    checkout_jwt = closed_mandate.get("checkout_jwt") or closed_claims.get("checkout_jwt")
+    checkout_hash = closed_mandate.get("checkout_hash") or closed_claims.get("checkout_hash")
+    if not isinstance(checkout_jwt, str):
+        raise ValueError("checkout_jwt missing")
+    checkout = _verify_es256(inp["merchant_public_jwk"], checkout_jwt)
+    if checkout_hash != b64url_nopad(hashlib.sha256(checkout_jwt.encode("ascii")).digest()):
+        raise ValueError("checkout_hash")
+
+    if check_time:
+        if not isinstance(current_time, int) or isinstance(current_time, bool):
+            raise ValueError("no time")
+        exp = open_mandate.get("exp")
+        iat_open = open_mandate.get("iat")
+        iat_closed = closed_payload.get("iat")
+        if isinstance(exp, int) and current_time > exp:
+            raise ValueError("expired")
+        if isinstance(iat_open, int) and current_time < iat_open:
+            raise ValueError("not_yet_valid")
+        if isinstance(iat_closed, int) and current_time < iat_closed:
+            raise ValueError("not_yet_valid")
+    return {"open": open_mandate, "closed": closed_mandate, "checkout": checkout, "open_hop": open_hop}
+
+
+def _luca_ap2_coverage(parsed, order, presentation):
+    checkout = parsed["checkout"]
+    total = next((t.get("amount") for t in checkout.get("totals") or [] if isinstance(t, dict) and t.get("type") == "total"), None)
+    if (order.get("checkout_id"), order.get("total"), order.get("currency")) != (
+        checkout.get("id"),
+        total,
+        checkout.get("currency"),
+    ):
+        return "order_differs"
+    merchant = checkout.get("merchant") if isinstance(checkout.get("merchant"), dict) else {}
+    disc = {}
+    for part in parsed["open_hop"].split("~")[1:]:
+        if part:
+            disc[b64url_nopad(hashlib.sha256(part.encode("ascii")).digest())] = json.loads(_b64d(part))
+    for constraint in parsed["open"].get("constraints") or []:
+        if not isinstance(constraint, dict) or constraint.get("type") != "checkout.allowed_merchants":
+            continue
+        ids = []
+        for item in constraint.get("allowed") or []:
+            resolved = item
+            if isinstance(item, dict) and set(item) == {"..."}:
+                decoded = disc.get(item["..."])
+                if isinstance(decoded, list) and len(decoded) == 2:
+                    resolved = decoded[1]
+                elif isinstance(decoded, list) and len(decoded) == 3:
+                    resolved = decoded[2]
+            if isinstance(resolved, dict) and "id" in resolved:
+                ids.append(resolved["id"])
+        if ids and merchant.get("id") not in ids:
+            return "outside_constraints"
+    return "within_mandate"
+
+
+def evaluate_luca_ap2_selection(case):
+    """Select the closed issuer-signed JWT. Never reads expect."""
+    presentation = case.get("input") if isinstance(case, dict) else None
+    return {"id": case.get("id") if isinstance(case, dict) else None, "closed_jwt": closed_jwt_from_presentation(presentation)}
+
+
+def evaluate_luca_ap2_case(case):
+    """Grade one published verification case. Never reads expect."""
+    inp = case.get("input") if isinstance(case, dict) and isinstance(case.get("input"), dict) else {}
+    ref = inp.get("intent_reference") if isinstance(inp.get("intent_reference"), dict) else {}
+    if ref.get("scheme") != LUCA_AP2_SCHEME:
+        result = {"reference_check": "scheme_not_this", "in_force_check": LUCA_AP2_NE, "coverage_check": LUCA_AP2_NE}
+    elif not isinstance(ref.get("value"), str) or not LUCA_AP2_VALUE_RE.fullmatch(ref.get("value")):
+        result = {"reference_check": "malformed", "in_force_check": LUCA_AP2_NE, "coverage_check": LUCA_AP2_NE}
+    elif not inp.get("presentation"):
+        result = {"reference_check": "record_not_produced", "in_force_check": LUCA_AP2_NE, "coverage_check": LUCA_AP2_NE}
+    else:
+        try:
+            parsed = verify_luca_ap2_presentation(inp, check_time=False)
+        except (InvalidSignature, ValueError, KeyError, TypeError, json.JSONDecodeError):
+            result = {"reference_check": "mandate_invalid", "in_force_check": LUCA_AP2_NE, "coverage_check": LUCA_AP2_NE}
+        else:
+            value = ref.get("value")
+            presentation = inp["presentation"]
+            if value != ap2_checkout_receipt_reference(presentation):
+                rc = "earlier_form" if value == earlier_form_reference(presentation) else "mismatch"
+                result = {"reference_check": rc, "in_force_check": LUCA_AP2_NE, "coverage_check": LUCA_AP2_NE}
+            else:
+                order = inp.get("order") if isinstance(inp.get("order"), dict) else {}
+                done = order.get("completed_at")
+                if done is None:
+                    in_force = "unresolved"
+                else:
+                    try:
+                        verify_luca_ap2_presentation(inp, current_time=done, check_time=True)
+                        in_force = "in_force"
+                    except ValueError as exc:
+                        in_force = "expired" if "expired" in str(exc) else "not_yet_valid"
+                    except (InvalidSignature, KeyError, TypeError, json.JSONDecodeError):
+                        in_force = "unresolved"
+                result = {
+                    "reference_check": "matched",
+                    "in_force_check": in_force,
+                    "coverage_check": _luca_ap2_coverage(parsed, order, presentation),
+                }
+    result["id"] = case.get("id") if isinstance(case, dict) else None
+    return result
+
+
+def run_luca_ap2_vectors(path=DEFAULT_LUCA_AP2_VECTORS):
+    bundle = load_json(path)
+    selection = bundle.get("selection") if isinstance(bundle.get("selection"), list) else []
+    cases = bundle.get("cases") if isinstance(bundle.get("cases"), list) else []
+    results = []
+    failures = []
+    for case in selection:
+        got = evaluate_luca_ap2_selection(case)
+        expect = case.get("expect") if isinstance(case, dict) else None
+        results.append(got)
+        if got.get("closed_jwt") != expect:
+            failures.append((got.get("id"), ["closed_jwt: got %r expected %r" % (got.get("closed_jwt"), expect)], got))
+    for case in cases:
+        got = evaluate_luca_ap2_case(case)
+        expect = case.get("expect") if isinstance(case, dict) else None
+        results.append(got)
+        if not isinstance(expect, dict):
+            failures.append((got.get("id"), ["expect missing"], got))
+            continue
+        mismatches = [
+            "%s: got %r expected %r" % (key, got.get(key), expect.get(key))
+            for key in ("reference_check", "in_force_check", "coverage_check")
+            if got.get(key) != expect.get(key)
+        ]
+        if mismatches:
+            failures.append((got.get("id"), mismatches, got))
+    return bundle, results, failures
+
+
+def format_luca_ap2_table(results, failures):
+    failed_ids = {f[0] for f in failures}
+    lines = [
+        "# scheme: " + LUCA_AP2_SCHEME,
+        "\t".join(["id", "reference_check", "in_force_check", "coverage_check", "match"]),
+    ]
+    for got in results:
+        if "closed_jwt" in got:
+            lines.append("\t".join([str(got.get("id")), "selection", "", "", "FAIL" if got.get("id") in failed_ids else "ok"]))
+        else:
+            lines.append(
+                "\t".join(
+                    [
+                        str(got.get("id")),
+                        str(got.get("reference_check")),
+                        str(got.get("in_force_check")),
+                        str(got.get("coverage_check")),
+                        "FAIL" if got.get("id") in failed_ids else "ok",
+                    ]
+                )
+            )
+    return "\n".join(lines)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Evaluate ucp-1311/0.1 offline intent-reference vectors")
     parser.add_argument("--vectors", default=DEFAULT_VECTORS)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--table", action="store_true")
     parser.add_argument("--luca-vectors", default=DEFAULT_LUCA_VECTORS)
+    parser.add_argument("--luca-ap2-vectors", default=DEFAULT_LUCA_AP2_VECTORS)
     parser.add_argument(
         "--luca-only",
         action="store_true",
         help="evaluate only the 19 network.luca.spr.intent-nonce.1 vectors (S01-S19)",
+    )
+    parser.add_argument(
+        "--luca-ap2-only",
+        action="store_true",
+        help="evaluate only the 22 network.luca.ap2.checkout-mandate.1 vectors",
     )
     parser.add_argument(
         "--no-luca",
@@ -1144,7 +1461,7 @@ def main(argv=None):
     as_json = args.json or not args.table
 
     luca_results, luca_failures = [], []
-    run_luca = not args.no_luca and (
+    run_luca = not args.no_luca and not args.luca_ap2_only and (
         args.luca_only
         or os.path.abspath(args.vectors) == os.path.abspath(DEFAULT_VECTORS)
         or args.luca_vectors != DEFAULT_LUCA_VECTORS
@@ -1152,6 +1469,32 @@ def main(argv=None):
     if run_luca:
         _lb, luca_results, luca_failures = run_luca_vectors(args.luca_vectors)
     luca_passed = len(luca_results) - len(luca_failures)
+
+    luca_ap2_results, luca_ap2_failures = [], []
+    run_luca_ap2 = not args.no_luca and not args.luca_only and (
+        args.luca_ap2_only
+        or os.path.abspath(args.vectors) == os.path.abspath(DEFAULT_VECTORS)
+        or args.luca_ap2_vectors != DEFAULT_LUCA_AP2_VECTORS
+    )
+    if run_luca_ap2:
+        _ab, luca_ap2_results, luca_ap2_failures = run_luca_ap2_vectors(args.luca_ap2_vectors)
+    luca_ap2_passed = len(luca_ap2_results) - len(luca_ap2_failures)
+
+    if args.luca_ap2_only:
+        if as_json:
+            print(json.dumps({
+                "scheme": LUCA_AP2_SCHEME,
+                "vectors": luca_ap2_results,
+                "passed": luca_ap2_passed,
+                "failed": len(luca_ap2_failures),
+                "count": len(luca_ap2_results),
+            }, indent=2))
+        if args.table:
+            print(format_luca_ap2_table(luca_ap2_results, luca_ap2_failures))
+            print("# luca ap2 passed: %d/%d" % (luca_ap2_passed, len(luca_ap2_results)))
+        for row_id, mismatches, _got in luca_ap2_failures:
+            print("FAIL " + str(row_id) + ": " + "; ".join(mismatches), file=sys.stderr)
+        return 1 if luca_ap2_failures else 0
 
     if args.luca_only:
         if as_json:
@@ -1200,8 +1543,17 @@ def main(argv=None):
             "failed": len(luca_failures),
             "count": len(luca_results),
         }
-        payload["total_passed"] = payload["passed"] + luca_passed
-        payload["total_count"] = payload["count"] + len(luca_results)
+    if run_luca_ap2:
+        payload["luca_ap2"] = {
+            "scheme": LUCA_AP2_SCHEME,
+            "vectors": luca_ap2_results,
+            "passed": luca_ap2_passed,
+            "failed": len(luca_ap2_failures),
+            "count": len(luca_ap2_results),
+        }
+    if run_luca or run_luca_ap2:
+        payload["total_passed"] = payload["passed"] + luca_passed + luca_ap2_passed
+        payload["total_count"] = payload["count"] + len(luca_results) + len(luca_ap2_results)
     if as_json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     if args.table:
@@ -1211,11 +1563,18 @@ def main(argv=None):
             print()
             print(format_luca_table(luca_results, luca_failures))
             print("# luca passed: %d/%d" % (luca_passed, len(luca_results)))
+        if run_luca_ap2:
+            print()
+            print(format_luca_ap2_table(luca_ap2_results, luca_ap2_failures))
+            print("# luca ap2 passed: %d/%d" % (luca_ap2_passed, len(luca_ap2_results)))
+        if run_luca or run_luca_ap2:
             print("# total passed: %d/%d" % (payload["total_passed"], payload["total_count"]))
-    if failures or luca_failures:
+    if failures or luca_failures or luca_ap2_failures:
         for row_id, mismatches, _got in failures:
             print("FAIL " + str(row_id) + ": " + "; ".join(mismatches), file=sys.stderr)
         for row_id, mismatches, _got in luca_failures:
+            print("FAIL " + str(row_id) + ": " + "; ".join(mismatches), file=sys.stderr)
+        for row_id, mismatches, _got in luca_ap2_failures:
             print("FAIL " + str(row_id) + ": " + "; ".join(mismatches), file=sys.stderr)
         return 1
     return 0

@@ -1,0 +1,11 @@
+{
+  "scheme": "network.luca.ap2.checkout-mandate.1",
+  "source_url": "https://luca.network/ucp/schemes/ap2-checkout-mandate/vectors.json",
+  "scheme_page": "https://luca.network/ucp/schemes/ap2-checkout-mandate/",
+  "retrieved": "2026-12-30",
+  "file": "luca-ap2-checkout-mandate-1.vectors.json",
+  "sha256": "2e7da80e83599ec7ee0b49c1f548e500513d64c17c9c206fb6b3e907ed6e1d7f",
+  "selection_cases": 5,
+  "verification_cases": 17,
+  "total_cases": 22
+}

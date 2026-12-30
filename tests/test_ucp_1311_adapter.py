@@ -463,7 +463,7 @@ class VectorFileTests(unittest.TestCase):
         row = self.rows["ucp-platform-held-checkout-mandate-digest-as-intent-reference"]
         sd_jwt = row["inputs"]["policy"]["ap2_mandates_extension"]["checkout_mandate_sd_jwt"]
         recomputed = self._ap2_reference(sd_jwt)
-        self.assertEqual(row["inputs"]["order"]["intent_reference"]["scheme"], "org.botvow.fixture.ap2-checkout-receipt-reference")
+        self.assertEqual(row["inputs"]["order"]["intent_reference"]["scheme"], "network.luca.ap2.checkout-mandate.1")
         self.assertEqual(row["inputs"]["order"]["intent_reference"]["value"], recomputed)
         self.assertIs(row["inputs"]["policy"]["ap2_mandates_extension"]["delivered_at_completion"], False)
         self.assertGreaterEqual(sd_jwt.count("~"), 2)
@@ -528,7 +528,8 @@ class VectorFileTests(unittest.TestCase):
         self.assertIn("ap2-ucp-coexistence-standing-authorization-referenced", text)
         self.assertIn("ap2-mandate-and-intent-reference-rejected", text)
         self.assertIn("ucp-platform-held-checkout-mandate-digest-as-intent-reference", text)
-        self.assertIn("org.botvow.fixture.ap2-checkout-receipt-reference", text)
+        self.assertIn("network.luca.ap2.checkout-mandate.1", text)
+        self.assertIn("https://luca.network/ucp/schemes/ap2-checkout-mandate/", text)
         self.assertIn("intent_reference_with_ap2_mandate", text)
         self.assertIn("intent_reference_digest_mismatch", text)
         self.assertIn("intent_reference_encoding_mismatch", text)
@@ -609,7 +610,8 @@ class LucaSprIntentNonceTests(unittest.TestCase):
     def test_fixture_file_still_has_57_rows(self):
         bundle = load_bundle()
         self.assertEqual(len(bundle["rows"]), 57)
-        self.assertNotIn("luca", json.dumps(bundle))
+        self.assertNotIn("network.luca.spr.intent-nonce.1", json.dumps(bundle))
+        self.assertNotIn("luca-spr-intent-nonce", json.dumps(bundle))
 
     def test_all_19_match_upstream_expect(self):
         _b, results, failures = ad.run_luca_vectors()
@@ -687,14 +689,16 @@ class LucaSprIntentNonceTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("# passed: 57/57", proc.stdout)
         self.assertIn("# luca passed: 19/19", proc.stdout)
-        self.assertIn("# total passed: 76/76", proc.stdout)
+        self.assertIn("# luca ap2 passed: 22/22", proc.stdout)
+        self.assertIn("# total passed: 98/98", proc.stdout)
         proc = subprocess.run([sys.executable, RUNNER, "--json"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         payload = json.loads(proc.stdout)
         self.assertEqual(payload["count"], 57)
         self.assertEqual(payload["luca"]["count"], 19)
-        self.assertEqual(payload["total_count"], 76)
-        self.assertEqual(payload["total_passed"], 76)
+        self.assertEqual(payload["luca_ap2"]["count"], 22)
+        self.assertEqual(payload["total_count"], 98)
+        self.assertEqual(payload["total_passed"], 98)
         proc = subprocess.run([sys.executable, RUNNER, "--luca-only", "--table"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("# luca passed: 19/19", proc.stdout)
@@ -706,6 +710,87 @@ class LucaSprIntentNonceTests(unittest.TestCase):
         self.assertIn("network.luca.spr.intent-nonce.1", text)
         self.assertIn("luca-spr-intent-nonce-vectors.json", text)
         self.assertIn(LUCA_VECTORS_SHA256, text)
+
+
+LUCA_AP2_VECTORS_PATH = os.path.join(ROOT, "interop", "ucp-1311", "luca-ap2-checkout-mandate-1.vectors.json")
+LUCA_AP2_MANIFEST_PATH = os.path.join(ROOT, "interop", "ucp-1311", "luca-ap2-checkout-mandate-1.manifest.json")
+LUCA_AP2_VECTORS_SHA256 = "2e7da80e83599ec7ee0b49c1f548e500513d64c17c9c206fb6b3e907ed6e1d7f"
+LUCA_AP2_DIVERGENCES = {}
+
+
+class ForbiddenLucaAp2Expect(dict):
+    def _guard(self, key):
+        if key in ("expect", "expected"):
+            raise AssertionError("checker read " + key)
+
+    def get(self, key, default=None):
+        self._guard(key)
+        return super().get(key, default)
+
+    def __getitem__(self, key):
+        self._guard(key)
+        return super().__getitem__(key)
+
+
+class LucaAp2CheckoutMandateTests(unittest.TestCase):
+    def setUp(self):
+        with open(LUCA_AP2_VECTORS_PATH, encoding="utf-8") as fh:
+            self.bundle = json.load(fh)
+
+    def test_vendored_file_matches_manifest(self):
+        with open(LUCA_AP2_VECTORS_PATH, "rb") as fh:
+            digest = hashlib.sha256(fh.read()).hexdigest()
+        self.assertEqual(digest, LUCA_AP2_VECTORS_SHA256)
+        with open(LUCA_AP2_MANIFEST_PATH, encoding="utf-8") as fh:
+            manifest = json.load(fh)
+        self.assertEqual(manifest["sha256"], LUCA_AP2_VECTORS_SHA256)
+        self.assertEqual(manifest["source_url"], "https://luca.network/ucp/schemes/ap2-checkout-mandate/vectors.json")
+        self.assertEqual(manifest["retrieved"], "2026-12-30")
+        self.assertEqual(self.bundle["scheme"], "network.luca.ap2.checkout-mandate.1")
+        self.assertEqual([c["id"] for c in self.bundle["selection"]], ["S%02d" % i for i in range(1, 6)])
+        self.assertEqual([c["id"] for c in self.bundle["cases"]], ["C%02d" % i for i in range(1, 18)])
+
+    def test_selection_uses_published_rsplit(self):
+        for case in self.bundle["selection"]:
+            wrapped = ForbiddenLucaAp2Expect(case)
+            got = ad.evaluate_luca_ap2_selection(wrapped)
+            published = case["input"].rsplit("~~", 1)[-1].split("~", 1)[0]
+            self.assertEqual(got["closed_jwt"], published, case["id"])
+            self.assertEqual(got["closed_jwt"], case["expect"], case["id"])
+
+    def test_all_22_match_published_expect_or_are_documented_divergences(self):
+        _bundle, results, failures = ad.run_luca_ap2_vectors(LUCA_AP2_VECTORS_PATH)
+        self.assertEqual(len(results), 22)
+        failed = {row_id: mismatches for row_id, mismatches, _got in failures}
+        unexpected = {row_id: mismatches for row_id, mismatches in failed.items() if row_id not in LUCA_AP2_DIVERGENCES}
+        self.assertEqual(unexpected, {})
+        for row_id, reason in LUCA_AP2_DIVERGENCES.items():
+            self.assertIn(row_id, failed, reason)
+
+    def test_checker_never_reads_expect(self):
+        for case in self.bundle["selection"]:
+            got = ad.evaluate_luca_ap2_selection(ForbiddenLucaAp2Expect(copy.deepcopy(case)))
+            self.assertEqual(got["closed_jwt"], case["expect"])
+        for case in self.bundle["cases"]:
+            wrapped = ForbiddenLucaAp2Expect(copy.deepcopy(case))
+            got = ad.evaluate_luca_ap2_case(wrapped)
+            self.assertEqual(
+                {k: got[k] for k in ("reference_check", "in_force_check", "coverage_check")},
+                case["expect"],
+            )
+
+    def test_cli_reports_22(self):
+        proc = subprocess.run([sys.executable, RUNNER, "--luca-ap2-only", "--table"], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("# luca ap2 passed: 22/22", proc.stdout)
+
+    def test_readme_documents_luca_ap2_scheme(self):
+        with open(README_PATH, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("network.luca.ap2.checkout-mandate.1", text)
+        self.assertIn("luca-ap2-checkout-mandate-1.vectors.json", text)
+        self.assertIn(LUCA_AP2_VECTORS_SHA256, text)
+        self.assertIn("https://luca.network/ucp/schemes/ap2-checkout-mandate/", text)
 
 
 if __name__ == "__main__":
