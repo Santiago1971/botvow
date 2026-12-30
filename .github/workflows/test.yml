@@ -200,7 +200,7 @@ jobs:
       - name: Build the wheel
         run: python -m pip install --upgrade pip && python -m pip wheel --no-deps . -w /tmp/dist
       - name: Wheel ships the PEP 561 py.typed marker
-        run: python3 -m zipfile -l /tmp/dist/*.whl | grep -E 'botvow/py.typed$'
+        run: python3 -m zipfile -l /tmp/dist/*.whl | grep -F 'botvow/py.typed'
       - name: Install the wheel in a clean virtualenv without [pq]
         run: python -m venv /tmp/bare-venv && /tmp/bare-venv/bin/pip install --upgrade pip && /tmp/bare-venv/bin/pip install /tmp/dist/*.whl
       - name: Run the README BotVowMCP snippet outside the repository
