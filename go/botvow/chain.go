@@ -541,9 +541,9 @@ func auditChain(paths []string, problems []string, store *TrustStore) *ChainRepo
 		Receipts: public,
 		Errors:   errors,
 	}
-	if ReceiptHasUntrustedKey(errors) {
-		report.Error = UntrustedKey
-		report.Reason = UntrustedKey
+	if code := ReceiptTrustError(errors); code != "" {
+		report.Error = code
+		report.Reason = code
 	}
 	return report
 }
@@ -659,9 +659,9 @@ func inspectValue(path string, parsed any, raw []byte, store *TrustStore) *Inspe
 	} else {
 		report.Status = "REJECTED"
 	}
-	if ReceiptHasUntrustedKey(report.Errors) {
-		report.Error = UntrustedKey
-		report.Reason = UntrustedKey
+	if code := ReceiptTrustError(report.Errors); code != "" {
+		report.Error = code
+		report.Reason = code
 	}
 	if result.Spec != "" {
 		report.Spec = result.Spec

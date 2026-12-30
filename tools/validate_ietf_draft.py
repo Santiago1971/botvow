@@ -172,8 +172,8 @@ def validate_markdown(path=DRAFT):
         errors.append("draft must describe botvow/0.3")
     if "ML-DSA-87" not in body or "Ed25519" not in body:
         errors.append("draft must describe hybrid Ed25519 + ML-DSA-87")
-    if "package version 0.5.0" not in text:
-        errors.append("draft must name BotVow package version 0.5.0")
+    if "package version 0.5.1" not in text:
+        errors.append("draft must name BotVow package version 0.5.1")
     if "0.3.3" in text:
         errors.append("draft still mentions package version 0.3.3")
 

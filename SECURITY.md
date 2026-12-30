@@ -51,4 +51,17 @@ The canonical fingerprint is SHA-256 of the normalised public key material: the 
 
 `botvow keygen --profile auto|ed25519|pq` writes the private key with mode 600 and prints only paths, the profile and the fingerprint.
 
+## Key rotation and revocation
+
+A trust-store entry may be a Sprint 12 fingerprint string or public-key object, or an object with optional lifecycle fields: `label`, `not_before`, `not_after`, `revoked_at` and `revoked`. Timestamps are ISO-8601 UTC. An unparseable `not_before`, `not_after` or `revoked_at` fails when the store is loaded.
+
+Cryptographic verification still runs first. If a genesis signer is missing from the store, verification fails with `untrusted_key`. Each receipt entry timestamp is then compared with the matching store entry:
+
+- `revoked: true` with no `revoked_at` rejects every timestamp with `key_revoked`.
+- `revoked_at` rejects a receipt whose timestamp is equal to or later than that instant with `key_revoked`. A receipt strictly earlier than `revoked_at` stays auditable, then `not_before` and `not_after` still apply.
+- `not_before` rejects an earlier timestamp with `key_not_yet_valid`.
+- `not_after` rejects a later timestamp with `key_expired`. The window `[not_before, not_after]` is inclusive.
+
+To rotate a key, pin the old key and the new key together and overlap their `not_before` / `not_after` windows so receipts signed during the handover still verify. To revoke a compromised key and keep historical receipts auditable, set `revoked_at` to the compromise time. Use `revoked: true` with no `revoked_at` when every receipt from that key must fail. `--json` reports the exact error code. Python `verify`, `chain`, `inspect` and `export`, the Go CLI, and the Node CLI (`npx botvow`) apply the same rules. Shared cases live in [`tests/trust_store_vectors.json`](tests/trust_store_vectors.json).
+
 A receipt is technical evidence, with no guaranteed legal value. Demo keys are fictional.

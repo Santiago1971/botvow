@@ -43,7 +43,7 @@
   <p class="eyebrow" data-i18n="dev.eyebrow">Para bots e programadores</p>
   <h1 data-i18n="dev.h1">CLI, MCP e verificação offline</h1>
   <p class="lead" data-i18n="dev.lead">Instala o pacote, gera chaves locais e verifica recibos sem conta e sem servidor. A matriz de conformidade e as suites de interoperabilidade estão em /spec/.</p>
-  <p data-i18n="dev.version">O pacote publicado é a v0.5.0. O formato do recibo é botvow/0.3 (híbrido Ed25519 + ML-DSA-87) e botvow/0.1 (Ed25519 clássico).</p>
+  <p data-i18n="dev.version">O pacote publicado é a v0.5.1. O formato do recibo é botvow/0.3 (híbrido Ed25519 + ML-DSA-87) e botvow/0.1 (Ed25519 clássico).</p>
   <p class="dev-links"><a href="/spec/">/spec/</a> · <a href="/verify/">/verify/</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/SPEC.md">SPEC.md</a></p>
 </header>
 
@@ -85,9 +85,10 @@ npx botvow demo
   <p data-i18n="dev.chain.p">botvow chain FILE_OR_DIR… audita um recibo com várias entradas ou uma cadeia de vários ficheiros ligados por previous_head / prev_hash. Verifica cada recibo, a sequência, as falhas de ligação, forks, duplicados e timestamps que recuam. Os directórios são percorridos de forma recursiva. --json imprime ok, count, roots, heads, receipts e errors. O código de saída é 0 só com CHAIN OK. botvow export FILE_OR_DIR… --format jsonl|csv|otel exporta metadados verificados. --verify é o valor por omissão: um recibo adulterado recusa a exportação e não escreve nada. --no-verify salta esse controlo. --output FILE escreve um ficheiro. As chaves privadas nunca são exportadas.</p>
   <p data-i18n="dev.keygen.p">botvow keygen --profile auto|ed25519|pq --out DIR --name PREFIX gera um par de chaves. auto usa Ed25519 + ML-DSA-87 quando o extra pq está instalado; caso contrário usa Ed25519. O ficheiro privado fica com modo 600. O ficheiro público .pub.json inclui a impressão digital sha256:&lt;hex&gt;. O comando imprime os caminhos, o perfil e a impressão digital. Não imprime material da chave privada.</p>
   <p data-i18n="dev.trust.p">--trusted-keys PATH é uma política aditiva em verify, chain, inspect e export. O recibo é verificado como habitualmente. Depois, cada signatário da génese tem de coincidir com uma chave ou impressão digital no armazém. PATH é um ficheiro JSON ou um directório de chaves públicas. Se faltar um signatário, o comando falha com untrusted_key e código de saída diferente de zero. Os formatos botvow/0.1 e botvow/0.3 não mudam.</p>
+  <p data-i18n="dev.lifecycle.p">Uma entrada do armazém pode incluir label, not_before, not_after, revoked_at e revoked. Os timestamps são ISO-8601 UTC. Um valor ilegível falha ao carregar o armazém. not_before rejeita um recibo anterior com key_not_yet_valid. not_after rejeita um recibo posterior com key_expired. revoked: true sem revoked_at rejeita todos os timestamps com key_revoked. revoked_at rejeita um recibo nesse instante ou depois; um recibo estritamente anterior continua auditável. Para rodar uma chave, fixe a chave antiga e a nova com janelas not_before / not_after sobrepostas. Para revogar uma chave comprometida e manter recibos históricos auditáveis, defina revoked_at. --json inclui o código de erro exacto. Python, Go e Node aplicam as mesmas regras.</p>
   <p data-i18n="dev.node.p">O CLI Node é npx botvow verify, inspect e demo. Usa o verificador offline em js/botvow.mjs. --trusted-keys e --json aplicam-se a verify e inspect. --version imprime a versão do pacote.</p>
   <p data-i18n="dev.action.p">No GitHub Actions, um passo verifica um ficheiro, um directório ou um glob de recibos:</p>
-  <pre><code>- uses: Santiago1971/botvow/.github/actions/verify@v0.5.0
+  <pre><code>- uses: Santiago1971/botvow/.github/actions/verify@v0.5.1
   with:
     path: "receipts/*.botvow.json"
     trusted-keys: "trust/allowed.json"</code></pre>
@@ -101,11 +102,11 @@ chmod +x botvow-linux-amd64
 ./botvow-linux-amd64 --version
 ./botvow-linux-amd64 verify receipt.json</code></pre>
   <p data-i18n="dev.docker.p">O Dockerfile na raiz é multi-stage: golang:1.23-alpine compila o CLI estático e scratch fica só com /botvow. Serve CI/CD e Kubernetes. A imagem do servidor MCP local está em Dockerfile.mcp.</p>
-  <pre><code>docker build --build-arg VERSION=0.5.0 -t botvow:0.5.0 .
-docker run --rm botvow:0.5.0 --version
-docker run --rm -v "$PWD:/work" -w /work botvow:0.5.0 verify receipt.json
+  <pre><code>docker build --build-arg VERSION=0.5.1 -t botvow:0.5.1 .
+docker run --rm botvow:0.5.1 --version
+docker run --rm -v "$PWD:/work" -w /work botvow:0.5.1 verify receipt.json
 # Kubernetes Job / init container:
-# image: botvow:0.5.0
+# image: botvow:0.5.1
 # args: ["verify", "/receipts/delivery.json"]</code></pre>
 </section>
 
@@ -191,7 +192,7 @@ python3 tools/botvow.py verify-timestamp receipt.json --tsr receipt.tsr --ca-fil
 
 <footer class="site">
   <p class="mute small" data-i18n="footer.copy">© Helder Viana (HMV)</p>
-  <p class="mute small foot-note" data-i18n="footer.note">v0.5.0 · Código aberto (Apache-2.0)</p>
+  <p class="mute small foot-note" data-i18n="footer.note">v0.5.1 · Código aberto (Apache-2.0)</p>
   <p class="mute small foot-contact"><span data-i18n="footer.contact">Contacto:</span> <a href="mailto:hmv@mail.grokbot.com">hmv@mail.grokbot.com</a></p>
   <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="/assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
 </footer>

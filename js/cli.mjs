@@ -13,16 +13,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { verifyReceipt } from "./botvow.mjs";
 import { createSealedReceipt, generateParty } from "./botvow-sign.mjs";
-import { applyTrustStore, loadTrustStore, publicKeyFingerprint, UNTRUSTED_KEY } from "./trust.mjs";
+import { applyTrustStore, isTrustPolicyError, loadTrustStore, publicKeyFingerprint } from "./trust.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 function readVersion() {
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(HERE, "..", "package.json"), "utf8"));
-    return pkg.version || "0.5.0";
+    return pkg.version || "0.5.1";
   } catch {
-    return "0.5.0";
+    return "0.5.1";
   }
 }
 
@@ -110,7 +110,7 @@ function printVerify(result, jsonOut) {
   }
   if (!result.ok) {
     process.stdout.write("REJECTED\n");
-    if (result.error === UNTRUSTED_KEY) process.stdout.write(UNTRUSTED_KEY + "\n");
+    if (isTrustPolicyError(result.error)) process.stdout.write(result.error + "\n");
     for (const err of result.errors || []) process.stdout.write(" - " + err + "\n");
     return 1;
   }
@@ -158,7 +158,7 @@ function cmdVerify(args) {
       if (row.ok) process.stdout.write(`VERIFY OK  ${row.file}\n`);
       else {
         process.stdout.write(`REJECTED   ${row.file}\n`);
-        if (row.error === UNTRUSTED_KEY) process.stdout.write(UNTRUSTED_KEY + "\n");
+        if (isTrustPolicyError(row.error)) process.stdout.write(row.error + "\n");
         for (const err of row.errors || []) process.stdout.write(" - " + err + "\n");
       }
     }
@@ -234,9 +234,9 @@ function cmdInspect(args) {
     process.stdout.write(report.status + "\n");
     process.stdout.write(`valid ${report.valid}\n`);
     for (const err of report.errors) process.stdout.write(" - " + err + "\n");
-    if (report.error === UNTRUSTED_KEY) process.stdout.write(UNTRUSTED_KEY + "\n");
+    if (isTrustPolicyError(report.error)) process.stdout.write(report.error + "\n");
   }
-  if (args.trustedKeys && report.error === UNTRUSTED_KEY) return 1;
+  if (args.trustedKeys && isTrustPolicyError(report.error)) return 1;
   return 0;
 }
 

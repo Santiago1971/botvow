@@ -10,14 +10,36 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
+	"time"
 )
 
-const UntrustedKey = "untrusted_key"
+const (
+	UntrustedKey    = "untrusted_key"
+	KeyNotYetValid  = "key_not_yet_valid"
+	KeyExpired      = "key_expired"
+	KeyRevoked      = "key_revoked"
+)
+
+var iso8601UTC = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$`)
+
+// TrustEntry is one pinned key or fingerprint with optional lifecycle metadata.
+type TrustEntry struct {
+	fingerprints map[string]struct{}
+	prefixes     map[string]struct{}
+	keys         map[string]struct{}
+	label        string
+	notBefore    *time.Time
+	notAfter     *time.Time
+	revokedAt    *time.Time
+	revoked      bool
+}
 
 // TrustStore is an additive verification policy: after a receipt is
 // cryptographically valid, every genesis party must match a pinned key.
 type TrustStore struct {
+	entries      []*TrustEntry
 	fingerprints map[string]struct{}
 	prefixes     map[string]struct{}
 	keys         map[string]struct{}
@@ -28,6 +50,14 @@ type TrustStore struct {
 type VerifyOptions struct {
 	TrustStore   *TrustStore
 	ExpectedHead string
+}
+
+func newTrustEntry() *TrustEntry {
+	return &TrustEntry{
+		fingerprints: map[string]struct{}{},
+		prefixes:     map[string]struct{}{},
+		keys:         map[string]struct{}{},
+	}
 }
 
 func newTrustStore() *TrustStore {
@@ -87,7 +117,30 @@ func fingerprintHex(value string) string {
 	return strings.TrimPrefix(text, "sha256:")
 }
 
-func (s *TrustStore) addFingerprint(value string) {
+func parseISO8601UTC(value, field string) (time.Time, error) {
+	text := strings.TrimSpace(value)
+	if text == "" || !iso8601UTC.MatchString(text) {
+		return time.Time{}, fmt.Errorf("trust store %s is not a parseable ISO-8601 UTC timestamp: %s", field, value)
+	}
+	parsed, err := time.Parse(time.RFC3339Nano, text)
+	if err != nil {
+		parsed, err = time.Parse(time.RFC3339, text)
+	}
+	if err != nil {
+		return time.Time{}, fmt.Errorf("trust store %s is not a parseable ISO-8601 UTC timestamp: %s", field, value)
+	}
+	return parsed.UTC(), nil
+}
+
+func parseReceiptTS(value string) *time.Time {
+	parsed, err := parseISO8601UTC(value, "ts")
+	if err != nil {
+		return nil
+	}
+	return &parsed
+}
+
+func (e *TrustEntry) addFingerprint(value string) {
 	text := fingerprintHex(value)
 	if text == "" {
 		return
@@ -97,20 +150,20 @@ func (s *TrustStore) addFingerprint(value string) {
 	}
 	switch len(text) {
 	case 64:
-		s.fingerprints[text] = struct{}{}
+		e.fingerprints[text] = struct{}{}
 	case 16:
-		s.prefixes[text] = struct{}{}
+		e.prefixes[text] = struct{}{}
 	}
 }
 
-func (s *TrustStore) addKeyBytes(raw []byte) {
+func (e *TrustEntry) addKeyBytes(raw []byte) {
 	if len(raw) == 0 {
 		return
 	}
-	s.keys[string(raw)] = struct{}{}
+	e.keys[string(raw)] = struct{}{}
 	digest := sha256Hex(raw)
-	s.fingerprints[digest] = struct{}{}
-	s.prefixes[digest[:16]] = struct{}{}
+	e.fingerprints[digest] = struct{}{}
+	e.prefixes[digest[:16]] = struct{}{}
 }
 
 func partyEd25519(party map[string]any) []byte {
@@ -135,30 +188,30 @@ func partyMLDSA87(party map[string]any) []byte {
 	return nil
 }
 
-func (s *TrustStore) addParty(party map[string]any) {
+func (e *TrustEntry) addParty(party map[string]any) {
 	if party == nil {
 		return
 	}
 	ed := partyEd25519(party)
 	pq := partyMLDSA87(party)
 	if len(ed) > 0 {
-		s.addKeyBytes(ed)
+		e.addKeyBytes(ed)
 	}
 	if len(pq) > 0 {
-		s.addKeyBytes(pq)
+		e.addKeyBytes(pq)
 	}
 	if len(ed) > 0 {
 		if fp, err := PublicKeyFingerprint(ed, pq); err == nil {
-			s.addFingerprint(fp)
+			e.addFingerprint(fp)
 		}
 	}
 	if fp, ok := party["fingerprint"].(string); ok {
-		s.addFingerprint(fp)
+		e.addFingerprint(fp)
 	}
 }
 
-func (s *TrustStore) MatchesParty(party map[string]any) bool {
-	if s == nil || party == nil {
+func (e *TrustEntry) matchesParty(party map[string]any) bool {
+	if e == nil || party == nil {
 		return false
 	}
 	ed := partyEd25519(party)
@@ -180,17 +233,17 @@ func (s *TrustStore) MatchesParty(party map[string]any) bool {
 		fps = append(fps, fingerprintHex(fp))
 	}
 	for _, key := range keys {
-		if _, ok := s.keys[string(key)]; ok {
+		if _, ok := e.keys[string(key)]; ok {
 			return true
 		}
 	}
 	for _, digest := range fps {
 		digest = strings.ToLower(digest)
-		if _, ok := s.fingerprints[digest]; ok {
+		if _, ok := e.fingerprints[digest]; ok {
 			return true
 		}
 		if len(digest) >= 16 {
-			if _, ok := s.prefixes[digest[:16]]; ok {
+			if _, ok := e.prefixes[digest[:16]]; ok {
 				return true
 			}
 		}
@@ -198,22 +251,122 @@ func (s *TrustStore) MatchesParty(party map[string]any) bool {
 	return false
 }
 
-func ingestEntry(store *TrustStore, entry any) {
+func (e *TrustEntry) policyError(receiptTS *time.Time) string {
+	if e == nil || receiptTS == nil {
+		return ""
+	}
+	if e.revoked && e.revokedAt == nil {
+		return KeyRevoked
+	}
+	if e.revokedAt != nil && !receiptTS.Before(*e.revokedAt) {
+		return KeyRevoked
+	}
+	if e.notBefore != nil && receiptTS.Before(*e.notBefore) {
+		return KeyNotYetValid
+	}
+	if e.notAfter != nil && receiptTS.After(*e.notAfter) {
+		return KeyExpired
+	}
+	return ""
+}
+
+func (s *TrustStore) addEntry(entry *TrustEntry) {
+	if s == nil || entry == nil {
+		return
+	}
+	s.entries = append(s.entries, entry)
+	for fp := range entry.fingerprints {
+		s.fingerprints[fp] = struct{}{}
+	}
+	for prefix := range entry.prefixes {
+		s.prefixes[prefix] = struct{}{}
+	}
+	for key := range entry.keys {
+		s.keys[key] = struct{}{}
+	}
+}
+
+func (s *TrustStore) matchingEntries(party map[string]any) []*TrustEntry {
+	var matches []*TrustEntry
+	if s == nil {
+		return matches
+	}
+	for _, entry := range s.entries {
+		if entry.matchesParty(party) {
+			matches = append(matches, entry)
+		}
+	}
+	return matches
+}
+
+func (s *TrustStore) MatchesParty(party map[string]any) bool {
+	return len(s.matchingEntries(party)) > 0
+}
+
+func applyLifecycle(entry *TrustEntry, source map[string]any) error {
+	if source == nil {
+		return nil
+	}
+	if raw, ok := source["label"]; ok && raw != nil {
+		text, isString := raw.(string)
+		if !isString {
+			return fmt.Errorf("trust store label must be a string")
+		}
+		entry.label = text
+	}
+	for _, field := range []string{"not_before", "not_after", "revoked_at"} {
+		raw, ok := source[field]
+		if !ok || raw == nil {
+			continue
+		}
+		text, isString := raw.(string)
+		if !isString {
+			return fmt.Errorf("trust store %s is not a parseable ISO-8601 UTC timestamp", field)
+		}
+		parsed, err := parseISO8601UTC(text, field)
+		if err != nil {
+			return err
+		}
+		switch field {
+		case "not_before":
+			entry.notBefore = &parsed
+		case "not_after":
+			entry.notAfter = &parsed
+		case "revoked_at":
+			entry.revokedAt = &parsed
+		}
+	}
+	if raw, ok := source["revoked"]; ok && raw != nil {
+		flag, isBool := raw.(bool)
+		if !isBool {
+			return fmt.Errorf("trust store revoked must be a boolean")
+		}
+		entry.revoked = flag
+	}
+	return nil
+}
+
+func ingestEntry(store *TrustStore, entry any) error {
 	switch v := entry.(type) {
 	case string:
 		text := strings.TrimSpace(v)
+		item := newTrustEntry()
 		hexText := fingerprintHex(text)
 		if (strings.HasPrefix(strings.ToLower(text), "sha256:") || len(hexText) == 16 || len(hexText) == 64) && isHex(hexText) {
-			store.addFingerprint(text)
+			item.addFingerprint(text)
 			if len(hexText) == 64 {
 				if raw, err := hex.DecodeString(hexText); err == nil && len(raw) == 32 {
-					store.addKeyBytes(raw)
+					item.addKeyBytes(raw)
 				}
 			}
-			return
+			if len(item.fingerprints) > 0 || len(item.prefixes) > 0 || len(item.keys) > 0 {
+				store.addEntry(item)
+			}
+			return nil
 		}
 		if raw := decodeKeyBytes(text); len(raw) > 0 {
-			store.addKeyBytes(raw)
+			item.addKeyBytes(raw)
+			store.addEntry(item)
 		}
 	case map[string]any:
 		cleaned := map[string]any{}
@@ -223,8 +376,16 @@ func ingestEntry(store *TrustStore, entry any) {
 			}
 			cleaned[k] = val
 		}
-		store.addParty(cleaned)
+		item := newTrustEntry()
+		if err := applyLifecycle(item, cleaned); err != nil {
+			return err
+		}
+		item.addParty(cleaned)
+		if len(item.fingerprints) > 0 || len(item.prefixes) > 0 || len(item.keys) > 0 {
+			store.addEntry(item)
+		}
 	}
+	return nil
 }
 
 func isHex(text string) bool {
@@ -235,33 +396,39 @@ func isHex(text string) bool {
 	return err == nil
 }
 
-func ingestJSONValue(store *TrustStore, value any) {
+func ingestJSONValue(store *TrustStore, value any) error {
 	if list := asList(value); list != nil {
 		if trustStoreLooksLikeReceipt(value) {
-			return
+			return nil
 		}
 		for _, item := range list {
-			ingestEntry(store, item)
+			if err := ingestEntry(store, item); err != nil {
+				return err
+			}
 		}
-		return
+		return nil
 	}
 	obj := asObj(value)
 	if obj == nil {
-		return
+		return nil
 	}
 	if list := asList(obj["trusted_keys"]); list != nil {
 		for _, item := range list {
-			ingestEntry(store, item)
+			if err := ingestEntry(store, item); err != nil {
+				return err
+			}
 		}
-		return
+		return nil
 	}
 	if list := asList(obj["keys"]); list != nil {
 		for _, item := range list {
-			ingestEntry(store, item)
+			if err := ingestEntry(store, item); err != nil {
+				return err
+			}
 		}
-		return
+		return nil
 	}
-	ingestEntry(store, obj)
+	return ingestEntry(store, obj)
 }
 
 func trustStoreLooksLikeReceipt(value any) bool {
@@ -320,12 +487,11 @@ func LoadTrustStore(path string) (*TrustStore, error) {
 			if parseErr != nil {
 				text := strings.TrimSpace(string(raw))
 				if text != "" {
-					ingestEntry(store, text)
+					return ingestEntry(store, text)
 				}
 				return nil
 			}
-			ingestJSONValue(store, value)
-			return nil
+			return ingestJSONValue(store, value)
 		})
 		if err != nil {
 			return nil, err
@@ -340,7 +506,9 @@ func LoadTrustStore(path string) (*TrustStore, error) {
 	if err != nil {
 		return nil, fmt.Errorf("trusted-keys JSON: %w", err)
 	}
-	ingestJSONValue(store, value)
+	if err := ingestJSONValue(store, value); err != nil {
+		return nil, err
+	}
 	return store, nil
 }
 
@@ -365,34 +533,113 @@ func receiptParties(log []any) []map[string]any {
 	return parties
 }
 
-func untrustedKeyErrors(log []any, store *TrustStore) []string {
+func receiptTimestamps(log []any) []*time.Time {
+	var stamps []*time.Time
+	for _, item := range log {
+		entry := asObj(item)
+		if entry == nil {
+			continue
+		}
+		if text, ok := entry["ts"].(string); ok {
+			if parsed := parseReceiptTS(text); parsed != nil {
+				stamps = append(stamps, parsed)
+			}
+		}
+	}
+	return stamps
+}
+
+func partyFingerprint(party map[string]any) (string, string) {
+	kid, _ := party["kid"].(string)
+	if kid == "" {
+		kid = "(unknown kid)"
+	}
+	ed := partyEd25519(party)
+	pq := partyMLDSA87(party)
+	fp := ""
+	if len(ed) > 0 {
+		if value, err := PublicKeyFingerprint(ed, pq); err == nil {
+			fp = value
+		}
+	}
+	return kid, fp
+}
+
+func entryAllows(matches []*TrustEntry, stamp *time.Time) string {
+	var first string
+	for _, entry := range matches {
+		err := entry.policyError(stamp)
+		if err == "" {
+			return ""
+		}
+		if first == "" {
+			first = err
+		}
+	}
+	return first
+}
+
+func trustPolicyErrors(log []any, store *TrustStore) (string, []string) {
 	var errors []string
-	for _, party := range receiptParties(log) {
+	parties := receiptParties(log)
+	for _, party := range parties {
 		if store.MatchesParty(party) {
 			continue
 		}
-		kid, _ := party["kid"].(string)
-		if kid == "" {
-			kid = "(unknown kid)"
-		}
+		kid, fp := partyFingerprint(party)
 		detail := fmt.Sprintf("%s: signer %s is not in the trust store", UntrustedKey, kid)
-		ed := partyEd25519(party)
-		pq := partyMLDSA87(party)
-		if len(ed) > 0 {
-			if fp, err := PublicKeyFingerprint(ed, pq); err == nil {
-				detail += " (fingerprint " + fp + ")"
-			}
+		if fp != "" {
+			detail += " (fingerprint " + fp + ")"
 		}
 		errors = append(errors, detail)
 	}
-	return errors
+	if len(errors) > 0 {
+		return UntrustedKey, errors
+	}
+	stamps := receiptTimestamps(log)
+	if len(stamps) == 0 {
+		stamps = []*time.Time{nil}
+	}
+	code := ""
+	for _, party := range parties {
+		matches := store.matchingEntries(party)
+		kid, fp := partyFingerprint(party)
+		for _, stamp := range stamps {
+			policy := entryAllows(matches, stamp)
+			if policy == "" {
+				continue
+			}
+			if code == "" {
+				code = policy
+			}
+			when := "(missing ts)"
+			if stamp != nil {
+				when = stamp.UTC().Format("2006-01-02T15:04:05Z")
+			}
+			detail := fmt.Sprintf("%s: signer %s at %s", policy, kid, when)
+			if fp != "" {
+				detail += " (fingerprint " + fp + ")"
+			}
+			errors = append(errors, detail)
+			break
+		}
+	}
+	return code, errors
+}
+
+func untrustedKeyErrors(log []any, store *TrustStore) []string {
+	code, errors := trustPolicyErrors(log, store)
+	if code == UntrustedKey {
+		return errors
+	}
+	return nil
 }
 
 func applyTrustStore(result *VerifyResult, log []any, store *TrustStore) *VerifyResult {
 	if store == nil || result == nil || !result.OK {
 		return result
 	}
-	errors := untrustedKeyErrors(log, store)
+	_, errors := trustPolicyErrors(log, store)
 	if len(errors) == 0 {
 		return result
 	}
@@ -423,10 +670,27 @@ func AuditChainWithTrustStore(paths []string, problems []string, store *TrustSto
 }
 
 func ReceiptHasUntrustedKey(errors []string) bool {
+	return ReceiptTrustError(errors) == UntrustedKey
+}
+
+// ReceiptTrustError returns the first trust-store policy error code in errors.
+func ReceiptTrustError(errors []string) string {
+	codes := []string{UntrustedKey, KeyRevoked, KeyNotYetValid, KeyExpired}
 	for _, err := range errors {
-		if strings.Contains(err, UntrustedKey) {
-			return true
+		for _, code := range codes {
+			if strings.Contains(err, code) {
+				return code
+			}
 		}
 	}
-	return false
+	return ""
+}
+
+func IsTrustPolicyError(code string) bool {
+	switch code {
+	case UntrustedKey, KeyRevoked, KeyNotYetValid, KeyExpired:
+		return true
+	default:
+		return false
+	}
 }

@@ -80,6 +80,8 @@ jobs:
         run: node tests/test_github_action.mjs
       - name: Node CLI tests
         run: node tests/test_node_cli.mjs
+      - name: Shared trust-store lifecycle vectors (Python and Node)
+        run: python3 tests/run_trust_store_vectors.py && python3 -m unittest tests.test_trust_store_vectors && node tests/test_trust_store_vectors.mjs
       - name: GitHub Action self-test (valid receipt)
         uses: ./
         with:
@@ -245,6 +247,9 @@ jobs:
             echo "expected untrusted_key failure"
             exit 1
           fi
+      - name: Shared trust-store lifecycle vectors (bare wheel, no pq extra)
+        run: |
+          BOTVOW_VECTORS_CLI=installed /tmp/bare-venv/bin/python tests/run_trust_store_vectors.py
 
   go:
     name: Go verifier
@@ -262,6 +267,8 @@ jobs:
         run: go vet ./...
       - name: Vet and test the Go verifier
         run: go vet ./... && go test -v -race ./...
+      - name: Shared trust-store lifecycle vectors (Go)
+        run: go test -count=1 -run 'TestTrustStoreVectorsParity|TestCLITrustStoreVectorsJSON|TestTrustStoreUnparseableTimestampFailsOnLoad' ./... ./cmd/botvow
       - name: Static CGO-free Go CLI
         run: CGO_ENABLED=0 go build ./cmd/botvow && go test -count=1 ./cmd/botvow
       - name: Cross-compile static Go CLI for release targets

@@ -67,6 +67,8 @@ type fileResult struct {
 	Errors []string `json:"errors"`
 	Head   string   `json:"head,omitempty"`
 	Spec   string   `json:"spec,omitempty"`
+	Error  string   `json:"error,omitempty"`
+	Reason string   `json:"reason,omitempty"`
 }
 
 type batchReport struct {
@@ -135,7 +137,7 @@ func cmdVerifyOne(path string, jsonOut bool, store *botvow.TrustStore) int {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		return 1
 	}
-	untrusted := botvow.ReceiptHasUntrustedKey(result.Errors)
+	trustError := botvow.ReceiptTrustError(result.Errors)
 	if jsonOut {
 		payload := map[string]any{
 			"ok":                result.OK,
@@ -146,9 +148,9 @@ func cmdVerifyOne(path string, jsonOut bool, store *botvow.TrustStore) int {
 			"as_of_ts":          result.AsOfTS,
 			"spec":              result.Spec,
 		}
-		if untrusted {
-			payload["error"] = botvow.UntrustedKey
-			payload["reason"] = botvow.UntrustedKey
+		if trustError != "" {
+			payload["error"] = trustError
+			payload["reason"] = trustError
 		}
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
@@ -160,8 +162,8 @@ func cmdVerifyOne(path string, jsonOut bool, store *botvow.TrustStore) int {
 	}
 	if !result.OK {
 		fmt.Println("REJECTED")
-		if untrusted {
-			fmt.Println(botvow.UntrustedKey)
+		if trustError != "" {
+			fmt.Println(trustError)
 		}
 		for _, e := range result.Errors {
 			fmt.Println(" - " + e)
@@ -229,6 +231,10 @@ func verifyPath(path string, store *botvow.TrustStore) fileResult {
 	row := fileResult{File: path, OK: result.OK, Errors: result.Errors, Head: result.Head, Spec: result.Spec}
 	if row.Errors == nil {
 		row.Errors = []string{}
+	}
+	if code := botvow.ReceiptTrustError(result.Errors); code != "" {
+		row.Error = code
+		row.Reason = code
 	}
 	return row
 }
@@ -326,8 +332,8 @@ func cmdChain(args []string) int {
 	if report.OK {
 		return 0
 	}
-	if botvow.ReceiptHasUntrustedKey(report.Errors) && !jsonOut {
-		fmt.Println(botvow.UntrustedKey)
+	if code := botvow.ReceiptTrustError(report.Errors); code != "" && !jsonOut {
+		fmt.Println(code)
 	}
 	return 1
 }
@@ -357,12 +363,15 @@ func cmdInspect(args []string) int {
 		fmt.Fprintf(os.Stderr, "error: %s: malformed JSON (%v)\n", path, err)
 		return 1
 	}
-	untrusted := store != nil && botvow.ReceiptHasUntrustedKey(report.Errors)
+	trustError := ""
+	if store != nil {
+		trustError = botvow.ReceiptTrustError(report.Errors)
+	}
 	if jsonOut {
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(report)
-		if untrusted {
+		if trustError != "" {
 			return 1
 		}
 		return 0
@@ -423,8 +432,8 @@ func cmdInspect(args []string) int {
 	for _, err := range report.Errors {
 		fmt.Println(" - " + err)
 	}
-	if untrusted {
-		fmt.Println(botvow.UntrustedKey)
+	if trustError != "" {
+		fmt.Println(trustError)
 		return 1
 	}
 	return 0
