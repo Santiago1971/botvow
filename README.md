@@ -7,6 +7,21 @@
 [![Santiago1971/botvow MCP server](https://glama.ai/mcp/servers/Santiago1971/botvow/badges/score.svg)](https://glama.ai/mcp/servers/Santiago1971/botvow)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Santiago1971/botvow/badge)](https://scorecard.dev/viewer/?uri=github.com/Santiago1971/botvow)
 
+## Quickstart (60 seconds)
+
+```bash
+uvx botvow demo
+pip install botvow
+```
+
+`uvx botvow demo` signs a sample tool call with ephemeral keys, prints `VERIFY OK`, then tampers a copy and prints `REJECTED`. After `pip install botvow`, the same CLI is on `PATH`. A two-bot Casa and Loja walkthrough that uses only that CLI is in [`examples/two-bots/`](examples/two-bots/): `sh examples/two-bots/run.sh`.
+
+<!--
+TODO: enable when botvow is published on npm
+npx botvow demo
+npm i botvow
+-->
+
 **BotVow ("the bot's vow") is an open-source (Apache-2.0) receipt of what two bots agreed in your name: who agreed what, who authorised it, and when — co-signed by both and verifiable by anyone with nothing but public keys.**
 
 The package release is **v0.6.1**. The receipt wire format is **botvow/0.3** (hybrid Ed25519 + ML-DSA-87) and **botvow/0.1** (classic Ed25519). Those two numbers are independent: a 0.6.1 package still writes and verifies botvow/0.3 and botvow/0.1 receipts.
