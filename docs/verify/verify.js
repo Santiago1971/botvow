@@ -3,10 +3,11 @@
 
 // Offline /verify page. Same-origin examples only. No uploads, no third-party scripts.
 import { initLang } from "/js/i18n.js?v=20261229d";
-import { STRINGS } from "/js/strings.js?v=20261230a";
+import { STRINGS } from "/js/strings.js?v=20261230b";
 import { checkMandate, inspectReceipt, webCryptoSupport } from "/js/botvow-browser.mjs";
 import { flipJsonText } from "/verify/tamper.mjs";
 import { bindPlayground, initPlayground } from "/verify/playground.mjs?v=20261229d";
+import { loadWasmEngine } from "/verify/wasm-engine.mjs";
 
 const L = initLang({ storageKey: "botvow-lang", origin: "https://botvow.org", path: "/verify/", strings: STRINGS });
 const $ = (id) => document.getElementById(id);
@@ -19,6 +20,29 @@ const EXAMPLES = {
 
 let mode = "receipt";
 let snapshot = null;
+let wasmEngine = null;
+
+function setEngine(name) {
+  const el = $("engine");
+  if (!el) return;
+  el.hidden = false;
+  el.textContent = name === "wasm" ? L.tr("verify.engineWasm") : L.tr("verify.engineJs");
+}
+
+function mergeWasmReceipt(wasmReport, inspectReport) {
+  return {
+    ...inspectReport,
+    ok: wasmReport.ok,
+    errors: wasmReport.errors || [],
+    spec: wasmReport.spec || inspectReport.spec,
+    head: wasmReport.head || inspectReport.head,
+    head_hash: wasmReport.head_hash || inspectReport.head_hash,
+    valid_through_seq: wasmReport.valid_through_seq ?? inspectReport.valid_through_seq,
+    as_of_ts: wasmReport.as_of_ts || inspectReport.as_of_ts,
+    revocations: wasmReport.revocations || inspectReport.revocations,
+    refs: wasmReport.refs || inspectReport.refs,
+  };
+}
 
 function setMode(next) {
   mode = next;
@@ -219,17 +243,52 @@ async function runVerify() {
   $("report").replaceChildren();
   try {
     if (mode === "receipt") {
-      const receipt = parseJson($("receiptJson").value, "verify.erroVazio");
-      const report = await inspectReceipt(receipt);
+      const receiptText = $("receiptJson").value;
+      const receipt = parseJson(receiptText, "verify.erroVazio");
+      let report;
+      if (wasmEngine) {
+        try {
+          const wasmReport = wasmEngine.verify(receiptText);
+          report = mergeWasmReceipt(wasmReport, await inspectReceipt(receipt));
+          setEngine("wasm");
+        } catch {
+          wasmEngine = null;
+          setEngine("js");
+          report = await inspectReceipt(receipt);
+        }
+      } else {
+        report = await inspectReceipt(receipt);
+        setEngine("js");
+      }
       $("report").append(renderReceipt(report));
       setEstado(report.ok ? L.tr("verify.ok") : L.tr("verify.falhou"), report.ok ? "ok" : "bad");
     } else {
-      const mandate = parseJson($("mandateJson").value, "verify.erroMandato");
+      const mandateText = $("mandateJson").value;
+      const mandate = parseJson(mandateText, "verify.erroMandato");
       const resultText = $("resultJson").value.trim();
       const result = resultText ? parseJson(resultText, "verify.erroResultado") : undefined;
-      const checked = await checkMandate(mandate, result);
-      const mandateReport = await inspectReceipt(mandate);
-      const resultReport = result ? await inspectReceipt(result) : null;
+      let checked;
+      if (wasmEngine) {
+        try {
+          checked = wasmEngine.checkMandate(mandateText, resultText);
+          setEngine("wasm");
+        } catch {
+          wasmEngine = null;
+          setEngine("js");
+          checked = await checkMandate(mandate, result);
+        }
+      } else {
+        checked = await checkMandate(mandate, result);
+        setEngine("js");
+      }
+      const mandateReport = wasmEngine
+        ? mergeWasmReceipt(wasmEngine.verify(mandateText), await inspectReceipt(mandate))
+        : await inspectReceipt(mandate);
+      const resultReport = result
+        ? (wasmEngine
+          ? mergeWasmReceipt(wasmEngine.verify(resultText), await inspectReceipt(result))
+          : await inspectReceipt(result))
+        : null;
       $("report").append(renderMandate(checked, mandateReport, resultReport));
       setEstado(checked.ok ? L.tr("verify.mandateOk") : L.tr("verify.mandateFail"), checked.ok ? "ok" : "bad");
     }
@@ -351,6 +410,14 @@ document.querySelectorAll("[data-example]").forEach((btn) => {
 
 bindPlayground();
 await initPlayground(L);
+
+try {
+  wasmEngine = await loadWasmEngine();
+  setEngine("wasm");
+} catch {
+  wasmEngine = null;
+  setEngine("js");
+}
 
 const support = await webCryptoSupport();
 if (!support.sha256 && !support.ed25519) {

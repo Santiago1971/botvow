@@ -28,7 +28,7 @@ def read(path):
 def bench_rows():
     text = read("docs/BENCHMARKS.md")
     rows = {}
-    for name in ("Python", "Node.js", "Go", "Rust"):
+    for name in ("Python", "Node.js", "Go", "Rust", "WASM (Node)"):
         match = re.search(
             rf"\| {re.escape(name)} \| 38/38 \| ([0-9.]+) \| ([0-9.]+) \|",
             text,
@@ -65,10 +65,13 @@ class DevPageTests(unittest.TestCase):
         self.assertIn("Go", html)
         self.assertIn("Rust", html)
         self.assertIn("Node / Browser", html)
+        self.assertIn("WASM (Rust)", html)
+        self.assertIn("bash scripts/build_wasm.sh", html)
         self.assertIn(f"{rows['Python'][0]} / {rows['Python'][1]}", html)
         self.assertIn(f"{rows['Go'][0]} / {rows['Go'][1]}", html)
         self.assertIn(f"{rows['Rust'][0]} / {rows['Rust'][1]}", html)
         self.assertIn(f"{rows['Node.js'][0]} / {rows['Node.js'][1]}", html)
+        self.assertIn(f"{rows['WASM (Node)'][0]} / {rows['WASM (Node)'][1]}", html)
 
     def test_strings_cover_pt_en_fr(self):
         strings = read("docs/js/strings.js")

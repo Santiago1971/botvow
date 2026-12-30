@@ -307,8 +307,37 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rust/botvow
+          workspaces: |
+            rust/botvow
+            rust/botvow-wasm
       - name: Test the Rust signer, verifier and chain auditor
         run: cargo test --release
+      - name: Build the WASM verifier crate
+        run: cargo build --release --locked --target wasm32-unknown-unknown --manifest-path ../botvow-wasm/Cargo.toml
+
+  wasm:
+    name: WASM verifier
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust/botvow
+            rust/botvow-wasm
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build the local WASM verifier
+        run: bash scripts/build_wasm.sh
+      - name: WASM parity (38 conformance, 32 JCS, 9 Trust Store)
+        run: node tests/test_wasm_verifier.mjs
+      - name: WASM conformance timing smoke
+        run: node tests/bench_wasm_conformance.mjs
