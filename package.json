@@ -79,5 +79,8 @@
   "scripts": {
     "test": "node conformance/run.mjs && node --test tests/test_node_verifier.mjs tests/test_mcp_middleware.mjs tests/test_mcp_server_receipts.mjs tests/test_jcs_rfc8785.mjs",
     "conformance": "node conformance/run.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
   }
 }

@@ -54,7 +54,10 @@ if command -v node >/dev/null 2>&1; then
   echo "--- reusable verify Action tests ---"
   node tests/test_verify_action.mjs
   echo "--- TypeScript consumer check ---"
-  npx --yes -p typescript@5.9.3 tsc --noEmit -p tests/ts-consumer/tsconfig.json
+  if [ ! -x node_modules/.bin/tsc ]; then
+    npm ci
+  fi
+  node_modules/.bin/tsc --noEmit -p tests/ts-consumer/tsconfig.json
   echo "--- browser verifier tests (Node) ---"
   # Node's WebCrypto ML-DSA is experimental: hide only that warning when this Node supports the flag.
   if node --disable-warning=ExperimentalWarning -e 0 2>/dev/null; then

@@ -80,4 +80,8 @@ Replace the versioned wheel and sdist names with the files from that release. A 
 
 Each of those releases also attaches a CycloneDX JSON SBOM: `botvow-go.cdx.json` for the Go module and `botvow-python.cdx.json` for the Python distributions. Open the file and read `bomFormat` (`CycloneDX`), `specVersion`, and the `components` list (`name`, `version`, `purl`). The SBOM is an inventory of the build inputs. It is not a receipt and it does not replace `botvow verify`.
 
+The same `v*` release workflows also attach the Sigstore provenance bundles as GitHub Release assets: `botvow-go.intoto.jsonl` for the five static Go binaries and `botvow-python.intoto.jsonl` for the wheel and sdist. OpenSSF Scorecard looks for those `*.intoto.jsonl` files on the release. `gh attestation verify` remains the check that binds a downloaded file to the workflow identity.
+
+To attach those bundles to an existing release that already has attestations, run the **Provenance backfill** workflow (`workflow_dispatch`, input `tag`, default `v0.6.1`). It downloads the current release binaries and the matching PyPI wheel and sdist, runs `gh attestation download` for each file, concatenates the bundles into the two `.intoto.jsonl` assets, and uploads them with `gh release upload --clobber`. It does not create a release, create a tag, or rebuild any artifact.
+
 A receipt is technical evidence, with no guaranteed legal value. Demo keys are fictional.

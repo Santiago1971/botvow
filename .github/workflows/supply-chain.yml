@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Build wheel and sdist
-        run: python -m pip install --upgrade build && python -m build
+        run: python -m pip install --require-hashes -r requirements/ci-build.txt && python -m build --no-isolation
       - name: Wheel ships py.typed
         run: python3 -m zipfile -l dist/*.whl | grep -F 'botvow/py.typed'
       - name: Generate CycloneDX SBOM
@@ -97,3 +97,21 @@ jobs:
         with:
           name: go-supply-chain-dry-run
           path: dist-go/
+
+  osv-scan:
+    name: OSV-Scanner
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Scan lockfiles and manifests
+        uses: google/osv-scanner-action/osv-scanner-action@b7e784d42d6abb3382061ad6219ec31318d506ec # v2.8.1
+        with:
+          scan-args: |-
+            scan
+            source
+            --recursive
+            ./

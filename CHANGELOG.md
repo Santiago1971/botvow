@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Sprint 21:
+
+- **Scorecard:** raise the `cryptography` floor to 50, upgrade the Rust `fips204` crate to 0.5.2, hash-pin CI and Docker Python installs, pin Dockerfile base images by digest, attach `.intoto.jsonl` provenance bundles on `v*` releases, and add a workflow_dispatch backfill that copies existing attestations onto an existing release. Receipt wire formats remain botvow/0.3 and botvow/0.1.
+
 ## [0.6.1] - 2026-12-30
 
 Package release. The botvow/0.1 and botvow/0.3 wire formats are unchanged. There are no format or breaking API changes.

@@ -10,6 +10,16 @@ updates:
         patterns:
           - "*"
 
+  - package-ecosystem: pip
+    directory: "/requirements"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      pip-requirements:
+        patterns:
+          - "*"
+
   - package-ecosystem: gomod
     directory: "/go/botvow"
     schedule:
