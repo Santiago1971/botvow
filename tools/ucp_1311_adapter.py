@@ -11,8 +11,10 @@ extension for dispute evidence" (extension dev.ucp.common.payment.intent_referen
 fields intent_reference.scheme and intent_reference.value). Field names follow the
 proposal where it names them. The rest (authorization_record, authorization_status,
 order, checkout_events) are fixture names, not proposed wire fields. The grading
-follows the issue discussion by @Qunlay1, @aeoess, @VoiceScapee and @maximusrufus.
-It is not a maintainer decision and not a UCP conformance result.
+follows the issue discussion by @Qunlay1, @aeoess, @VoiceScapee and @maximusrufus,
+and the later rule on ucp#1311 that intent_reference and a presented AP2 mandate
+are not sent for the same purchase. It is not a maintainer decision and not a
+UCP conformance result.
 
 The proposal says a reference alone is not proof of authorization, and that a
 matching reference identifies the authorization record the Platform referenced at
@@ -84,8 +86,11 @@ SCHEME_FORMATS = {
     "org.botvow.fixture.intent-record": "jcs-sha256-hex",
     "org.botvow.fixture.intent-record-b64": "jcs-sha256-b64url",
     "org.example.ap2-mandates": "ap2-closed-checkout-mandate",
+    "org.botvow.fixture.ap2-checkout-mandate": "ap2-checkout-mandate-jcs-sha256-hex",
 }
 AP2_FORMAT = "ap2-closed-checkout-mandate"
+AP2_CHECKOUT_MANDATE_FORMAT = "ap2-checkout-mandate-jcs-sha256-hex"
+DUAL_POINTER_FINDING = "intent_reference_with_ap2_mandate"
 
 KNOWN_STATUS_VALUES = {"in_force", "withdrawn", "revoked", "not_yet_valid"}
 WITHDRAWN_VALUES = {"withdrawn", "revoked"}
@@ -121,6 +126,31 @@ def parse_ts(value):
 
 def record_digest_hex(record):
     return sha256_hex(jcs_bytes(record))
+
+
+def checkout_mandate_digest_hex(mandate):
+    """SHA-256 of the RFC 8785 JCS UTF-8 bytes of the stored Checkout Mandate object.
+
+    Every field of the stored object enters the hash, including signature fields.
+    No field is stripped before canonicalization."""
+    return sha256_hex(jcs_bytes(mandate))
+
+
+def ap2_mandate_presented(inputs):
+    """True when the fixture AP2 Mandates extension delivered the mandate at completion."""
+    policy = inputs.get("policy") if isinstance(inputs, dict) else None
+    ext = policy.get("ap2_mandates_extension") if isinstance(policy, dict) else None
+    return isinstance(ext, dict) and ext.get("delivered_at_completion") is True
+
+
+def held_checkout_mandate(inputs):
+    """Return the Checkout Mandate the Platform holds, or None."""
+    policy = inputs.get("policy") if isinstance(inputs, dict) else None
+    ext = policy.get("ap2_mandates_extension") if isinstance(policy, dict) else None
+    if not isinstance(ext, dict):
+        return None
+    mandate = ext.get("checkout_mandate")
+    return mandate if isinstance(mandate, dict) else None
 
 
 def expected_value(fmt, record):
@@ -415,6 +445,27 @@ def _evaluate_row(row, bundle=None):
         checks["reference_check"] = "violated:intent_reference_not_object"
         return violated("intent_reference_schema_invalid", "order.intent_reference is not an object")
 
+    # ucp#1311 after review of #1312: a presented AP2 mandate and intent_reference
+    # never travel together. The Order carries one pointer to the buyer's authorization.
+    presented = ap2_mandate_presented(inputs)
+    order_has_ref = "intent_reference" in order and order.get("intent_reference") is not None
+    if presented and (in_effect is not None or order_has_ref):
+        checks["reference_check"] = "violated:" + DUAL_POINTER_FINDING
+        return violated(
+            DUAL_POINTER_FINDING,
+            "an AP2 mandate is presented and intent_reference is also present; "
+            "an Order carries one pointer to the buyer's authorization",
+        )
+    if presented and in_effect is None and not order_has_ref:
+        checks["reference_check"] = "absent"
+        return emit(
+            "supported",
+            "pass",
+            "valid",
+            None,
+            "AP2 mandate presented; Order carries no intent_reference",
+        )
+
     if in_effect is None and order_ref is None:
         checks["reference_check"] = "absent"
         result = unresolved(
@@ -484,7 +535,26 @@ def _evaluate_row(row, bundle=None):
             "so this fixture AP2 scheme string stays unresolved",
         )
 
-    computed = expected_value(fmt, record)
+    if fmt == AP2_CHECKOUT_MANDATE_FORMAT:
+        mandate = held_checkout_mandate(inputs)
+        if mandate is None:
+            checks["record"] = "unavailable"
+            return unresolved(
+                "checkout_mandate_unavailable",
+                "checkout_mandate",
+                "reference matched; the held Checkout Mandate was not produced",
+            )
+        computed = checkout_mandate_digest_hex(mandate)
+        if order_ref.get("value") != computed:
+            checks["record"] = "different_record"
+            return violated(
+                "reference_points_to_different_record",
+                "value=" + str(order_ref.get("value")) + ";mandate_digest=" + computed,
+            )
+        checks["record"] = "identified"
+        # Continue with the produced authorization record for in-force and coverage.
+    else:
+        computed = expected_value(fmt, record)
     if order_ref.get("value") != computed:
         checks["record"] = "different_record"
         return violated(
@@ -597,12 +667,13 @@ def _evaluate_row(row, bundle=None):
 
 
 def ap2_extension_view(inputs):
-    """Report the fixture AP2 Mandates extension record supplied beside intent_reference.
+    """Report the fixture AP2 Mandates extension record.
 
-    Qunlay1 on ucp#1311: the closed Checkout Mandate hash stays with the AP2 Mandates
-    extension, and intent_reference points at an authorization AP2 does not deliver.
-    The extension record is reported, not graded: it never changes the verdict of the
-    intent_reference checks. Fixture field: policy.ap2_mandates_extension."""
+    After review of ucp#1312, a presented AP2 mandate and intent_reference are not
+    sent for the same purchase. A Platform that holds a Checkout Mandate without
+    presenting it may carry that mandate's digest as intent_reference. The
+    extension record is reported on every bound row that supplies it. Fixture
+    field: policy.ap2_mandates_extension."""
     policy = inputs.get("policy") if isinstance(inputs, dict) else None
     ext = policy.get("ap2_mandates_extension") if isinstance(policy, dict) else None
     if not isinstance(ext, dict):
