@@ -1,15 +1,18 @@
 # Changelog
 
-## Unreleased
+## [0.6.1] - 2026-12-30
+
+Package release. The botvow/0.1 and botvow/0.3 wire formats are unchanged. There are no format or breaking API changes.
 
 Sprint 18:
 
-- **Typed Python SDK:** the `botvow` package ships `py.typed`. Public wrappers, `mcp_middleware` and the independent framework adapters carry type hints. CI runs `mypy --strict` on that public surface (`botvow._impl` stays the historical implementation). `averify`, `asign` and `averify_receipt_file` match the sync `verify`, `sign` and Trust Store path and run the CPU-bound work off the event loop. `BotVowMCP.acall` awaits async tool handlers; the sync `call` path is unchanged.
-- **Supply chain:** the next `v*` GitHub Release attests the five static Go binaries and the Python wheel and sdist with `actions/attest-build-provenance`, and attaches CycloneDX SBOMs. Pull requests run a dry-run build and SBOM job that publishes nothing. Verify with `gh attestation verify <file> --repo Santiago1971/botvow`. See [SECURITY.md](SECURITY.md). Receipt wire formats remain botvow/0.3 and botvow/0.1. Package version stays 0.6.0.
+- **Typed Python SDK:** [`tools/botvow/`](tools/botvow/) ships `py.typed`. Public wrappers, `mcp_middleware` and the independent framework adapters carry type hints. CI runs `mypy --strict` on that public surface. `averify` and `asign` match the sync `verify` and `sign` path. `BotVowMCP` awaits async tool handlers; the sync `call` path is unchanged.
+- **Supply chain:** a `v*` GitHub Release attests the five static Go binaries and the Python wheel and sdist with `actions/attest-build-provenance`, and attaches CycloneDX SBOMs. Verify with `gh attestation verify <file> --repo Santiago1971/botvow`. See [SECURITY.md](SECURITY.md).
 
 Sprint 17:
 
-- **WebAssembly verifier:** [`rust/botvow-wasm`](rust/botvow-wasm/) binds the pure-Rust verifier for `wasm32-unknown-unknown`. [`scripts/build_wasm.sh`](scripts/build_wasm.sh) writes [`docs/verify/wasm/botvow_bg.wasm`](docs/verify/wasm/botvow_bg.wasm) and the local JS glue. [https://botvow.org/verify/](https://botvow.org/verify/) loads that module first and falls back to the Web Crypto verifier. CI job **WASM verifier** checks 38/38 conformance vectors, 32/32 JCS vectors and 9/9 Trust Store vectors. Receipt wire formats remain botvow/0.3 and botvow/0.1. Package version stays 0.6.0.
+- **WebAssembly verifier:** [`rust/botvow-wasm`](rust/botvow-wasm/) binds the pure-Rust verifier in [`rust/botvow`](rust/botvow/). [https://botvow.org/verify/](https://botvow.org/verify/) loads that module first and falls back to the JavaScript verifier. ML-DSA-87 verification runs in the browser through the WASM engine. CI job **WASM verifier** checks 38/38 conformance vectors, 25+7 JCS vectors and 9/9 Trust Store vectors. One Node pass of the 38 vectors measured 543.6 ms (14.3 ms per vector) in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
+- **Site copy:** footer notes are `v0.6.1 · Código aberto (Apache-2.0)` (PT) and `v0.6.1 · Open source (Apache-2.0)` (EN/FR). The package release is v0.6.1; receipt wire formats remain botvow/0.3 and botvow/0.1.
 
 ## [0.6.0] - 2026-12-30
 

@@ -72,8 +72,8 @@ Verify a downloaded file with the GitHub CLI:
 
 ```bash
 gh attestation verify botvow-linux-amd64 --repo Santiago1971/botvow
-gh attestation verify botvow-0.6.0-py3-none-any.whl --repo Santiago1971/botvow
-gh attestation verify botvow-0.6.0.tar.gz --repo Santiago1971/botvow
+gh attestation verify botvow-0.6.1-py3-none-any.whl --repo Santiago1971/botvow
+gh attestation verify botvow-0.6.1.tar.gz --repo Santiago1971/botvow
 ```
 
 Replace the versioned wheel and sdist names with the files from that release. A successful check prints the workflow identity and the commit that built the file. `sha256sum -c SHA256SUMS.txt` still checks the Go binaries. The Python release also attaches `SHA256SUMS-python.txt`.

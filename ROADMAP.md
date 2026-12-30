@@ -2,6 +2,17 @@
 
 No dates are promised. Each phase is done when its checks pass.
 
+## Milestone v0.6.1
+
+Package release v0.6.1 consolidates Sprints 17–19. Receipt wire formats remain botvow/0.3 and botvow/0.1.
+
+- [x] WebAssembly verifier from `rust/botvow` via `rust/botvow-wasm`, preferred engine on `botvow.org/verify/` with JS fallback
+- [x] ML-DSA-87 verification in the browser through the WASM engine
+- [x] WASM CI parity: 38/38 conformance, 25+7 JCS and 9/9 Trust Store
+- [x] Typed Python package `tools/botvow/` with `py.typed` and `mypy --strict` on the public API
+- [x] Async `averify` / `asign` and async `BotVowMCP`
+- [x] Build provenance attestations and CycloneDX SBOM on GitHub Releases
+
 ## Milestone v0.6.0
 
 Package release v0.6.0 consolidates Sprints 14–16. Receipt wire formats remain botvow/0.3 and botvow/0.1.

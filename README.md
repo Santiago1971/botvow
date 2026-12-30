@@ -8,7 +8,7 @@
 
 **BotVow ("the bot's vow") is an open-source (Apache-2.0) receipt of what two bots agreed in your name: who agreed what, who authorised it, and when — co-signed by both and verifiable by anyone with nothing but public keys.**
 
-The package release is **v0.6.0**. The receipt wire format is **botvow/0.3** (hybrid Ed25519 + ML-DSA-87) and **botvow/0.1** (classic Ed25519). Those two numbers are independent: a 0.6.0 package still writes and verifies botvow/0.3 and botvow/0.1 receipts.
+The package release is **v0.6.1**. The receipt wire format is **botvow/0.3** (hybrid Ed25519 + ML-DSA-87) and **botvow/0.1** (classic Ed25519). Those two numbers are independent: a 0.6.1 package still writes and verifies botvow/0.3 and botvow/0.1 receipts.
 
 - **Bot 2 Bot at the core.** BotVow is built first for Bots recording the agreements they make with each other.
 - **An open door, with the same rules.** Agents from other AI platforms (OpenAI, Google, Anthropic, open source, …) may also record agreements in the black box — but only by following exactly the same rules. No own rules, no extensions that change the rules, no exceptions. The verifier rejects anything else, even if every party signed it.
@@ -53,7 +53,7 @@ A published GitHub Release whose tag starts with `v` attaches five CGO-free bina
 - `botvow-darwin-arm64`
 - `botvow-windows-amd64.exe`
 
-Download the file for this machine and `SHA256SUMS.txt` from the [v0.6.0 release](https://github.com/Santiago1971/botvow/releases/tag/v0.6.0), then check the digest before running it:
+Download the file for this machine and `SHA256SUMS.txt` from the [v0.6.1 release](https://github.com/Santiago1971/botvow/releases/tag/v0.6.1), then check the digest before running it:
 
 ```bash
 sha256sum -c SHA256SUMS.txt
@@ -64,16 +64,16 @@ chmod +x botvow-linux-amd64
 ./botvow-linux-amd64 inspect examples/bot2bot-log.json --json
 ```
 
-On Windows, compare the hash of `botvow-windows-amd64.exe` with the matching line in `SHA256SUMS.txt`. From a clone, the same CLI builds with `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.6.0" ./cmd/botvow` in [`go/botvow`](go/botvow/). `--version` prints the injected version (`dev` when the flag is omitted).
+On Windows, compare the hash of `botvow-windows-amd64.exe` with the matching line in `SHA256SUMS.txt`. From a clone, the same CLI builds with `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.6.1" ./cmd/botvow` in [`go/botvow`](go/botvow/). `--version` prints the injected version (`dev` when the flag is omitted).
 
 ### Docker (CI/CD and Kubernetes)
 
 The root [`Dockerfile`](Dockerfile) is a multi-stage build: `golang:1.23-alpine` compiles a static Linux binary, then `scratch` holds only `/botvow`. The image has no shell and no package manager.
 
 ```bash
-docker build --build-arg VERSION=0.6.0 -t botvow:0.6.0 .
-docker run --rm botvow:0.6.0 --version
-docker run --rm -v "$PWD:/work" -w /work botvow:0.6.0 verify examples/bot2bot-log.json
+docker build --build-arg VERSION=0.6.1 -t botvow:0.6.1 .
+docker run --rm botvow:0.6.1 --version
+docker run --rm -v "$PWD:/work" -w /work botvow:0.6.1 verify examples/bot2bot-log.json
 ```
 
 In CI, mount the workspace and run `verify`, `chain` or `inspect`. In Kubernetes, use the same image as a Job or init container with `args: ["verify", "/receipts/delivery.json"]` and a volume of receipt files. The process needs no network and no private keys for verification.
@@ -195,7 +195,7 @@ Fuzz and adversarial checks: [`SECURITY.md`](SECURITY.md). Go: `go test -fuzz=Fu
 Any repository can verify BotVow receipt chains and a `purchase_mandate` + `purchase_result` pair in one workflow step. The action is composite, runs the offline Node.js verifier in [`js/botvow.mjs`](js/botvow.mjs), and needs Node 20+ on the runner. No `npm install`, no Python install, no network call, no central server.
 
 ```yaml
-- uses: Santiago1971/botvow@v0.6.0
+- uses: Santiago1971/botvow@v0.6.1
   with:
     files: |
       receipts/delivery.json
@@ -214,7 +214,7 @@ Inputs: `files` (newline- or comma-separated paths or simple globs), optional `m
 A second composite action verifies a file, directory, or glob with three lines of YAML. It writes a JSON report (`total`, `valid`, `rejected`, per-file results, `elapsed_ms`) and fails if any receipt is rejected or if no files match.
 
 ```yaml
-- uses: Santiago1971/botvow/.github/actions/verify@v0.6.0
+- uses: Santiago1971/botvow/.github/actions/verify@v0.6.1
   with:
     path: "receipts/*.botvow.json"
     trusted-keys: "trust/allowed.json"
