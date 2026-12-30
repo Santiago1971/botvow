@@ -1,0 +1,5 @@
+# Hashed CI install for the Python (pq) and Node test job.
+cryptography>=50
+jsonschema>=4
+mypy>=1.8
+pytest>=8

@@ -6,7 +6,7 @@ license = "Apache-2.0"
 description = "WebAssembly binding of the pure-Rust BotVow verifier."
 repository = "https://github.com/Santiago1971/botvow"
 publish = false
-rust-version = "1.83"
+rust-version = "1.85"
 
 [lib]
 name = "botvow_wasm"

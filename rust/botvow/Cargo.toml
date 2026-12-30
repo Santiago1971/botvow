@@ -7,7 +7,7 @@ description = "Independent pure-Rust BotVow signer, chain auditor, and offline v
 repository = "https://github.com/Santiago1971/botvow"
 readme = "README.md"
 publish = false
-rust-version = "1.83"
+rust-version = "1.85"
 
 [lib]
 name = "botvow"
@@ -24,7 +24,7 @@ path = "src/bin/botvow.rs"
 [dependencies]
 base64 = "0.22"
 ed25519-dalek = { version = "2.2", default-features = false, features = ["std", "fast"] }
-fips204 = { version = "0.4.6", default-features = false, features = ["ml-dsa-87"] }
+fips204 = { version = "0.5.2", default-features = false, features = ["ml-dsa-87"] }
 getrandom = "0.2"
 hex = "0.4"
 regex = "1"

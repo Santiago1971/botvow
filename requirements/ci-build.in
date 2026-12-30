@@ -1,0 +1,4 @@
+# Hashed CI install for wheel/sdist builds. Use with --no-isolation / --no-build-isolation.
+build
+setuptools>=77
+wheel

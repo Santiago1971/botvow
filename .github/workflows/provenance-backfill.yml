@@ -1,0 +1,124 @@
+# Attach existing GitHub artifact attestations to an existing release as
+# .intoto.jsonl assets. This workflow does not create a release, tag, or
+# rebuild any artifact. Run it only after a v* release already exists.
+name: Provenance backfill
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing GitHub Release tag whose attestations should be attached
+        required: true
+        default: v0.6.1
+        type: string
+
+permissions:
+  contents: write
+  attestations: read
+
+jobs:
+  backfill:
+    name: Attach existing provenance bundles
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      attestations: read
+    steps:
+      - name: Download existing artifacts and attestations
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          REPO: Santiago1971/botvow
+        run: |
+          set -euo pipefail
+          gh release view "${TAG}" --repo "${REPO}" >/dev/null
+          mkdir -p /tmp/assets /tmp/go-att /tmp/py-att
+          VERSION="${TAG#v}"
+          export TAG REPO VERSION
+
+          download_attestation() {
+            local file="$1"
+            local dest="$2"
+            local before after
+            before="$(find "${dest}" -maxdepth 1 -type f -name '*.jsonl' | wc -l)"
+            (cd "${dest}" && gh attestation download "${file}" --repo "${REPO}")
+            after="$(find "${dest}" -maxdepth 1 -type f -name '*.jsonl' | wc -l)"
+            if [ "${after}" -le "${before}" ]; then
+              echo "no attestation downloaded for ${file}"
+              exit 1
+            fi
+          }
+
+          for f in botvow-linux-amd64 botvow-linux-arm64 botvow-darwin-amd64 botvow-darwin-arm64 botvow-windows-amd64.exe; do
+            gh release download "${TAG}" --repo "${REPO}" --pattern "${f}" --dir /tmp/assets
+            download_attestation "/tmp/assets/${f}" /tmp/go-att
+          done
+
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess, urllib.request
+
+          version = os.environ["VERSION"]
+          dest = pathlib.Path("/tmp/assets")
+          dest.mkdir(parents=True, exist_ok=True)
+          wanted = []
+          sums = dest / "SHA256SUMS-python.txt"
+          try:
+              subprocess.check_call([
+                  "gh", "release", "download", os.environ["TAG"],
+                  "--repo", os.environ["REPO"],
+                  "--pattern", "SHA256SUMS-python.txt",
+                  "--dir", str(dest),
+              ])
+          except subprocess.CalledProcessError:
+              pass
+          expected = {}
+          if sums.is_file():
+              for line in sums.read_text(encoding="utf-8").splitlines():
+                  parts = line.split()
+                  if len(parts) == 2 and (parts[1].endswith(".whl") or parts[1].endswith(".tar.gz")):
+                      expected[parts[1]] = parts[0]
+                      wanted.append(parts[1])
+          with urllib.request.urlopen(f"https://pypi.org/pypi/botvow/{version}/json") as resp:
+              data = json.load(resp)
+          by_name = {item["filename"]: item for item in data.get("urls") or []}
+          if not wanted:
+              wanted = [name for name in by_name if name.endswith(".whl") or name.endswith(".tar.gz")]
+          if not wanted:
+              raise SystemExit("no wheel or sdist found for " + version)
+          for name in wanted:
+              path = dest / name
+              if not path.is_file():
+                  try:
+                      subprocess.check_call([
+                          "gh", "release", "download", os.environ["TAG"],
+                          "--repo", os.environ["REPO"],
+                          "--pattern", name,
+                          "--dir", str(dest),
+                      ])
+                  except Exception:
+                      item = by_name.get(name)
+                      if item is None:
+                          raise SystemExit("missing distribution " + name)
+                      urllib.request.urlretrieve(item["url"], path)
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              if name in expected and digest != expected[name]:
+                  raise SystemExit("SHA256SUMS mismatch for " + name)
+              if name in by_name and digest != by_name[name]["digests"]["sha256"]:
+                  raise SystemExit("PyPI digest mismatch for " + name)
+              print("python artifact", name, digest)
+          pathlib.Path("/tmp/python-files.txt").write_text("\n".join(wanted) + "\n", encoding="utf-8")
+          PY
+
+          while IFS= read -r name; do
+            [ -n "${name}" ] || continue
+            download_attestation "/tmp/assets/${name}" /tmp/py-att
+          done < /tmp/python-files.txt
+
+          cat /tmp/go-att/*.jsonl > /tmp/botvow-go.intoto.jsonl
+          cat /tmp/py-att/*.jsonl > /tmp/botvow-python.intoto.jsonl
+          test -s /tmp/botvow-go.intoto.jsonl
+          test -s /tmp/botvow-python.intoto.jsonl
+          gh release upload "${TAG}" --repo "${REPO}" \
+            /tmp/botvow-go.intoto.jsonl \
+            /tmp/botvow-python.intoto.jsonl \
+            --clobber

@@ -1,2 +1,2 @@
-cryptography>=41
+cryptography>=50
 jsonschema>=4  # optional, only for tools/check_schema.py

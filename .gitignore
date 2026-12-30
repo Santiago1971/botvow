@@ -11,6 +11,8 @@ build/
 *.tgz
 *.egg-info/
 .venv/
+node_modules/
+
 .refcache/
 docs/ietf/*.xml
 docs/ietf/*.txt
