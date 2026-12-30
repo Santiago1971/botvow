@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Quickstart:** README section `Quickstart (60 seconds)` (`uvx botvow demo`, `pip install botvow`) and [`examples/two-bots/`](examples/two-bots/) co-sign a Casa/Loja `botvow/0.3` receipt with the `botvow` CLI, then show a payload-hash mismatch and a tampered receipt `REJECTED`.
+
 Sprint 22:
 
 - **IETF Internet-Draft:** [`docs/ietf/draft-viana-botvow-receipts-00.md`](docs/ietf/draft-viana-botvow-receipts-00.md) is dated 1 January 2027 and compiled to RFCXML v3, text and HTML in [`docs/ietf/`](docs/ietf/). Implementation Status records the Python, Go, Rust, Node.js and Rust-to-WASM implementations, release v0.6.1, SLSA provenance on release artifacts, and the OpenSSF Scorecard result of 6.6/10 on 2026-12-30. idnits 3.4.0 reports 0 errors. This change does not submit the draft to the IETF Datatracker. Receipt wire formats remain botvow/0.3 and botvow/0.1.

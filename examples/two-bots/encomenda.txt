@@ -1,0 +1,12 @@
+Fictional encomenda
+===================
+
+This is a DEMO order for the BotVow two-bots example.
+It does not describe a real shop, person or purchase.
+
+From: Casa Demo Bot (fictional)
+To: Loja Demo Bot (fictional)
+Item: 2 ceramic mugs (fictional)
+Note: hashes only; this file is not stored in the receipt.
+
+Do not use this file as evidence of a real order.
