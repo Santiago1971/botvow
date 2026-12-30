@@ -11,7 +11,7 @@
 <meta property="og:locale" content="pt_PT">
 <meta property="og:url" content="https://botvow.org/dev/">
 <meta property="og:image" content="https://botvow.org/assets/botvow-social-preview.png?v=20261229c">
-<link rel="stylesheet" href="/css/base.css?v=20261229c">
+<link rel="stylesheet" href="/css/base.css?v=20261230b">
 <link rel="stylesheet" href="/css/tema-botvow.css?v=20261229c">
 </head>
 <body>
@@ -43,9 +43,159 @@
   <p class="eyebrow" data-i18n="dev.eyebrow">Para bots e programadores</p>
   <h1 data-i18n="dev.h1">CLI, MCP e verificação offline</h1>
   <p class="lead" data-i18n="dev.lead">Instala o pacote, gera chaves locais e verifica recibos sem conta e sem servidor. A matriz de conformidade e as suites de interoperabilidade estão em /spec/.</p>
-  <p data-i18n="dev.version">O pacote publicado é a v0.5.1. O formato do recibo é botvow/0.3 (híbrido Ed25519 + ML-DSA-87) e botvow/0.1 (Ed25519 clássico).</p>
+  <p data-i18n="dev.version">O pacote publicado é a v0.6.0. O formato do recibo é botvow/0.3 (híbrido Ed25519 + ML-DSA-87) e botvow/0.1 (Ed25519 clássico).</p>
   <p class="dev-links"><a href="/spec/">/spec/</a> · <a href="/verify/">/verify/</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/SPEC.md">SPEC.md</a></p>
 </header>
+
+<section class="qs" aria-labelledby="quickstart">
+  <h2 id="quickstart" data-i18n="dev.qs.h2">Quickstart para programadores</h2>
+  <p data-i18n="dev.qs.p">Cinco caminhos para criar e verificar recibos. Cada separador tem um botão para copiar. Sem JavaScript, os cinco blocos ficam visíveis.</p>
+  <div class="qs-tabs" role="tablist" aria-label="Quickstart" data-i18n-attr="aria-label:dev.qs.tablist">
+    <button type="button" role="tab" id="tab-python" aria-controls="panel-python" aria-selected="true" data-i18n="dev.qs.python">Python</button>
+    <button type="button" role="tab" id="tab-go" aria-controls="panel-go" aria-selected="false" data-i18n="dev.qs.go">Go (SDK e binário estático)</button>
+    <button type="button" role="tab" id="tab-rust" aria-controls="panel-rust" aria-selected="false" data-i18n="dev.qs.rust">Rust</button>
+    <button type="button" role="tab" id="tab-node" aria-controls="panel-node" aria-selected="false" data-i18n="dev.qs.node">Node / TypeScript</button>
+    <button type="button" role="tab" id="tab-action" aria-controls="panel-action" aria-selected="false" data-i18n="dev.qs.action">GitHub Action</button>
+  </div>
+  <div class="qs-panel" role="tabpanel" id="panel-python" aria-labelledby="tab-python">
+    <h3 data-i18n="dev.qs.python">Python</h3>
+    <div class="qs-toolbar"><button type="button" class="qs-copy" data-i18n="dev.qs.copy" data-i18n-attr="data-copied:dev.qs.copied" data-copied="Copiado">Copiar</button></div>
+    <pre><code>pip install "botvow[pq]"
+python3 tools/botvow.py keygen --profile pq --name "Agent A (fictional)" --out /tmp/a.key.json
+python3 tools/botvow.py keygen --profile pq --name "Agent B (fictional)" --out /tmp/b.key.json
+python3 tools/botvow.py create --key /tmp/a.key.json --key /tmp/b.key.json \
+  --payload-sha256 0000000000000000000000000000000000000000000000000000000000000000 \
+  --summary "Agent A delivered a fictional payload to Agent B." \
+  --spec botvow/0.3 --out /tmp/receipt.json
+python3 - &lt;&lt;'PY'
+import json
+receipt = json.load(open("/tmp/receipt.json", encoding="utf-8"))
+json.dump({"trusted_keys": receipt[0]["content"]["parties"]}, open("/tmp/trust.json", "w", encoding="utf-8"))
+PY
+python3 tools/botvow.py verify /tmp/receipt.json --trusted-keys /tmp/trust.json</code></pre>
+  </div>
+  <div class="qs-panel" role="tabpanel" id="panel-go" aria-labelledby="tab-go">
+    <h3 data-i18n="dev.qs.go">Go (SDK e binário estático)</h3>
+    <div class="qs-toolbar"><button type="button" class="qs-copy" data-i18n="dev.qs.copy" data-i18n-attr="data-copied:dev.qs.copied" data-copied="Copiado">Copiar</button></div>
+    <pre><code>go get github.com/Santiago1971/botvow/go/botvow@v0.6.0
+
+# net/http middleware: sign the response and verify the request header
+handler := botvow.VerifyMiddleware(botvow.VerifyConfig{TrustStore: store})(
+    botvow.SignMiddleware(botvow.SignConfig{
+        Parties: []*botvow.KeyPair{a, b},
+        Spec:    "botvow/0.3",
+    })(mux),
+)
+http.ListenAndServe("127.0.0.1:8080", handler)
+
+# static binary from GitHub Releases v0.6.0
+curl -LO https://github.com/Santiago1971/botvow/releases/download/v0.6.0/botvow-linux-amd64
+curl -LO https://github.com/Santiago1971/botvow/releases/download/v0.6.0/SHA256SUMS.txt
+sha256sum -c SHA256SUMS.txt
+chmod +x botvow-linux-amd64
+./botvow-linux-amd64 verify receipt.json</code></pre>
+  </div>
+  <div class="qs-panel" role="tabpanel" id="panel-rust" aria-labelledby="tab-rust">
+    <h3 data-i18n="dev.qs.rust">Rust</h3>
+    <div class="qs-toolbar"><button type="button" class="qs-copy" data-i18n="dev.qs.copy" data-i18n-attr="data-copied:dev.qs.copied" data-copied="Copiado">Copiar</button></div>
+    <pre><code>cd rust/botvow
+cargo test --release
+
+use botvow::{audit_chain, create_sealed_receipt, generate_key_pair, verify_chain, ReceiptOptions};
+
+let a = generate_key_pair("Rust Demo Bot A (fictional)", true)?;
+let b = generate_key_pair("Rust Demo Bot B (fictional)", true)?;
+let receipt = create_sealed_receipt(&[a, b], &amp;ReceiptOptions {
+    payload_sha256: "ab".repeat(32),
+    summary: "Rust Demo Bot A delivered a fictional payload to Rust Demo Bot B.".into(),
+    purpose: "delivery".into(),
+    spec: "botvow/0.3".into(),
+    timestamp: "2026-12-30T00:00:00Z".into(),
+})?;
+let raw = serde_json::to_vec(&amp;receipt)?;
+let verified = verify_chain(&amp;raw)?;
+let report = audit_chain(&amp;["receipt.json".into()], &amp;[], None);</code></pre>
+  </div>
+  <div class="qs-panel" role="tabpanel" id="panel-node" aria-labelledby="tab-node">
+    <h3 data-i18n="dev.qs.node">Node / TypeScript</h3>
+    <div class="qs-toolbar"><button type="button" class="qs-copy" data-i18n="dev.qs.copy" data-i18n-attr="data-copied:dev.qs.copied" data-copied="Copiado">Copiar</button></div>
+    <pre><code>npx botvow verify receipt.json --trusted-keys trust/allowed.json
+
+import { readFileSync } from "node:fs";
+import { verifyReceipt } from "./js/botvow.mjs";
+import { applyTrustStore, loadTrustStore } from "./js/trust.mjs";
+
+const receipt = JSON.parse(readFileSync("receipt.json", "utf8"));
+const verified = verifyReceipt(receipt);
+const store = loadTrustStore("trust/allowed.json");
+const checked = applyTrustStore(verified, receipt, store);</code></pre>
+  </div>
+  <div class="qs-panel" role="tabpanel" id="panel-action" aria-labelledby="tab-action">
+    <h3 data-i18n="dev.qs.action">GitHub Action</h3>
+    <div class="qs-toolbar"><button type="button" class="qs-copy" data-i18n="dev.qs.copy" data-i18n-attr="data-copied:dev.qs.copied" data-copied="Copiado">Copiar</button></div>
+    <pre><code>- uses: Santiago1971/botvow@v0.6.0
+  with:
+    files: |
+      receipts/delivery.json
+      receipts/*.json
+    trusted-keys: trust/allowed.json</code></pre>
+  </div>
+</section>
+
+<section aria-labelledby="interop-matrix">
+  <h2 id="interop-matrix" data-i18n="dev.matrix.h2">Matriz de interoperabilidade verificada em CI</h2>
+  <p data-i18n="dev.matrix.p">Quatro implementações independentes: Python, Go, Rust e Node / Browser. Os tempos dos 38 vectores vêm de docs/BENCHMARKS.md.</p>
+  <div class="table-scroll">
+    <table class="compare interop-matrix">
+      <caption class="sr-only" data-i18n="dev.matrix.caption">Matriz de interoperabilidade verificada em CI</caption>
+      <thead>
+        <tr>
+          <th scope="col" data-i18n="dev.matrix.impl">Implementação</th>
+          <th scope="col" data-i18n="dev.matrix.kit">Conformidade 38/38</th>
+          <th scope="col" data-i18n="dev.matrix.jcs">RFC 8785 JCS</th>
+          <th scope="col" data-i18n="dev.matrix.trust">Trust Store 9/9</th>
+          <th scope="col" data-i18n="dev.matrix.sign">Assinatura e verificação cruzada</th>
+          <th scope="col" data-i18n="dev.matrix.bench">38 vectores (ms / ms por vector)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Python</th>
+          <td>38/38</td>
+          <td>25+7/32</td>
+          <td>9/9</td>
+          <td data-i18n="dev.matrix.yes">botvow/0.1 + botvow/0.3, CI bidireccional</td>
+          <td>119.067 / 3.133</td>
+        </tr>
+        <tr>
+          <th scope="row">Go</th>
+          <td>38/38</td>
+          <td>25+7/32</td>
+          <td>9/9</td>
+          <td data-i18n="dev.matrix.yes">botvow/0.1 + botvow/0.3, CI bidireccional</td>
+          <td>263.361 / 6.931</td>
+        </tr>
+        <tr>
+          <th scope="row">Rust</th>
+          <td>38/38</td>
+          <td>25+7/32</td>
+          <td>9/9</td>
+          <td data-i18n="dev.matrix.yes">botvow/0.1 + botvow/0.3, CI bidireccional</td>
+          <td>121.257 / 3.191</td>
+        </tr>
+        <tr>
+          <th scope="row">Node / Browser</th>
+          <td>38/38</td>
+          <td>25+7/32</td>
+          <td>9/9</td>
+          <td data-i18n="dev.matrix.yes">botvow/0.1 + botvow/0.3, CI bidireccional</td>
+          <td>844.324 / 22.219</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="matrix-links"><a href="https://github.com/Santiago1971/botvow/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a></p>
+</section>
 
 <section aria-labelledby="cli">
   <h2 id="cli" data-i18n="dev.cli.h2">CLI</h2>
@@ -93,7 +243,7 @@ npx botvow demo
   <p data-i18n="dev.lifecycle.p">Uma entrada do armazém pode incluir label, not_before, not_after, revoked_at e revoked. Os timestamps são ISO-8601 UTC. Um valor ilegível falha ao carregar o armazém. not_before rejeita um recibo anterior com key_not_yet_valid. not_after rejeita um recibo posterior com key_expired. revoked: true sem revoked_at rejeita todos os timestamps com key_revoked. revoked_at rejeita um recibo nesse instante ou depois; um recibo estritamente anterior continua auditável. Para rodar uma chave, fixe a chave antiga e a nova com janelas not_before / not_after sobrepostas. Para revogar uma chave comprometida e manter recibos históricos auditáveis, defina revoked_at. --json inclui o código de erro exacto. Python, Go e Node aplicam as mesmas regras.</p>
   <p data-i18n="dev.node.p">O CLI Node é npx botvow verify, inspect e demo. Usa o verificador offline em js/botvow.mjs. --trusted-keys e --json aplicam-se a verify e inspect. --version imprime a versão do pacote.</p>
   <p data-i18n="dev.action.p">No GitHub Actions, um passo verifica um ficheiro, um directório ou um glob de recibos:</p>
-  <pre><code>- uses: Santiago1971/botvow/.github/actions/verify@v0.5.1
+  <pre><code>- uses: Santiago1971/botvow/.github/actions/verify@v0.6.0
   with:
     path: "receipts/*.botvow.json"
     trusted-keys: "trust/allowed.json"</code></pre>
@@ -107,11 +257,11 @@ chmod +x botvow-linux-amd64
 ./botvow-linux-amd64 --version
 ./botvow-linux-amd64 verify receipt.json</code></pre>
   <p data-i18n="dev.docker.p">O Dockerfile na raiz é multi-stage: golang:1.23-alpine compila o CLI estático e scratch fica só com /botvow. Serve CI/CD e Kubernetes. A imagem do servidor MCP local está em Dockerfile.mcp.</p>
-  <pre><code>docker build --build-arg VERSION=0.5.1 -t botvow:0.5.1 .
-docker run --rm botvow:0.5.1 --version
-docker run --rm -v "$PWD:/work" -w /work botvow:0.5.1 verify receipt.json
+  <pre><code>docker build --build-arg VERSION=0.6.0 -t botvow:0.6.0 .
+docker run --rm botvow:0.6.0 --version
+docker run --rm -v "$PWD:/work" -w /work botvow:0.6.0 verify receipt.json
 # Kubernetes Job / init container:
-# image: botvow:0.5.1
+# image: botvow:0.6.0
 # args: ["verify", "/receipts/delivery.json"]</code></pre>
 </section>
 
@@ -198,11 +348,11 @@ python3 tools/botvow.py verify-timestamp receipt.json --tsr receipt.tsr --ca-fil
 
 <footer class="site">
   <p class="mute small" data-i18n="footer.copy">© Helder Viana (HMV)</p>
-  <p class="mute small foot-note" data-i18n="footer.note">v0.5.1 · Código aberto (Apache-2.0)</p>
+  <p class="mute small foot-note" data-i18n="footer.note">v0.6.0 · Código aberto (Apache-2.0)</p>
   <p class="mute small foot-contact"><span data-i18n="footer.contact">Contacto:</span> <a href="mailto:hmv@mail.grokbot.com">hmv@mail.grokbot.com</a></p>
   <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="/assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
 </footer>
 </div>
-<script type="module" src="/js/site.js?v=20261229e"></script>
+<script type="module" src="/js/dev.js?v=20261230b"></script>
 </body>
 </html>

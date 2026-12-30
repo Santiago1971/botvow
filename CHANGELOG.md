@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0] - 2026-12-30
+
+Milestone package release. The botvow/0.1 and botvow/0.3 wire formats are unchanged. There are no format or breaking API changes.
+
+Sprint 14–16:
+
+- **Pure-Rust implementation:** [`rust/botvow`](rust/botvow/) verifies Ed25519 and FIPS 204 ML-DSA-87 receipts, signs botvow/0.1 and botvow/0.3, audits chains with `audit_chain`, applies RFC 8785 JCS, and enforces the Trust Store lifecycle. The 38 official conformance vectors pass 38/38 in 121.257 ms (3.191 ms per vector) in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
+- **Four-language CI interoperability:** Python, Go, Rust and Node/Browser verify the same receipts. Rust-signed and Go-signed receipts are checked across the other runtimes, and a one-character tamper is rejected.
+- **Go `net/http` middleware:** [`go/botvow`](go/botvow/) adds stdlib `SignMiddleware` / `ReceiptMiddleware`, `VerifyMiddleware` and `ReceiptTransport`. Receipts travel in `X-BotVow-Receipt` as base64url JSON. Optional Trust Store enforcement rejects `untrusted_key`, `key_expired` and `key_revoked`.
+- **IETF Internet-Draft:** [`docs/ietf/draft-viana-botvow-receipts-00.md`](docs/ietf/draft-viana-botvow-receipts-00.md) documents RFC 7942 implementation status, RFC 8785 JCS edge cases, and expanded Security Considerations. The draft is compiled with kramdown-rfc and xml2rfc (0 errors) and is not submitted to the IETF Datatracker.
+- **Developer page:** [`botvow.org/dev/`](https://botvow.org/dev/) adds multi-language quickstart tabs (Python, Go, Rust, Node/TypeScript, GitHub Action) and a CI-verified interoperability matrix in PT, EN and FR.
+- **Site copy:** footer notes are `v0.6.0 · Código aberto (Apache-2.0)` (PT) and `v0.6.0 · Open source (Apache-2.0)` (EN/FR). The package release is v0.6.0; receipt wire formats remain botvow/0.3 and botvow/0.1.
+
 ## [0.5.1] - 2026-12-29
 
 Package release. The botvow/0.1 and botvow/0.3 wire formats are unchanged. There are no format or breaking API changes.

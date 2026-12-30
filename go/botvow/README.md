@@ -63,12 +63,25 @@ receipt, err := botvow.Seal([]*botvow.KeyPair{a, b}, botvow.ReceiptOptions{
 
 `GenerateKeyPair01` writes classic Ed25519 keys for botvow/0.1. `GenerateParty` selects hybrid keys when `pq` is true. `CreateSealedReceipt`, `SignReceipt` and `Sign` are the same sealed two-party path. `AuditChain` and `VerifyChainFiles` check every receipt, `prev_hash` / `previous_head` continuity, forks, duplicates and timestamp order. `VerifyChain` is unchanged.
 
+## `net/http` middleware
+
+`SignMiddleware` (alias `ReceiptMiddleware`) wraps an `http.Handler`, captures the request and response bodies, seals a receipt with the existing Signer, and attaches it as `X-BotVow-Receipt` (base64url JSON). `ReceiptTransport` does the same for an outbound request. `VerifyMiddleware` reads that header (base64url JSON or raw JSON), calls `VerifyWithOptions`, and stores the result on the request context. `VerifiedReceiptFromContext` returns it. A missing, malformed or tampered receipt returns 401. An untrusted, expired or revoked key returns 403 when a `*TrustStore` is set. `AllowUnsigned` and `AuditOnly` are optional. The default header name is configurable. Hybrid botvow/0.3 receipts are large; raise proxy header limits if needed.
+
+```go
+handler := botvow.VerifyMiddleware(botvow.VerifyConfig{TrustStore: store})(
+	botvow.SignMiddleware(botvow.SignConfig{
+		Parties: []*botvow.KeyPair{a, b},
+		Spec:    "botvow/0.3",
+	})(mux),
+)
+```
+
 ## CLI
 
 From `go/botvow`:
 
 ```bash
-CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.5.1" ./cmd/botvow
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.6.0" ./cmd/botvow
 ./botvow --version
 ./botvow verify ../../examples/bot2bot-log.json
 ./botvow chain ../../examples/bot2bot-log.json --json
