@@ -13,8 +13,7 @@ on:
         type: string
 
 permissions:
-  contents: write
-  attestations: read
+  contents: read
 
 jobs:
   backfill:

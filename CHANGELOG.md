@@ -5,6 +5,7 @@
 Sprint 21:
 
 - **Scorecard:** raise the `cryptography` floor to 50, upgrade the Rust `fips204` crate to 0.5.2, hash-pin CI and Docker Python installs, pin Dockerfile base images by digest, attach `.intoto.jsonl` provenance bundles on `v*` releases, and add a workflow_dispatch backfill that copies existing attestations onto an existing release. Receipt wire formats remain botvow/0.3 and botvow/0.1.
+- **Token-Permissions:** set `provenance-backfill.yml` top-level permissions to `contents: read`; `contents: write` and `attestations: read` stay on the job that uploads assets.
 
 ## [0.6.1] - 2026-12-30
 
