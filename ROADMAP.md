@@ -4,13 +4,17 @@ No dates are promised. Each phase is done when its checks pass.
 
 ## Milestone v0.5.1
 
-Package release v0.5.1 prepares the Sprint 12–13 trust-store work. Receipt wire formats remain botvow/0.3 and botvow/0.1.
+Package release v0.5.1 prepares the Sprint 12–15 trust-store, Rust and Internet-Draft work. Receipt wire formats remain botvow/0.3 and botvow/0.1.
 
 - [x] Additive `--trusted-keys` key pinning on Python, Go, Node and the GitHub Action
 - [x] Trust-store `not_before` / `not_after` / `revoked_at` / `revoked` lifecycle rotation and revocation
 - [x] Shared cross-language vectors in `tests/trust_store_vectors.json`
 - [x] `botvow keygen --profile auto|ed25519|pq`
 - [x] Node CLI `npx botvow`
+- [x] Pure-Rust verifier in `rust/botvow` (38/38 conformance, JCS and trust-store vectors)
+- [x] Pure-Rust native signer for botvow/0.1 and botvow/0.3, plus `audit_chain`
+- [x] 4-way bidirectional interop: Rust-signed receipts verify in Python, Go, Node and Rust
+- [x] IETF Internet-Draft RFC 7942 implementation status (prepared, not submitted)
 
 ## Milestone v0.5.0
 

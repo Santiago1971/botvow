@@ -1,7 +1,10 @@
 // Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::json::{as_bigint_text, as_i64, as_list, as_obj, as_str, is_float_number, parse_json, py_list, py_repr, unique_keep};
+use crate::json::{
+    as_bigint_text, as_i64, as_list, as_obj, as_str, is_float_number, parse_json, py_list, py_repr,
+    unique_keep,
+};
 use crate::verify::verify_value;
 use regex::Regex;
 use serde_json::Value;
@@ -56,7 +59,9 @@ pub struct MandateResult {
 fn coerce_logs(values: &[Value]) -> Vec<Vec<Value>> {
     let mut logs = Vec::new();
     for value in values {
-        let Some(list) = value.as_array() else { continue };
+        let Some(list) = value.as_array() else {
+            continue;
+        };
         if list.is_empty() {
             continue;
         }
@@ -281,14 +286,19 @@ fn mandate_shape(
     if !id_ok {
         errors.push(format!("{where_}: mandate_id must be a non-empty string"));
     }
-    let amount_error = minor_error(m.get("max_amount_minor"), &format!("{where_}: max_amount_minor"));
+    let amount_error = minor_error(
+        m.get("max_amount_minor"),
+        &format!("{where_}: max_amount_minor"),
+    );
     if !amount_error.is_empty() {
         errors.push(amount_error.clone());
     }
     let currency = m.get("currency").and_then(as_str).unwrap_or("");
     let cur_ok = iso4217().is_match(currency);
     if !cur_ok {
-        errors.push(format!("{where_}: currency must be a 3-letter ISO 4217 code"));
+        errors.push(format!(
+            "{where_}: currency must be a 3-letter ISO 4217 code"
+        ));
     }
     let (merchants, merch_present, merch_ok) =
         allowlist(m, "merchant_allowlist", where_, &mut errors);
@@ -313,7 +323,9 @@ fn mandate_shape(
     }
     let purpose = m.get("purpose").and_then(as_str).unwrap_or("");
     if purpose.trim().is_empty() || purpose.len() > 200 {
-        errors.push(format!("{where_}: purpose must be a short non-empty string"));
+        errors.push(format!(
+            "{where_}: purpose must be a short non-empty string"
+        ));
     }
     let instrument = m.get("payment_instrument").and_then(as_obj);
     if instrument.is_none()
@@ -436,7 +448,8 @@ fn result_shape(result: &Value) -> (Option<ResultInfo>, Vec<String>) {
     }
     let mandate_hash = m.get("mandate_entry_hash").and_then(as_str).unwrap_or("");
     if !hex64().is_match(mandate_hash) {
-        errors.push("purchase_result: mandate_entry_hash must be 64 lowercase hex characters".into());
+        errors
+            .push("purchase_result: mandate_entry_hash must be 64 lowercase hex characters".into());
     }
     (
         Some(ResultInfo {
@@ -687,7 +700,9 @@ fn mandate_rule_errors(logs: &[Vec<Value>]) -> Vec<String> {
         if !item.ok {
             continue;
         }
-        let Some(max) = &item.max_purchases else { continue };
+        let Some(max) = &item.max_purchases else {
+            continue;
+        };
         let count = *counts.get(&item.entry_hash).unwrap_or(&0);
         if cmp_int(&count.to_string(), max) == std::cmp::Ordering::Greater {
             errors.push(format!("max_purchases {max} exceeded ({count} purchases)"));

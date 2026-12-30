@@ -90,11 +90,15 @@ pub fn ub64u(s: &str) -> Result<Vec<u8>, ()> {
     URL_SAFE_NO_PAD.decode(s).map_err(|_| ())
 }
 
-fn kid_of(pub_raw: &[u8]) -> String {
+pub fn b64u(b: &[u8]) -> String {
+    URL_SAFE_NO_PAD.encode(b)
+}
+
+pub(crate) fn kid_of(pub_raw: &[u8]) -> String {
     format!("ed25519:{}", &sha256_hex(pub_raw)[..16])
 }
 
-fn kid_v2(ed_raw: &[u8], pq_raw: &[u8]) -> String {
+pub(crate) fn kid_v2(ed_raw: &[u8], pq_raw: &[u8]) -> String {
     let mut buf = Vec::with_capacity(KID_V2_TAG.len() + ed_raw.len() + pq_raw.len());
     buf.extend_from_slice(KID_V2_TAG);
     buf.extend_from_slice(ed_raw);
@@ -102,7 +106,7 @@ fn kid_v2(ed_raw: &[u8], pq_raw: &[u8]) -> String {
     format!("bv2:{}", &sha256_hex(&buf)[..32])
 }
 
-fn entry_hash_of(e: &serde_json::Map<String, Value>) -> String {
+pub(crate) fn entry_hash_of(e: &serde_json::Map<String, Value>) -> String {
     sha256_hex(&canon(&without_hash(e)))
 }
 
@@ -286,11 +290,7 @@ fn finish_verify(log: &[Value], mut errors: Vec<String>, expected_head: &str) ->
             }
         }
         if let Some(first) = as_obj(&log[0]) {
-            res.spec = first
-                .get("spec")
-                .and_then(as_str)
-                .unwrap_or("")
-                .to_string();
+            res.spec = first.get("spec").and_then(as_str).unwrap_or("").to_string();
         }
     }
     if res.spec == SPEC_V3 {
@@ -429,10 +429,7 @@ fn verify_v1(log: &[Value], expected_head: &str) -> VerifyResult {
             ));
         }
         if e.get("spec").and_then(as_str) != Some(SPEC_V1) {
-            errors.push(format!(
-                "{tag}: unknown spec {}",
-                py_repr(e.get("spec"))
-            ));
+            errors.push(format!("{tag}: unknown spec {}", py_repr(e.get("spec"))));
         }
         if !contains(TYPES_V1, typ) {
             errors.push(format!("{tag}: entry type not allowed by the BotVow rules"));
@@ -575,7 +572,11 @@ struct HybridKeys {
     pq: ml_dsa_87::PublicKey,
 }
 
-fn load_hybrid_keys(log: &[Value], spec: &str, errors: &mut Vec<String>) -> HashMap<String, HybridKeys> {
+fn load_hybrid_keys(
+    log: &[Value],
+    spec: &str,
+    errors: &mut Vec<String>,
+) -> HashMap<String, HybridKeys> {
     let g = as_obj(&log[0]);
     let seq0 = g.and_then(|m| m.get("seq")).and_then(as_i64);
     let g_type = field_str(g, "type").unwrap_or("");
@@ -653,13 +654,7 @@ fn load_hybrid_keys(log: &[Value], spec: &str, errors: &mut Vec<String>) -> Hash
                     errors.push("genesis: invalid party key".into());
                     continue;
                 };
-                keys.insert(
-                    kid.to_string(),
-                    HybridKeys {
-                        ed,
-                        pq: prepared,
-                    },
-                );
+                keys.insert(kid.to_string(), HybridKeys { ed, pq: prepared });
             }
             _ => errors.push("genesis: invalid party key".into()),
         }
@@ -829,7 +824,11 @@ fn verify_hybrid(log: &[Value], spec: &str, expected_head: &str) -> VerifyResult
     let mut errors = Vec::new();
     for raw in log {
         if as_obj(raw).is_none() {
-            return finish_verify(log, vec!["entries must be JSON objects".into()], expected_head);
+            return finish_verify(
+                log,
+                vec!["entries must be JSON objects".into()],
+                expected_head,
+            );
         }
     }
     let keys = load_hybrid_keys(log, spec, &mut errors);
@@ -972,7 +971,9 @@ fn verify_hybrid(log: &[Value], spec: &str, expected_head: &str) -> VerifyResult
         if v3 && typ == "revoke" {
             let only: HashSet<String> = [author.to_string()].into_iter().collect();
             if !same_string_set(&signed_by, &only) {
-                errors.push(format!("{tag}: a revoke entry is signed only by the revoked key"));
+                errors.push(format!(
+                    "{tag}: a revoke entry is signed only by the revoked key"
+                ));
             }
         }
         if c.contains_key("summary") {

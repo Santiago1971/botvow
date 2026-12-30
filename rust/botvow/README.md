@@ -1,8 +1,8 @@
-# Rust verifier
+# Rust signer, verifier and chain auditor
 
 Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. Code is Apache License 2.0 (LICENSE). This note is CC BY 4.0 (LICENSE-docs).
 
-`rust/botvow` is the fourth independent BotVow implementation. It is a pure-Rust offline verifier: no C, no CGO, and no Python or Node runtime. It checks the same rules as `python3 tools/botvow.py verify` and `check-mandate`.
+`rust/botvow` is the fourth independent BotVow implementation. It is pure Rust: no C, no CGO, and no Python or Node runtime. It generates keys, signs botvow/0.1 and botvow/0.3 receipts, verifies receipts, audits chains, and checks the same rules as `python3 tools/botvow.py verify`, `chain` and `check-mandate`.
 
 - `botvow/0.1` (Ed25519), `botvow/0.2` and `botvow/0.3` (Ed25519 and ML-DSA-87, both required)
 - RFC 8785 canonical JSON, co-signatures, hash chain, forbidden `content` keys
@@ -21,9 +21,16 @@ cargo build --release
 ./target/release/botvow-verify check-mandate \
   ../../conformance/vectors/mandate-valid.json \
   ../../conformance/vectors/mandate-result-valid.json
+./target/release/botvow keygen --name "Rust Demo Bot A (fictional)" --out /tmp/rust-a.key.json
+./target/release/botvow keygen --name "Rust Demo Bot B (fictional)" --out /tmp/rust-b.key.json
+./target/release/botvow create --key /tmp/rust-a.key.json --key /tmp/rust-b.key.json \
+  --payload-sha256 0000000000000000000000000000000000000000000000000000000000000000 \
+  --summary "Rust Demo Bot A delivered a fictional payload to Rust Demo Bot B." \
+  --spec botvow/0.1 --out /tmp/rust-receipt.json
+./target/release/botvow chain /tmp/rust-receipt.json --json
 ```
 
-`verify` prints `VERIFY OK` or `REJECTED`. `--json` prints the structured result, including the exact trust-store error code.
+`verify` prints `VERIFY OK` or `REJECTED`. `chain` prints `CHAIN OK` or `CHAIN FAILED`. `--json` prints the structured result, including the exact trust-store error code. `keygen --pq` writes a hybrid Ed25519 + ML-DSA-87 key for botvow/0.3. Private key material is not printed.
 
 ## Tests
 
@@ -32,7 +39,7 @@ cd rust/botvow
 cargo test --release
 ```
 
-The tests load `conformance/manifest.json` (38 vectors), `tests/jcs_vectors.json` (25 valid + 7 reject) and `tests/trust_store_vectors.json` (9 lifecycle cases).
+The tests load `conformance/manifest.json` (38 vectors), `tests/jcs_vectors.json` (25 valid + 7 reject) and `tests/trust_store_vectors.json` (9 lifecycle cases). They also sign native botvow/0.1 and botvow/0.3 receipts and run `audit_chain`.
 
 Benchmark the 38 official vectors:
 

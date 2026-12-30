@@ -32,7 +32,8 @@ fn jcs_valid_vectors_match_canonical_bytes_and_sha256() {
     let kit = kit();
     assert!(kit.valid.len() >= 25, "expected 25 valid JCS vectors");
     for vec in kit.valid {
-        let got = canonicalize_json(vec.json.as_bytes()).unwrap_or_else(|e| panic!("{}: {e}", vec.id));
+        let got =
+            canonicalize_json(vec.json.as_bytes()).unwrap_or_else(|e| panic!("{}: {e}", vec.id));
         let want = vec.canonical.expect("canonical");
         assert_eq!(String::from_utf8(got.clone()).unwrap(), want, "{}", vec.id);
         let digest = hex::encode(Sha256::digest(&got));

@@ -1,7 +1,12 @@
 // Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::chain::verify_chain_files_with_trust_store;
 use crate::mandate::check_mandate;
+use crate::sign::{
+    create_sealed_receipt, generate_key_pair, load_key_file, payload_sha256_file, write_key_files,
+    write_receipt, ReceiptOptions,
+};
 use crate::trust::{load_trust_store, receipt_trust_error, TrustStore};
 use crate::verify::{verify_chain_head, verify_with_options, VerifyOptions};
 use serde_json::json;
@@ -15,17 +20,27 @@ pub fn run() -> i32 {
     run_with(&args)
 }
 
+fn print_usage() {
+    eprintln!("usage: botvow verify <file> [--trusted-keys <path>] [--json] [--head HEX]");
+    eprintln!("       botvow chain <files_or_dirs...> [--json] [--trusted-keys PATH]");
+    eprintln!("       botvow check-mandate <mandate.json> [result.json]");
+    eprintln!("       botvow keygen --name NAME --out FILE [--pq]");
+    eprintln!("       botvow create --key A.key.json --key B.key.json --payload-sha256 HEX --summary TEXT --out FILE [--spec botvow/0.1|botvow/0.3]");
+}
+
 pub fn run_with(args: &[String]) -> i32 {
     if args.is_empty() {
-        eprintln!("usage: botvow-verify verify <file> [--trusted-keys <path>] [--json] [--head HEX]");
-        eprintln!("       botvow-verify check-mandate <mandate.json> [result.json]");
+        print_usage();
         return 2;
     }
     match args[0].as_str() {
         "verify" => cmd_verify(&args[1..]),
+        "chain" => cmd_chain(&args[1..]),
         "check-mandate" => cmd_check_mandate(&args[1..]),
+        "keygen" => cmd_keygen(&args[1..]),
+        "create" => cmd_create(&args[1..]),
         "--help" | "-h" | "help" => {
-            println!("usage: botvow-verify verify <file> [--trusted-keys <path>] [--json]");
+            print_usage();
             0
         }
         other => {
@@ -299,6 +314,265 @@ fn cmd_verify_batch(paths: &[String], json_out: bool, store: Option<&TrustStore>
     } else {
         0
     }
+}
+
+fn cmd_chain(args: &[String]) -> i32 {
+    let mut json_out = false;
+    let mut trusted: Option<String> = None;
+    let mut paths = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--json" => json_out = true,
+            "--trusted-keys" => {
+                if i + 1 >= args.len() {
+                    eprintln!("usage: --trusted-keys PATH");
+                    return 2;
+                }
+                trusted = Some(args[i + 1].clone());
+                i += 1;
+            }
+            flag if flag.starts_with('-') => {
+                eprintln!("unknown flag {flag:?}");
+                return 2;
+            }
+            path => paths.push(path.to_string()),
+        }
+        i += 1;
+    }
+    if paths.is_empty() {
+        eprintln!("error: chain needs a receipt file, a list of files, or a directory");
+        return 1;
+    }
+    let store = match trusted {
+        Some(path) => match load_trust_store(&path) {
+            Ok(s) => Some(s),
+            Err(e) => {
+                eprintln!("{e}");
+                return 1;
+            }
+        },
+        None => None,
+    };
+    let report = verify_chain_files_with_trust_store(&paths, store.as_ref());
+    if json_out {
+        println!("{}", serde_json::to_string_pretty(&report).unwrap());
+        return if report.ok { 0 } else { 1 };
+    }
+    for path in &report.skipped {
+        eprintln!("skipped {path} (not a BotVow receipt)");
+    }
+    println!("{}", report.status);
+    println!("receipts {}", report.count);
+    if !report.formats.is_empty() {
+        println!("formats {}", report.formats.join(", "));
+    }
+    for head in &report.roots {
+        println!("root {head}");
+    }
+    for head in &report.heads {
+        println!("head {head}");
+    }
+    for row in &report.receipts {
+        let link = row.previous_head.as_deref().unwrap_or("-");
+        println!(
+            "  {}  {}  entries={}  head={}  previous_head={link}",
+            row.file, row.spec, row.entries, row.head
+        );
+    }
+    for err in &report.errors {
+        println!(" - {err}");
+    }
+    if !report.ok && !report.error.is_empty() {
+        println!("{}", report.error);
+    }
+    if report.ok {
+        0
+    } else {
+        1
+    }
+}
+
+fn cmd_keygen(args: &[String]) -> i32 {
+    let mut name = String::new();
+    let mut out = String::new();
+    let mut pq = false;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--name" => {
+                if i + 1 >= args.len() {
+                    eprintln!("usage: botvow keygen --name NAME --out FILE [--pq]");
+                    return 2;
+                }
+                name = args[i + 1].clone();
+                i += 1;
+            }
+            "--out" => {
+                if i + 1 >= args.len() {
+                    eprintln!("usage: botvow keygen --name NAME --out FILE [--pq]");
+                    return 2;
+                }
+                out = args[i + 1].clone();
+                i += 1;
+            }
+            "--pq" => pq = true,
+            flag => {
+                eprintln!("unknown flag {flag:?}");
+                return 2;
+            }
+        }
+        i += 1;
+    }
+    if name.is_empty() || out.is_empty() {
+        eprintln!("usage: botvow keygen --name NAME --out FILE [--pq]");
+        return 2;
+    }
+    let key = match generate_key_pair(&name, pq) {
+        Ok(k) => k,
+        Err(e) => {
+            eprintln!("error: {e}");
+            return 1;
+        }
+    };
+    match write_key_files(&key, &out) {
+        Ok(pub_path) => {
+            println!("wrote {out}");
+            println!("public {pub_path}");
+            println!("kid {}", key.kid);
+            0
+        }
+        Err(e) => {
+            eprintln!("error: {e}");
+            1
+        }
+    }
+}
+
+fn cmd_create(args: &[String]) -> i32 {
+    let mut keys = Vec::new();
+    let mut payload = String::new();
+    let mut payload_file = String::new();
+    let mut summary = String::new();
+    let mut out = String::new();
+    let mut spec = String::new();
+    let mut purpose = "delivery".to_string();
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--key" => {
+                if i + 1 >= args.len() {
+                    return 2;
+                }
+                keys.push(args[i + 1].clone());
+                i += 1;
+            }
+            "--payload-sha256" => {
+                if i + 1 >= args.len() {
+                    return 2;
+                }
+                payload = args[i + 1].clone();
+                i += 1;
+            }
+            "--payload" => {
+                if i + 1 >= args.len() {
+                    return 2;
+                }
+                payload_file = args[i + 1].clone();
+                i += 1;
+            }
+            "--summary" => {
+                if i + 1 >= args.len() {
+                    return 2;
+                }
+                summary = args[i + 1].clone();
+                i += 1;
+            }
+            "--out" => {
+                if i + 1 >= args.len() {
+                    return 2;
+                }
+                out = args[i + 1].clone();
+                i += 1;
+            }
+            "--spec" => {
+                if i + 1 >= args.len() {
+                    return 2;
+                }
+                spec = args[i + 1].clone();
+                i += 1;
+            }
+            "--purpose" => {
+                if i + 1 >= args.len() {
+                    return 2;
+                }
+                purpose = args[i + 1].clone();
+                i += 1;
+            }
+            flag => {
+                eprintln!("unknown flag {flag:?}");
+                return 2;
+            }
+        }
+        i += 1;
+    }
+    if keys.len() < 2
+        || summary.is_empty()
+        || out.is_empty()
+        || (payload.is_empty() && payload_file.is_empty())
+    {
+        eprintln!("usage: botvow create --key A.key.json --key B.key.json --payload-sha256 HEX --summary TEXT --out FILE [--spec botvow/0.1|botvow/0.3]");
+        return 2;
+    }
+    if payload.is_empty() {
+        match payload_sha256_file(&payload_file) {
+            Ok(hex) => payload = hex,
+            Err(e) => {
+                eprintln!("error: {e}");
+                return 1;
+            }
+        }
+    }
+    let mut parties = Vec::new();
+    for path in &keys {
+        match load_key_file(path, true) {
+            Ok(k) => parties.push(k),
+            Err(e) => {
+                eprintln!("error: {e}");
+                return 1;
+            }
+        }
+    }
+    let receipt = match create_sealed_receipt(
+        &parties,
+        &ReceiptOptions {
+            payload_sha256: payload,
+            summary,
+            purpose,
+            spec,
+            timestamp: String::new(),
+        },
+    ) {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("error: {e}");
+            return 1;
+        }
+    };
+    if let Err(e) = write_receipt(&out, &receipt) {
+        eprintln!("error: {e}");
+        return 1;
+    }
+    println!("receipt written to {out} ({} entries).", receipt.len());
+    println!("VERIFY OK");
+    if let Some(head) = receipt
+        .last()
+        .and_then(|e| e.get("entry_hash"))
+        .and_then(|v| v.as_str())
+    {
+        println!("head {head}");
+    }
+    0
 }
 
 #[allow(dead_code)]

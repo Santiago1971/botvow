@@ -68,18 +68,20 @@ fn conformance_kit_38_vectors() {
 }
 
 fn run_vector(vec: &Vector) -> (bool, Vec<String>) {
-    let files = vec.files.clone().unwrap_or_else(|| {
-        vec.file
-            .clone()
-            .map(|f| vec![f])
-            .unwrap_or_default()
-    });
+    let files = vec
+        .files
+        .clone()
+        .unwrap_or_else(|| vec.file.clone().map(|f| vec![f]).unwrap_or_default());
     let blobs: Vec<Vec<u8>> = files
         .iter()
         .map(|name| fs::read(root().join(name)).unwrap())
         .collect();
     if vec.category == "check-mandate" {
-        let result = if blobs.len() > 1 { blobs[1].as_slice() } else { &[] };
+        let result = if blobs.len() > 1 {
+            blobs[1].as_slice()
+        } else {
+            &[]
+        };
         let checked = check_mandate(&blobs[0], result).unwrap();
         return (checked.ok, checked.errors);
     }
@@ -90,7 +92,11 @@ fn run_vector(vec: &Vector) -> (bool, Vec<String>) {
         verify_chain_head(&blobs[0], &head).unwrap()
     };
     if verified.ok && vec.expect_revocation.unwrap_or(false) {
-        assert!(!verified.revocations.is_empty(), "{} expected revocation", vec.id);
+        assert!(
+            !verified.revocations.is_empty(),
+            "{} expected revocation",
+            vec.id
+        );
     }
     if verified.ok && vec.expect_coverage.unwrap_or(false) {
         assert_eq!(verified.valid_through_seq, vec.valid_through_seq.unwrap());

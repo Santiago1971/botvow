@@ -81,7 +81,8 @@ npx botvow demo
 # Rust, from rust/botvow:
 # cargo build --release
 # ./target/release/botvow-verify verify ../../examples/bot2bot-log.json
-# ./target/release/botvow-verify verify ../../docs/verify/examples/valid-chain.json --trusted-keys ./trust.json --json</code></pre>
+# ./target/release/botvow-verify verify ../../docs/verify/examples/valid-chain.json --trusted-keys ./trust.json --json
+# ./target/release/botvow chain ../../examples/bot2bot-log.json --json</code></pre>
   <p data-i18n="dev.a2a.p">O exemplo examples/a2a-receipts/ troca um recibo BotVow numa chamada A2A JSON-RPC tasks/send em 127.0.0.1. O agente receptor verifica o recibo offline antes de aceitar o resultado e recusa uma cópia adulterada. É um exemplo independente do padrão JSON-RPC público; não há afiliação nem apoio da Google ou da Linux Foundation. python3 examples/a2a-receipts/demo.py</p>
   <p><a href="https://github.com/Santiago1971/botvow/tree/main/examples/a2a-receipts">examples/a2a-receipts</a></p>
   <p data-i18n="dev.batch.p">A verificação em lote aceita um directório de ficheiros .json ou vários caminhos numa só invocação. --json imprime total, valid, rejected, o resultado por ficheiro e elapsed_ms. O código de saída é 0 só quando todos os recibos são válidos.</p>
