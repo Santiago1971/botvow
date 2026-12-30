@@ -20,6 +20,10 @@ The grading follows the issue discussion by @Qunlay1, @aeoess, @VoiceScapee and
 @maximusrufus, and the later rule that `intent_reference` and a presented AP2
 mandate are not sent for the same purchase
 ([ucp#1311 comment](https://github.com/Universal-Commerce-Protocol/ucp/issues/1311#issuecomment-8211963849)).
+A Platform that holds a Checkout Mandate without presenting it may carry the
+AP2 Checkout Receipt `reference` as `intent_reference`
+([ucp#1311 comment](https://github.com/Universal-Commerce-Protocol/ucp/issues/1311#issuecomment-8212409456),
+[AP2#406](https://github.com/google-agentic-commerce/AP2/pull/406)).
 It is not a maintainer decision, and it is not a UCP conformance result.
 
 ## What the rows tell apart
@@ -135,7 +139,7 @@ The paired rows, all `unresolved` / `hold`:
 The earlier rows report the same fields: `order-has-no-intent-reference` is
 `never_attached`, and `reference-cleared-by-update-and-absent-on-order`, which
 supplies no clearing record, is `cleared_by_update` with status `incomplete`.
-Their expected results are unchanged. The kit has 55 rows.
+Their expected results are unchanged. The kit has 57 rows.
 
 `clearing_provenance` sits inside `checkout_events`, so it is part of the
 evidence bundle bound by the row's receipt. Changing it after signing is
@@ -186,23 +190,37 @@ true and `intent_reference` is also present, the row is `violated` / `fail`,
   `intent_reference`. Result: `violated` / `fail`,
   `intent_reference_with_ap2_mandate`.
 - `ucp-platform-held-checkout-mandate-digest-as-intent-reference`: the Platform
-  holds the Checkout Mandate without presenting it
-  (`delivered_at_completion: false`) and carries its digest as
-  `intent_reference`. The digest is recomputed from the stored mandate and
-  matches. Result: `supported` / `pass`.
-- `ucp-platform-held-checkout-mandate-digest-mismatch`: same held mandate, but
-  `intent_reference.value` is not that digest. Result: `violated` / `fail`,
-  `reference_points_to_different_record`.
+  holds the closed Checkout Mandate SD-JWT without presenting it
+  (`delivered_at_completion: false`) and carries its AP2#406 Checkout Receipt
+  `reference` as `intent_reference`. The digest is recomputed from the stored
+  SD-JWT and matches. Result: `supported` / `pass`.
+- `ucp-platform-held-checkout-mandate-matches-checkout-receipt-reference`:
+  `intent_reference.value` equals the Checkout Receipt `reference`, both
+  recomputed from the stored SD-JWT. Result: `supported` / `pass`.
+- `ucp-platform-held-checkout-mandate-digest-includes-disclosures`:
+  `intent_reference.value` hashes the stored SD-JWT including its disclosure
+  and trailing `~`. Result: `violated` / `fail`,
+  `intent_reference_digest_mismatch`.
+- `ucp-platform-held-checkout-mandate-digest-hex-encoded`:
+  `intent_reference.value` is the AP2#406 digest encoded as lowercase hex
+  instead of base64url. Result: `violated` / `fail`,
+  `intent_reference_encoding_mismatch`.
 
-Scheme `org.botvow.fixture.ap2-checkout-mandate`:
+Scheme `org.botvow.fixture.ap2-checkout-receipt-reference`:
 
-- `value` is the lowercase hexadecimal SHA-256 of the RFC 8785 JCS canonical
-  UTF-8 bytes of the Checkout Mandate JSON object stored at
-  `policy.ap2_mandates_extension.checkout_mandate`.
-- Every field of that stored object enters the hash, including signature
-  fields (`signatures`). No field is stripped before canonicalization.
-- The hash is over the canonical JSON object, not over pretty-printed file
-  bytes and not over a JWT compact serialization.
+This is a BotVow fixture identifier. It mirrors
+[AP2#406](https://github.com/google-agentic-commerce/AP2/pull/406). UCP and AP2
+have not defined this scheme name.
+
+- The stored Checkout Mandate is an SD-JWT at
+  `policy.ap2_mandates_extension.checkout_mandate_sd_jwt`.
+- The issuer-signed JWT is the last `~~` segment of that presentation, up to
+  its first `~`. Disclosures, the trailing `~`, and any KB-JWT after that
+  first `~` are excluded.
+- `value` is SHA-256 over that issuer-signed JWT compact serialization
+  (`header.payload.signature`), encoded as base64url without `=` padding.
+- The Checkout Receipt fixture field `reference` uses the same bytes, hash
+  and encoding.
 
 `policy.ap2_mandates_extension` is inside `policy`, so it is bound by the
 row's receipt. Offline replay does not verify AP2 mandate signatures.
@@ -288,7 +306,7 @@ curl -s https://luca.network/ucp/schemes/spr-intent-nonce/vectors.json | sha256s
 sha256sum interop/ucp-1311/luca-spr-intent-nonce-vectors.json
 ```
 
-These 19 cases are **not** rows of `vectors.json`. That file keeps its 55
+These 19 cases are **not** rows of `vectors.json`. That file keeps its 57
 fixture rows unchanged. The Luca cases use the scheme's own result names, and
 they carry no BotVow receipt: the sealed SPR intent is checked with the
 company's Ed25519 public key supplied in each case.
@@ -344,6 +362,6 @@ python3 scripts/run_ucp_1311_vectors.py --luca-only --table
 python3 scripts/run_ucp_1311_vectors.py --no-luca --table
 ```
 
-`--table` prints the 55 fixture rows, then the 19 Luca cases, and ends with
-`# passed: 55/55`, `# luca passed: 19/19` and `# total passed: 74/74`.
-`--json` keeps `count` at 55 and adds `luca`, `total_passed` and `total_count`.
+`--table` prints the 57 fixture rows, then the 19 Luca cases, and ends with
+`# passed: 57/57`, `# luca passed: 19/19` and `# total passed: 76/76`.
+`--json` keeps `count` at 57 and adds `luca`, `total_passed` and `total_count`.
