@@ -86,11 +86,13 @@ SCHEME_FORMATS = {
     "org.botvow.fixture.intent-record": "jcs-sha256-hex",
     "org.botvow.fixture.intent-record-b64": "jcs-sha256-b64url",
     "org.example.ap2-mandates": "ap2-closed-checkout-mandate",
-    "org.botvow.fixture.ap2-checkout-mandate": "ap2-checkout-mandate-jcs-sha256-hex",
+    "org.botvow.fixture.ap2-checkout-receipt-reference": "ap2-checkout-receipt-reference",
 }
 AP2_FORMAT = "ap2-closed-checkout-mandate"
-AP2_CHECKOUT_MANDATE_FORMAT = "ap2-checkout-mandate-jcs-sha256-hex"
+AP2_CHECKOUT_RECEIPT_FORMAT = "ap2-checkout-receipt-reference"
 DUAL_POINTER_FINDING = "intent_reference_with_ap2_mandate"
+DIGEST_MISMATCH_FINDING = "intent_reference_digest_mismatch"
+ENCODING_MISMATCH_FINDING = "intent_reference_encoding_mismatch"
 
 KNOWN_STATUS_VALUES = {"in_force", "withdrawn", "revoked", "not_yet_valid"}
 WITHDRAWN_VALUES = {"withdrawn", "revoked"}
@@ -128,12 +130,45 @@ def record_digest_hex(record):
     return sha256_hex(jcs_bytes(record))
 
 
-def checkout_mandate_digest_hex(mandate):
-    """SHA-256 of the RFC 8785 JCS UTF-8 bytes of the stored Checkout Mandate object.
+def b64url_nopad(data):
+    return base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
 
-    Every field of the stored object enters the hash, including signature fields.
-    No field is stripped before canonicalization."""
-    return sha256_hex(jcs_bytes(mandate))
+
+def closed_issuer_jwt(presentation):
+    """Issuer-signed JWT of the closed mandate: last ~~ segment, up to its first ~.
+
+    Disclosures, the trailing ~, and any KB-JWT after that first ~ are excluded."""
+    if not isinstance(presentation, str) or not presentation:
+        return None
+    closed = presentation.rsplit("~~", 1)[-1]
+    issuer = closed.split("~", 1)[0]
+    if issuer.count(".") != 2 or not issuer:
+        return None
+    return issuer
+
+
+def ap2_checkout_receipt_reference(presentation):
+    """AP2#406 Checkout Receipt reference: SHA-256, base64url without padding,
+    over the closed mandate's issuer-signed JWT compact serialization only."""
+    issuer = closed_issuer_jwt(presentation)
+    if issuer is None:
+        return None
+    return b64url_nopad(hashlib.sha256(issuer.encode("ascii")).digest())
+
+
+def ap2_checkout_receipt_reference_hex(presentation):
+    issuer = closed_issuer_jwt(presentation)
+    if issuer is None:
+        return None
+    return hashlib.sha256(issuer.encode("ascii")).hexdigest()
+
+
+def sd_jwt_with_disclosures_reference(presentation):
+    """SHA-256, base64url without padding, over the stored SD-JWT including disclosures."""
+    if not isinstance(presentation, str) or not presentation:
+        return None
+    closed = presentation.rsplit("~~", 1)[-1]
+    return b64url_nopad(hashlib.sha256(closed.encode("ascii")).digest())
 
 
 def ap2_mandate_presented(inputs):
@@ -144,13 +179,22 @@ def ap2_mandate_presented(inputs):
 
 
 def held_checkout_mandate(inputs):
-    """Return the Checkout Mandate the Platform holds, or None."""
+    """Return the Checkout Mandate SD-JWT the Platform holds, or None."""
     policy = inputs.get("policy") if isinstance(inputs, dict) else None
     ext = policy.get("ap2_mandates_extension") if isinstance(policy, dict) else None
     if not isinstance(ext, dict):
         return None
-    mandate = ext.get("checkout_mandate")
-    return mandate if isinstance(mandate, dict) else None
+    mandate = ext.get("checkout_mandate_sd_jwt")
+    return mandate if isinstance(mandate, str) and mandate else None
+
+
+def held_checkout_receipt(inputs):
+    policy = inputs.get("policy") if isinstance(inputs, dict) else None
+    ext = policy.get("ap2_mandates_extension") if isinstance(policy, dict) else None
+    if not isinstance(ext, dict):
+        return None
+    receipt = ext.get("checkout_receipt")
+    return receipt if isinstance(receipt, dict) else None
 
 
 def expected_value(fmt, record):
@@ -535,33 +579,56 @@ def _evaluate_row(row, bundle=None):
             "so this fixture AP2 scheme string stays unresolved",
         )
 
-    if fmt == AP2_CHECKOUT_MANDATE_FORMAT:
+    if fmt == AP2_CHECKOUT_RECEIPT_FORMAT:
         mandate = held_checkout_mandate(inputs)
         if mandate is None:
             checks["record"] = "unavailable"
             return unresolved(
                 "checkout_mandate_unavailable",
                 "checkout_mandate",
-                "reference matched; the held Checkout Mandate was not produced",
+                "reference matched; the held Checkout Mandate SD-JWT was not produced",
             )
-        computed = checkout_mandate_digest_hex(mandate)
-        if order_ref.get("value") != computed:
+        computed = ap2_checkout_receipt_reference(mandate)
+        if computed is None:
+            checks["record"] = "unavailable"
+            return unresolved(
+                "checkout_mandate_unavailable",
+                "checkout_mandate",
+                "held Checkout Mandate is not an SD-JWT with an issuer-signed JWT",
+            )
+        value = order_ref.get("value")
+        if value != computed:
             checks["record"] = "different_record"
+            hex_form = ap2_checkout_receipt_reference_hex(mandate)
+            if isinstance(value, str) and hex_form and value.lower() == hex_form:
+                return violated(
+                    ENCODING_MISMATCH_FINDING,
+                    "value=" + str(value) + ";reference=" + computed + ";hex=" + hex_form,
+                )
             return violated(
-                "reference_points_to_different_record",
-                "value=" + str(order_ref.get("value")) + ";mandate_digest=" + computed,
+                DIGEST_MISMATCH_FINDING,
+                "value=" + str(value) + ";reference=" + computed,
             )
+        receipt = held_checkout_receipt(inputs)
+        if receipt is not None:
+            receipt_ref = receipt.get("reference")
+            if receipt_ref != computed or receipt_ref != value:
+                checks["record"] = "different_record"
+                return violated(
+                    DIGEST_MISMATCH_FINDING,
+                    "intent_reference=" + str(value) + ";checkout_receipt.reference=" + str(receipt_ref) + ";computed=" + computed,
+                )
         checks["record"] = "identified"
         # Continue with the produced authorization record for in-force and coverage.
     else:
         computed = expected_value(fmt, record)
-    if order_ref.get("value") != computed:
-        checks["record"] = "different_record"
-        return violated(
-            "reference_points_to_different_record",
-            "value=" + str(order_ref.get("value")) + ";record_digest=" + str(computed),
-        )
-    checks["record"] = "identified"
+        if order_ref.get("value") != computed:
+            checks["record"] = "different_record"
+            return violated(
+                "reference_points_to_different_record",
+                "value=" + str(order_ref.get("value")) + ";record_digest=" + str(computed),
+            )
+        checks["record"] = "identified"
 
     # 4. In force at completion: record window, then separate status evidence.
     not_before = parse_ts(record.get("not_before"))
@@ -679,11 +746,15 @@ def ap2_extension_view(inputs):
     if not isinstance(ext, dict):
         return None
     digest = ext.get("checkout_mandate_hash")
-    return {
+    receipt = ext.get("checkout_receipt") if isinstance(ext.get("checkout_receipt"), dict) else None
+    view = {
         "delivered_at_completion": ext.get("delivered_at_completion") if isinstance(ext.get("delivered_at_completion"), bool) else None,
         "checkout_mandate_hash": digest if isinstance(digest, str) and digest else None,
         "graded_by": "ap2_mandates_extension",
     }
+    if receipt is not None and isinstance(receipt.get("reference"), str):
+        view["checkout_receipt_reference"] = receipt.get("reference")
+    return view
 
 
 def evaluate_vectors(bundle):
