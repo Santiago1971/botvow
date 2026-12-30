@@ -21,9 +21,9 @@ The grading follows the issue discussion by @Qunlay1, @aeoess, @VoiceScapee and
 mandate are not sent for the same purchase
 ([ucp#1311 comment](https://github.com/Universal-Commerce-Protocol/ucp/issues/1311#issuecomment-8211963849)).
 A Platform that holds a Checkout Mandate without presenting it may carry the
-AP2 Checkout Receipt `reference` as `intent_reference`
-([ucp#1311 comment](https://github.com/Universal-Commerce-Protocol/ucp/issues/1311#issuecomment-8212409456),
-[AP2#406](https://github.com/google-agentic-commerce/AP2/pull/406)).
+published scheme `network.luca.ap2.checkout-mandate.1` as `intent_reference`
+([ucp#1311 comment](https://github.com/Universal-Commerce-Protocol/ucp/issues/1311#issuecomment-8212629798),
+[scheme page](https://luca.network/ucp/schemes/ap2-checkout-mandate/)).
 It is not a maintainer decision, and it is not a UCP conformance result.
 
 ## What the rows tell apart
@@ -191,9 +191,9 @@ true and `intent_reference` is also present, the row is `violated` / `fail`,
   `intent_reference_with_ap2_mandate`.
 - `ucp-platform-held-checkout-mandate-digest-as-intent-reference`: the Platform
   holds the closed Checkout Mandate SD-JWT without presenting it
-  (`delivered_at_completion: false`) and carries its AP2#406 Checkout Receipt
-  `reference` as `intent_reference`. The digest is recomputed from the stored
-  SD-JWT and matches. Result: `supported` / `pass`.
+  (`delivered_at_completion: false`) and carries its
+  `network.luca.ap2.checkout-mandate.1` value as `intent_reference`. The digest
+  is recomputed from the stored SD-JWT and matches. Result: `supported` / `pass`.
 - `ucp-platform-held-checkout-mandate-matches-checkout-receipt-reference`:
   `intent_reference.value` equals the Checkout Receipt `reference`, both
   recomputed from the stored SD-JWT. Result: `supported` / `pass`.
@@ -202,23 +202,20 @@ true and `intent_reference` is also present, the row is `violated` / `fail`,
   and trailing `~`. Result: `violated` / `fail`,
   `intent_reference_digest_mismatch`.
 - `ucp-platform-held-checkout-mandate-digest-hex-encoded`:
-  `intent_reference.value` is the AP2#406 digest encoded as lowercase hex
-  instead of base64url. Result: `violated` / `fail`,
+  `intent_reference.value` is the digest encoded as lowercase hex instead of
+  base64url. Result: `violated` / `fail`,
   `intent_reference_encoding_mismatch`.
 
-Scheme `org.botvow.fixture.ap2-checkout-receipt-reference`:
-
-This is a BotVow fixture identifier. It mirrors
-[AP2#406](https://github.com/google-agentic-commerce/AP2/pull/406). UCP and AP2
-have not defined this scheme name.
+Scheme `network.luca.ap2.checkout-mandate.1`, published by Luca at
+<https://luca.network/ucp/schemes/ap2-checkout-mandate/>. The scheme page
+states that these are the AP2#406 Checkout Receipt `reference` bytes:
 
 - The stored Checkout Mandate is an SD-JWT at
   `policy.ap2_mandates_extension.checkout_mandate_sd_jwt`.
-- The issuer-signed JWT is the last `~~` segment of that presentation, up to
-  its first `~`. Disclosures, the trailing `~`, and any KB-JWT after that
-  first `~` are excluded.
-- `value` is SHA-256 over that issuer-signed JWT compact serialization
-  (`header.payload.signature`), encoded as base64url without `=` padding.
+- The issuer-signed JWT is selected as
+  `presentation.rsplit("~~", 1)[-1].split("~", 1)[0]`.
+- `value` is SHA-256 over the ASCII bytes of that issuer-signed JWT, encoded
+  as base64url without `=` padding (43 characters).
 - The Checkout Receipt fixture field `reference` uses the same bytes, hash
   and encoding.
 
@@ -356,12 +353,40 @@ The total of purchases under one standing intent and the reuse of one nonce are
 outside these vectors; the scheme checks them against the company's full set of
 records.
 
+## Scheme `network.luca.ap2.checkout-mandate.1` (S01-S05, C01-C17)
+
+Luca published this scheme and 22 vectors at
+<https://luca.network/ucp/schemes/ap2-checkout-mandate/>.
+
+The vectors file is vendored byte for byte as
+[`luca-ap2-checkout-mandate-1.vectors.json`](luca-ap2-checkout-mandate-1.vectors.json).
+SHA-256:
+
+```
+2e7da80e83599ec7ee0b49c1f548e500513d64c17c9c206fb6b3e907ed6e1d7f
+```
+
+The retrieval record is
+[`luca-ap2-checkout-mandate-1.manifest.json`](luca-ap2-checkout-mandate-1.manifest.json)
+(source URL, retrieval date 2026-12-30, SHA-256 of the downloaded bytes).
+
+These 22 cases are **not** rows of `vectors.json`. Five selection cases
+(S01-S05) check
+`presentation.rsplit("~~", 1)[-1].split("~", 1)[0]`. Seventeen cases
+(C01-C17) report `reference_check`, `in_force_check` and `coverage_check`.
+The checker reads `id` and `input` only.
+
+Replay result: 22/22.
+
 ```bash
 python3 scripts/run_ucp_1311_vectors.py --table
 python3 scripts/run_ucp_1311_vectors.py --luca-only --table
+python3 scripts/run_ucp_1311_vectors.py --luca-ap2-only --table
 python3 scripts/run_ucp_1311_vectors.py --no-luca --table
 ```
 
-`--table` prints the 57 fixture rows, then the 19 Luca cases, and ends with
-`# passed: 57/57`, `# luca passed: 19/19` and `# total passed: 76/76`.
-`--json` keeps `count` at 57 and adds `luca`, `total_passed` and `total_count`.
+`--table` prints the 57 fixture rows, then the 19 SPR cases, then the 22 AP2
+Checkout Mandate cases, and ends with `# passed: 57/57`, `# luca passed: 19/19`,
+`# luca ap2 passed: 22/22` and `# total passed: 98/98`.
+`--json` keeps `count` at 57 and adds `luca`, `luca_ap2`, `total_passed` and
+`total_count`.
