@@ -46,11 +46,11 @@ class DevPageTests(unittest.TestCase):
             self.assertIn(f'id="{tab_id}"', html)
         self.assertEqual(html.count('class="qs-copy"'), 5)
         self.assertIn("pip install \"botvow[pq]\"", html)
-        self.assertIn("go get github.com/Santiago1971/botvow/go/botvow@v0.6.0", html)
-        self.assertIn("botvow/releases/download/v0.6.0/botvow-linux-amd64", html)
+        self.assertIn("go get github.com/Santiago1971/botvow/go/botvow@v0.6.1", html)
+        self.assertIn("botvow/releases/download/v0.6.1/botvow-linux-amd64", html)
         self.assertIn("cargo test --release", html)
         self.assertIn("npx botvow verify", html)
-        self.assertIn("Santiago1971/botvow@v0.6.0", html)
+        self.assertIn("Santiago1971/botvow@v0.6.1", html)
         self.assertIn("trusted-keys: trust/allowed.json", html)
         self.assertIn("SignMiddleware", html)
         self.assertIn("/js/dev.js", html)
@@ -85,8 +85,8 @@ class DevPageTests(unittest.TestCase):
             "dev.prov.p",
         ):
             self.assertEqual(strings.count(f"'{key}'"), 3, key)
-        self.assertEqual(strings.count("v0.6.0 · Código aberto (Apache-2.0)"), 1)
-        self.assertEqual(strings.count("v0.6.0 · Open source (Apache-2.0)"), 2)
+        self.assertEqual(strings.count("v0.6.1 · Código aberto (Apache-2.0)"), 1)
+        self.assertEqual(strings.count("v0.6.1 · Open source (Apache-2.0)"), 2)
 
     def test_copy_rules(self):
         blobs = [

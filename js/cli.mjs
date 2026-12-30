@@ -20,9 +20,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 function readVersion() {
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(HERE, "..", "package.json"), "utf8"));
-    return pkg.version || "0.6.0";
+    return pkg.version || "0.6.1";
   } catch {
-    return "0.6.0";
+    return "0.6.1";
   }
 }
 

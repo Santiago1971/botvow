@@ -81,7 +81,7 @@ handler := botvow.VerifyMiddleware(botvow.VerifyConfig{TrustStore: store})(
 From `go/botvow`:
 
 ```bash
-CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.6.0" ./cmd/botvow
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.6.1" ./cmd/botvow
 ./botvow --version
 ./botvow verify ../../examples/bot2bot-log.json
 ./botvow chain ../../examples/bot2bot-log.json --json
