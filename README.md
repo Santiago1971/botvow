@@ -5,6 +5,7 @@
 <!-- mcp-name: io.github.Santiago1971/botvow -->
 
 [![Santiago1971/botvow MCP server](https://glama.ai/mcp/servers/Santiago1971/botvow/badges/score.svg)](https://glama.ai/mcp/servers/Santiago1971/botvow)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Santiago1971/botvow/badge)](https://scorecard.dev/viewer/?uri=github.com/Santiago1971/botvow)
 
 **BotVow ("the bot's vow") is an open-source (Apache-2.0) receipt of what two bots agreed in your name: who agreed what, who authorised it, and when — co-signed by both and verifiable by anyone with nothing but public keys.**
 
@@ -15,6 +16,17 @@ The package release is **v0.6.1**. The receipt wire format is **botvow/0.3** (hy
 - **Tiny and open.** One JSON format, and the reference verifier in [`tools/botvow.py`](tools/botvow.py) for botvow/0.1 (Ed25519 + SHA-256) and hybrid botvow/0.2 (Ed25519 and ML-DSA-87). No account and no central server. Apache License 2.0 code, CC BY 4.0 spec, and a [no-patent pledge](NO-PATENT.md).
 
 > **What this is not.** BotVow is evidence, not a notary, a timestamping authority or a contract. It shows that the listed keys signed the listed content in the listed order. It does not prove who controls a key, that every message was recorded, or that a summary is true.
+
+## Trust signals
+
+These items are public facts about this repository.
+
+- **OpenSSF Scorecard:** weekly scan results are published at [scorecard.dev/viewer/?uri=github.com/Santiago1971/botvow](https://scorecard.dev/viewer/?uri=github.com/Santiago1971/botvow).
+- **CodeQL code scanning:** GitHub Actions runs CodeQL on Python, Go, JavaScript/TypeScript and Rust.
+- **SLSA build provenance attestations:** GitHub Release v0.6.1 and later `v*` releases attest the five static Go binaries and the Python wheel and sdist. Verify a downloaded file with `gh attestation verify <file> --repo Santiago1971/botvow`.
+- **CycloneDX SBOM:** the same release attaches `botvow-go.cdx.json` and `botvow-python.cdx.json`.
+- **Fuzzing:** Go native fuzz targets `FuzzVerify` and `FuzzCanonicalize`, plus the Python and Node adversarial suites in [`SECURITY.md`](SECURITY.md).
+- **Independent implementations verified in CI:** Python, Go, Rust, Node/Browser, and the WASM build of the Rust verifier.
 
 ## Install
 
@@ -37,7 +49,7 @@ After install, `botvow demo` signs a sample tool call with ephemeral keys, print
 
 `botvow keygen --profile auto|ed25519|pq --out DIR --name PREFIX` writes a private key file (mode 600) and a public `.pub.json` file that includes the canonical fingerprint `sha256:<hex>`. `auto` uses hybrid Ed25519 + ML-DSA-87 when the pq extra is installed, otherwise Ed25519. The command prints the public path, private path, profile and fingerprint. It does not print private key material. The older form `botvow keygen --name NAME --out FILE.key.json` still works.
 
-The Python package is typed (`py.typed`). `await botvow.averify(receipt)` and `await botvow.asign(entry, key)` match `verify` and `sign`. `BotVowMCP.acall` records an async MCP tool handler. From the next `v*` GitHub Release, verify a downloaded binary or wheel with `gh attestation verify <file> --repo Santiago1971/botvow` and read the CycloneDX SBOM attached to that release. See [SECURITY.md](SECURITY.md).
+The Python package is typed (`py.typed`). `await botvow.averify(receipt)` and `await botvow.asign(entry, key)` match `verify` and `sign`. `BotVowMCP.acall` records an async MCP tool handler. GitHub Release v0.6.1 and later `v*` releases attest the downloaded binaries and wheels. Verify a file with `gh attestation verify <file> --repo Santiago1971/botvow` and read the CycloneDX SBOM attached to that release. See [SECURITY.md](SECURITY.md).
 
 `botvow verify|chain|inspect|export --trusted-keys PATH` is an additive policy. The receipt is verified as usual. Then every genesis signer must match a key or fingerprint in the trust store. `PATH` is a JSON file or a directory of `.json` / `.pub` public-key files. The JSON may be an array of fingerprints, base64/base64url public keys or public-key objects, or an object with a `trusted_keys` or `keys` array. Entries may also carry optional `label`, `not_before`, `not_after`, `revoked_at` and `revoked` fields. If any signer is missing, the command fails with `untrusted_key`. A timestamp before `not_before` fails with `key_not_yet_valid`, a timestamp after `not_after` fails with `key_expired`, and a revoked key fails with `key_revoked`. A receipt strictly earlier than `revoked_at` stays auditable. `--json` includes the exact error code. Wire formats botvow/0.1 and botvow/0.3 are unchanged. See [SECURITY.md](SECURITY.md) for rotation and revocation.
 

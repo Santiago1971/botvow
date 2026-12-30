@@ -1,0 +1,49 @@
+name: Interop vector request
+description: Propose a new offline interoperability or conformance vector.
+title: "[interop] "
+labels: ["interop"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to request a new offline vector. Do not paste private keys
+        or personal data. Security reports belong in SECURITY.md, not here.
+  - type: input
+    id: implementation
+    attributes:
+      label: Implementation
+      description: Which verifier or signer should the vector cover?
+      placeholder: Python, Go, Rust, Node / Browser, WASM, or a third-party verifier
+    validations:
+      required: true
+  - type: dropdown
+    id: wire_format
+    attributes:
+      label: Wire format
+      options:
+        - botvow/0.1
+        - botvow/0.3
+        - both botvow/0.1 and botvow/0.3
+    validations:
+      required: true
+  - type: textarea
+    id: inputs
+    attributes:
+      label: Inputs
+      description: Receipt JSON, mandate pair, or a public fixture path. No private keys.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected verdict or error code
+      description: For example VERIFY OK, REJECTED, untrusted_key, or MANDATE OK.
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: Reference link
+      description: SPEC.md section, public issue, or other public source.
+    validations:
+      required: true

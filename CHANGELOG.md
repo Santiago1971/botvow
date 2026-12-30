@@ -4,6 +4,10 @@
 
 Package release. The botvow/0.1 and botvow/0.3 wire formats are unchanged. There are no format or breaking API changes.
 
+Sprint 20:
+
+- **Trust signals:** OpenSSF Scorecard workflow and README badge, CodeQL for Python, Go, JavaScript/TypeScript and Rust, Dependabot, CODEOWNERS, issue forms, SHA-pinned GitHub Actions, and a Trust signals section on the README and `/dev/` (PT/EN/FR). Receipt wire formats remain botvow/0.3 and botvow/0.1.
+
 Sprint 18:
 
 - **Typed Python SDK:** [`tools/botvow/`](tools/botvow/) ships `py.typed`. Public wrappers, `mcp_middleware` and the independent framework adapters carry type hints. CI runs `mypy --strict` on that public surface. `averify` and `asign` match the sync `verify` and `sign` path. `BotVowMCP` awaits async tool handlers; the sync `call` path is unchanged.
