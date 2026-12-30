@@ -77,7 +77,11 @@ npx botvow demo
 # ./botvow verify ../../examples/bot2bot-log.json
 # ./botvow chain ../../receipts/ --json
 # ./botvow inspect ../../examples/bot2bot-log.json --json
-# go run ./cmd/botvow-verify verify ../../receipts/ --json</code></pre>
+# go run ./cmd/botvow-verify verify ../../receipts/ --json
+# Rust, from rust/botvow:
+# cargo build --release
+# ./target/release/botvow-verify verify ../../examples/bot2bot-log.json
+# ./target/release/botvow-verify verify ../../docs/verify/examples/valid-chain.json --trusted-keys ./trust.json --json</code></pre>
   <p data-i18n="dev.a2a.p">O exemplo examples/a2a-receipts/ troca um recibo BotVow numa chamada A2A JSON-RPC tasks/send em 127.0.0.1. O agente receptor verifica o recibo offline antes de aceitar o resultado e recusa uma cópia adulterada. É um exemplo independente do padrão JSON-RPC público; não há afiliação nem apoio da Google ou da Linux Foundation. python3 examples/a2a-receipts/demo.py</p>
   <p><a href="https://github.com/Santiago1971/botvow/tree/main/examples/a2a-receipts">examples/a2a-receipts</a></p>
   <p data-i18n="dev.batch.p">A verificação em lote aceita um directório de ficheiros .json ou vários caminhos numa só invocação. --json imprime total, valid, rejected, o resultado por ficheiro e elapsed_ms. O código de saída é 0 só quando todos os recibos são válidos.</p>
@@ -143,7 +147,7 @@ result = search.invoke({"q": "mug"})</code></pre>
 
 <section aria-labelledby="benchmarks">
   <h2 id="benchmarks" data-i18n="dev.bench.h2">Benchmarks</h2>
-  <p data-i18n="dev.bench.p">python3 benchmarks/run.py mede criação e verificação offline em Python, Node.js e Go. Os números de uma execução estão em docs/BENCHMARKS.md.</p>
+  <p data-i18n="dev.bench.p">python3 benchmarks/run.py mede criação e verificação offline em Python, Node.js e Go. cargo run --release --example bench_conformance em rust/botvow mede os 38 vectores em Rust. Os números de uma execução estão em docs/BENCHMARKS.md.</p>
   <pre><code>python3 benchmarks/run.py
 python3 benchmarks/run.py --quick</code></pre>
   <p><a href="https://github.com/Santiago1971/botvow/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a></p>
@@ -151,10 +155,11 @@ python3 benchmarks/run.py --quick</code></pre>
 
 <section aria-labelledby="conformance">
   <h2 id="conformance" data-i18n="dev.kit.h2">Kit de conformidade</h2>
-  <p data-i18n="dev.kit.p">38 vectores offline: 28 verify e 10 check-mandate. A matriz Python, Node, Browser e Go (38/38) está em /spec/.</p>
+  <p data-i18n="dev.kit.p">38 vectores offline: 28 verify e 10 check-mandate. A matriz Python, Node, Browser, Go e Rust (38/38) está em /spec/. rust/botvow é a 4.ª implementação independente verificada em CI (Python, Node.js, Go, Rust).</p>
   <pre><code>python3 conformance/run.py
 node conformance/run.mjs
-cd go/botvow &amp;&amp; go test ./...</code></pre>
+cd go/botvow &amp;&amp; go test ./...
+cd rust/botvow &amp;&amp; cargo test --release</code></pre>
 </section>
 
 <section aria-labelledby="revogacao">

@@ -20,6 +20,12 @@ Idiomatic Go in-process benches:
 cd go/botvow && go test -bench=BenchmarkVerify -benchmem -count=1
 ```
 
+Rust in-process conformance timing (`--release`):
+
+```bash
+cd rust/botvow && cargo run --release --example bench_conformance
+```
+
 ## Environment
 
 | Item | Value |
@@ -31,6 +37,7 @@ cd go/botvow && go test -bench=BenchmarkVerify -benchmem -count=1
 | cryptography | 51.0.1 |
 | Node.js | v24.24.0 |
 | Go | go1.22.2 linux/amd64 |
+| Rust | rustc 1.101.0 (4fe83d837 2026-12-22) |
 
 Keys were generated at runtime. No private key file is stored in this repository.
 
@@ -41,6 +48,7 @@ Keys were generated at runtime. No private key file is stored in this repository
 | Python (`tools/botvow.py`) | yes, botvow/0.1 and botvow/0.3 | yes | sign and verify (`cryptography`) | sign and verify (`cryptography`) |
 | Node.js (`js/botvow-sign.mjs`, `js/botvow.mjs`) | yes, botvow/0.1 and botvow/0.3 | yes | sign and verify (`node:crypto`) | sign and verify (vendored noble ML-DSA-87) |
 | Go (`go/botvow`) | yes, botvow/0.1 and botvow/0.3 | yes, botvow/0.1, 0.2 and 0.3 | sign and verify (standard library) | sign and verify (local ML-DSA-87) |
+| Rust (`rust/botvow`) | no signing API | yes, botvow/0.1, 0.2 and 0.3 | verify only (`ed25519-dalek`) | verify only (`fips204`, pure Rust) |
 
 botvow/0.3 receipts are hybrid: every party signs with Ed25519 and ML-DSA-87.
 
@@ -53,6 +61,7 @@ One timed pass over every vector in `conformance/manifest.json` (28 `verify` + 1
 | Python | 38/38 | 119.067 | 3.133 |
 | Node.js | 38/38 | 844.324 | 22.219 |
 | Go | 38/38 | 263.361 | 6.931 |
+| Rust | 38/38 | 121.257 | 3.191 |
 
 ## Diagnosis: Go vs Python botvow/0.3 verify
 
@@ -172,7 +181,7 @@ Go does not create BotVow receipts. ML-DSA-87 verify is included in the botvow/0
 
 Each in-process operation is warmed up, then timed in a loop. Latency samples are the per-call wall times. p50 and p95 are linear-interpolated percentiles of those samples, in microseconds. Throughput is iterations divided by total loop time. Receipt create includes co-signing a sealed four-entry chain. Receipt verify is a full offline verification of that chain.
 
-The conformance table times one in-process pass over all 38 official vectors after an optional warmup pass. `--quick` skips that warmup and still requires 38/38.
+The conformance table times one in-process pass over all 38 official vectors after an optional warmup pass. `--quick` skips that warmup and still requires 38/38. The Rust row is one `--release` pass of `cargo run --release --example bench_conformance` on this VM after a warmup pass.
 
 CLI rows start one process per iteration. Go `testing.B` numbers come from `go test -bench`.
 
