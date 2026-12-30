@@ -174,6 +174,10 @@ def validate_markdown(path=DRAFT):
         errors.append("draft must describe hybrid Ed25519 + ML-DSA-87")
     if "package version 0.5.1" not in text:
         errors.append("draft must name BotVow package version 0.5.1")
+    if "RFC 7942" not in text and "{{RFC7942}}" not in text:
+        errors.append("draft must include an RFC 7942 Implementation Status section")
+    if "please remove this section before publication" not in text.lower():
+        errors.append("draft must include the RFC 7942 note to the RFC Editor")
     if "0.3.3" in text:
         errors.append("draft still mentions package version 0.3.3")
 

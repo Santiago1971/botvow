@@ -152,7 +152,14 @@ fn split_decimal(rest: &str) -> (String, i32) {
             whole.len() as i32
         };
         let digits = digits.trim_start_matches('0');
-        (if digits.is_empty() { "0".into() } else { digits.into() }, n)
+        (
+            if digits.is_empty() {
+                "0".into()
+            } else {
+                digits.into()
+            },
+            n,
+        )
     } else {
         (rest.to_string(), rest.len() as i32)
     }

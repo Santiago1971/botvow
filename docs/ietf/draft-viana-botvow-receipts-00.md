@@ -75,6 +75,19 @@ informative:
       org: BotVow contributors
     date: 2026
     target: https://github.com/Santiago1971/botvow/tree/main/conformance
+  RFC7942:
+  BOTVOW-JCS:
+    title: "BotVow RFC 8785 JCS vectors"
+    author:
+      org: BotVow contributors
+    date: 2026
+    target: https://github.com/Santiago1971/botvow/blob/main/tests/jcs_vectors.json
+  BOTVOW-TRUST:
+    title: "BotVow trust-store lifecycle vectors"
+    author:
+      org: BotVow contributors
+    date: 2026
+    target: https://github.com/Santiago1971/botvow/blob/main/tests/trust_store_vectors.json
 
 --- abstract
 
@@ -194,6 +207,27 @@ strict subset of the JSON Canonicalization Scheme {{RFC8785}}.
 Floating-point numbers MUST NOT appear in a receipt. Amounts in the
 purchase-mandate application profile are integers in minor currency
 units.
+
+## RFC 8785 Interoperability Notes
+
+Independent implementations in Python, Node.js, Go and Rust produce the
+same canonical bytes for the shared JCS vectors {{BOTVOW-JCS}}. Two
+edge cases showed up while those implementations were aligned.
+
+Object keys are ordered by UTF-16 code units, not by Unicode scalar
+values and not by UTF-8 bytes. A non-BMP character such as U+1F600
+encodes as the surrogate pair U+D83D U+DE00. That pair sorts before
+U+E000 and before U+FFFF. An implementation that sorted keys as UTF-8
+or as code points would emit a different digest and break every
+signature over that object.
+
+Integer-like object keys are still strings. RFC 8785 sorts `"10"`
+before `"2"` because `"1"` is less than `"2"`. A JavaScript engine that
+enumerates object keys may present integer-like keys in numeric order.
+A BotVow canonicalizer MUST ignore that host enumeration order and sort
+the keys as strings. The shared vectors include both the non-BMP
+ordering cases and the `"10"` / `"2"` case, and CI checks that Python,
+Node.js, Go and Rust emit the same bytes and the same SHA-256.
 
 # Signatures and Hash Chaining
 
@@ -392,6 +426,33 @@ have it.
 The optional RFC 3161 sidecar depends on the chosen TSA. TSA signatures
 today typically use RSA or ECDSA, which are also quantum-vulnerable.
 
+An implementation MAY apply an additive `--trusted-keys` policy after
+cryptographic verification. The receipt format does not change. Every
+genesis signer MUST then match a pinned public key or a
+`sha256:<hex>` fingerprint. A missing signer fails with
+`untrusted_key`. Key pinning does not bind a key to a real
+organisation.
+
+A trust-store entry MAY carry `not_before` and `not_after`. A receipt
+timestamp before `not_before` fails with `key_not_yet_valid`. A
+timestamp after `not_after` fails with `key_expired`. Overlapping
+windows let an operator rotate from an old key to a new key without
+making handover receipts unverifiable.
+
+Revocation in a trust store is distinct from a botvow/0.3 `revoke`
+entry. `revoked: true` with no `revoked_at` rejects every timestamp
+from that key with `key_revoked`. `revoked_at` rejects a receipt at
+that instant or later, and a receipt strictly earlier than `revoked_at`
+stays auditable. Immediate `revoked: true` is the fail-closed choice
+when every receipt from the key must fail. `revoked_at` preserves
+historical audit of receipts signed before the compromise time.
+
+The repository runs continuous adversarial checks. The Go verifier
+ships native fuzz targets `FuzzVerify` and `FuzzCanonicalize`. Python
+and Node run shared adversarial suites that feed truncated JSON,
+corrupt signatures, algorithm confusion, broken hash links and hostile
+objects. A hostile document MUST be rejected with a structured error.
+
 # IANA Considerations
 
 This document has no IANA actions.
@@ -415,9 +476,47 @@ The vector files are licensed CC BY 4.0. They are listed in
 
 # Implementation Status
 
-Reference implementations exist in Python, Node.js, a browser Web
-Crypto verifier, and Go. They are independent checks of the same
-offline rules. This section is informational.
+This section records the implementation status of this document at the
+time of writing, in the manner of {{RFC7942}}. It is informational.
+
+Note to RFC Editor: please remove this section before publication.
+
+Four independent implementations are checked in CI against the same
+offline rules. Receipt wire formats remain botvow/0.1, botvow/0.2 and
+botvow/0.3. The package version documented here is 0.5.1.
+
+Python:
+: The reference signer, verifier, CLI and MCP adapters live in the
+  BotVow repository. `python3 tools/botvow.py verify` and
+  `check-mandate` are the reference commands. Licence: Apache-2.0.
+
+Go:
+: `go/botvow` is a standard-library, CGO-free signer, verifier and
+  chain auditor, with a static CLI. Licence: Apache-2.0.
+
+Node.js / TypeScript / Browser:
+: `js/` contains the Node verifier, strict `.d.ts` declarations, the
+  `npx botvow` CLI, and a 100% client-side browser playground.
+  Licence: Apache-2.0.
+
+Rust:
+: `rust/botvow` is a pure-Rust signer, verifier and chain auditor.
+  It generates keys and signs botvow/0.1 and botvow/0.3 receipts, and
+  `audit_chain` checks hash continuity, forks, duplicates, time order
+  and optional `--trusted-keys` lifecycle errors. Licence: Apache-2.0.
+
+Coverage shared by those implementations:
+
+- 38/38 offline conformance vectors {{BOTVOW-CONF}}
+- 25 valid and 7 reject RFC 8785 JCS vectors {{BOTVOW-JCS}}
+- 9/9 trust-store lifecycle vectors {{BOTVOW-TRUST}}
+- reproducible conformance benchmarks
+- 4-way bidirectional interoperability: a receipt signed in Rust for
+  botvow/0.1 and botvow/0.3 verifies in Python, Go, Node.js and Rust,
+  and a 1-character tamper is rejected by all four
+
+No implementation listed here needs a private key or a network call to
+verify a receipt.
 
 # Acknowledgements
 

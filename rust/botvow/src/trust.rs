@@ -266,7 +266,10 @@ fn party_mldsa87(party: &serde_json::Map<String, Value>) -> Option<Vec<u8>> {
     None
 }
 
-fn apply_lifecycle(entry: &mut TrustEntry, source: &serde_json::Map<String, Value>) -> Result<(), String> {
+fn apply_lifecycle(
+    entry: &mut TrustEntry,
+    source: &serde_json::Map<String, Value>,
+) -> Result<(), String> {
     if let Some(raw) = source.get("label") {
         if !raw.is_null() {
             let Some(text) = raw.as_str() else {
@@ -276,7 +279,9 @@ fn apply_lifecycle(entry: &mut TrustEntry, source: &serde_json::Map<String, Valu
         }
     }
     for field in ["not_before", "not_after", "revoked_at"] {
-        let Some(raw) = source.get(field) else { continue };
+        let Some(raw) = source.get(field) else {
+            continue;
+        };
         if raw.is_null() {
             continue;
         }
@@ -327,7 +332,9 @@ fn ingest_entry(store: &mut TrustStore, entry: &Value) -> Result<(), String> {
                         }
                     }
                 }
-                if !item.fingerprints.is_empty() || !item.prefixes.is_empty() || !item.keys.is_empty()
+                if !item.fingerprints.is_empty()
+                    || !item.prefixes.is_empty()
+                    || !item.keys.is_empty()
                 {
                     store.entries.push(item);
                 }

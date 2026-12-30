@@ -25,7 +25,8 @@ struct Case {
 
 #[test]
 fn trust_store_vectors_parity() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/trust_store_vectors.json");
+    let path =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/trust_store_vectors.json");
     let raw = fs::read_to_string(&path).unwrap();
     assert!(!raw.contains("privkey") && !raw.contains("pq_privkey"));
     let vectors: VectorFile = serde_json::from_str(&raw).unwrap();
@@ -39,7 +40,11 @@ fn trust_store_vectors_parity() {
         let receipt_bytes = serde_json::to_vec(receipt).unwrap();
         let result = verify_with_trust_store(&receipt_bytes, &store).unwrap();
         if case.expect == "pass" {
-            assert!(result.ok, "{} expected pass, errors {:?}", case.id, result.errors);
+            assert!(
+                result.ok,
+                "{} expected pass, errors {:?}",
+                case.id, result.errors
+            );
             continue;
         }
         assert!(!result.ok, "{} expected fail {:?}", case.id, case.error);

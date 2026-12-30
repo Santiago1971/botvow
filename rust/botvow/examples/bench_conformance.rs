@@ -43,15 +43,20 @@ fn main() {
 fn run_all(root: &PathBuf, man: &Manifest) -> (usize, usize) {
     let mut passed = 0;
     for vec in &man.vectors {
-        let files = vec.files.clone().unwrap_or_else(|| {
-            vec.file.clone().map(|f| vec![f]).unwrap_or_default()
-        });
+        let files = vec
+            .files
+            .clone()
+            .unwrap_or_else(|| vec.file.clone().map(|f| vec![f]).unwrap_or_default());
         let blobs: Vec<Vec<u8>> = files
             .iter()
             .map(|name| fs::read(root.join(name)).unwrap())
             .collect();
         let ok = if vec.category == "check-mandate" {
-            let result = if blobs.len() > 1 { blobs[1].as_slice() } else { &[] };
+            let result = if blobs.len() > 1 {
+                blobs[1].as_slice()
+            } else {
+                &[]
+            };
             check_mandate(&blobs[0], result).unwrap().ok
         } else {
             let head = vec.head.clone().unwrap_or_default();

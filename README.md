@@ -147,6 +147,12 @@ python3 tools/botvow.py export receipt.json --format otel
 # ./botvow chain ../../receipts/ --json
 # ./botvow inspect ../../examples/bot2bot-log.json
 # go run ./cmd/botvow-verify verify ../../receipts/ --json
+# from rust/botvow:
+# cargo build --release
+# ./target/release/botvow keygen --name "Rust Demo Bot A (fictional)" --out /tmp/rust-a.key.json
+# ./target/release/botvow create --key /tmp/rust-a.key.json --key /tmp/rust-b.key.json --payload-sha256 HEX --summary TEXT --spec botvow/0.1 --out /tmp/rust-receipt.json
+# ./target/release/botvow chain /tmp/rust-receipt.json
+# ./target/release/botvow-verify verify ../../examples/bot2bot-log.json
 ```
 
 Batch verify keeps one process for the whole list. Exit 0 means every receipt verified. A mixed or empty input exits 1.
@@ -176,7 +182,7 @@ cd go/botvow && go test ./...
 cd rust/botvow && cargo test --release
 ```
 
-`python3 conformance/run.py` checks the Python reference verifier (and the browser verifier where it applies). `node conformance/run.mjs` checks the independent Node.js / TypeScript verifier in [`js/botvow.mjs`](js/botvow.mjs) against all 38 vectors, with no Python and no `npm install` (Node 20+). `go test ./...` in [`go/botvow`](go/botvow/) checks the independent Go verifier against the same 38 vectors, with no third-party modules. `cargo test --release` in [`rust/botvow`](rust/botvow/) checks the fourth independent CI-verified implementation (Python, Node.js, Go, Rust) against the same 38 vectors, the RFC 8785 JCS vectors and the trust-store lifecycle vectors. A third-party verifier can load the same receipts and compare each outcome with `expect`. No vector needs a private key or a network call. See [conformance/README.md](conformance/README.md), [js/README.md](js/README.md), [go/botvow/README.md](go/botvow/README.md) and [rust/botvow/README.md](rust/botvow/README.md).
+`python3 conformance/run.py` checks the Python reference verifier (and the browser verifier where it applies). `node conformance/run.mjs` checks the independent Node.js / TypeScript verifier in [`js/botvow.mjs`](js/botvow.mjs) against all 38 vectors, with no Python and no `npm install` (Node 20+). `go test ./...` in [`go/botvow`](go/botvow/) checks the independent Go verifier against the same 38 vectors, with no third-party modules. `cargo test --release` in [`rust/botvow`](rust/botvow/) checks the fourth independent CI-verified implementation (Python, Node.js, Go, Rust) against the same 38 vectors, the RFC 8785 JCS vectors and the trust-store lifecycle vectors. The same crate signs botvow/0.1 and botvow/0.3 receipts and audits chains. `python3 -m pytest tests/test_rust_signer_interop.py` signs in Rust and verifies in Python, Go, Node and Rust. A third-party verifier can load the same receipts and compare each outcome with `expect`. No vector needs a private key or a network call. See [conformance/README.md](conformance/README.md), [js/README.md](js/README.md), [go/botvow/README.md](go/botvow/README.md) and [rust/botvow/README.md](rust/botvow/README.md). The Informational Internet-Draft is [`docs/ietf/draft-viana-botvow-receipts-00.md`](docs/ietf/draft-viana-botvow-receipts-00.md); it is prepared and is not submitted.
 
 Anyone can also check a receipt or a purchase mandate in the browser at [https://botvow.org/verify](https://botvow.org/verify). The page is offline and client-side: it uses the Web Crypto verifier in [`js/botvow-browser.mjs`](js/botvow-browser.mjs), with the same canonical JSON, chain rules and `checkMandate` as the Node verifier. The same page has a **Generate & sign receipt** playground that builds a `botvow/0.1` receipt locally with ephemeral keys ([`js/botvow-sign-browser.mjs`](js/botvow-sign-browser.mjs)). Nothing is uploaded.
 

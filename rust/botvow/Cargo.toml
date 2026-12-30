@@ -3,7 +3,7 @@ name = "botvow"
 version = "0.5.1"
 edition = "2021"
 license = "Apache-2.0"
-description = "Independent pure-Rust offline verifier for BotVow receipts."
+description = "Independent pure-Rust BotVow signer, chain auditor, and offline verifier."
 repository = "https://github.com/Santiago1971/botvow"
 readme = "README.md"
 publish = false
@@ -25,6 +25,7 @@ path = "src/bin/botvow.rs"
 base64 = "0.22"
 ed25519-dalek = { version = "2.2", default-features = false, features = ["std", "fast"] }
 fips204 = { version = "0.4.6", default-features = false, features = ["ml-dsa-87"] }
+getrandom = "0.2"
 hex = "0.4"
 regex = "1"
 ryu = "1"

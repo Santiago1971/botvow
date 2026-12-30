@@ -4,6 +4,11 @@
 
 Package release. The botvow/0.1 and botvow/0.3 wire formats are unchanged. There are no format or breaking API changes.
 
+Sprint 15:
+
+- **Pure-Rust native signer and chain auditor:** [`rust/botvow`](rust/botvow/) generates Ed25519 and hybrid ML-DSA-87 keys and signs botvow/0.1 and botvow/0.3 receipts. `audit_chain` and the CLI `chain` subcommand match Python `botvow chain` and Go `AuditChain`, including optional `--trusted-keys` lifecycle errors. `tests/test_rust_signer_interop.py` signs in Rust and verifies in Python, Go, Node and Rust, then checks that a one-character tamper is rejected. Package version stays 0.5.1.
+- **IETF Internet-Draft:** [`docs/ietf/draft-viana-botvow-receipts-00.md`](docs/ietf/draft-viana-botvow-receipts-00.md) documents RFC 7942 implementation status for the four CI-verified implementations, RFC 8785 interoperability notes, and expanded security considerations. The draft is compiled with kramdown-rfc and xml2rfc and is not submitted to the IETF Datatracker.
+
 Sprint 14:
 
 - **Rust verifier:** [`rust/botvow`](rust/botvow/) is the fourth independent CI-verified implementation (Python, Node.js, Go, Rust). It is pure Rust, verifies botvow/0.1, botvow/0.2 and botvow/0.3 receipts, checks purchase mandates, and applies the additive `--trusted-keys` lifecycle policy. `cargo test --release` runs the 38 conformance vectors, the RFC 8785 JCS vectors and the 9 trust-store lifecycle vectors. Package version stays 0.5.1.

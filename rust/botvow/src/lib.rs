@@ -1,19 +1,29 @@
 // Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
 // SPDX-License-Identifier: Apache-2.0
 
-//! Independent offline BotVow verifier: RFC 8785 canonical JSON, receipt
-//! verification for botvow/0.1, botvow/0.2 and botvow/0.3, purchase-mandate
-//! checks, and an additive trust-store policy.
+//! Independent BotVow implementation: RFC 8785 canonical JSON, native
+//! botvow/0.1 and botvow/0.3 signing, receipt verification, chain audit,
+//! purchase-mandate checks, and an additive trust-store policy.
 
+mod chain;
 mod jcs;
 mod json;
 mod mandate;
+mod sign;
 mod trust;
 mod verify;
 
+pub use chain::{
+    audit_chain, collect_receipt_paths, verify_chain_files, verify_chain_files_with_trust_store,
+    ChainReceipt, ChainReport,
+};
 pub use jcs::{canonicalize_json, has_float};
 pub use json::parse_json;
 pub use mandate::{check_mandate, MandateResult};
+pub use sign::{
+    create_sealed_receipt, generate_key_pair, load_key_file, payload_sha256_file, write_key_files,
+    write_receipt, KeyPair, ReceiptOptions,
+};
 pub use trust::{
     load_trust_store, public_key_fingerprint, receipt_trust_error, TrustStore, KEY_EXPIRED,
     KEY_NOT_YET_VALID, KEY_REVOKED, UNTRUSTED_KEY,
