@@ -15,12 +15,12 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = path.join(ROOT, "action", "verify.mjs");
-const ACTION_YML = path.join(ROOT, ".github", "actions", "node-receipts", "action.yml");
+const ACTION_YML = path.join(ROOT, "action.yml");
 
 function parseOutputs(text) {
   const out = {};
   for (const line of String(text).split(/\r?\n/)) {
-    const match = /^(valid|checked|summary)=(.*)$/.exec(line);
+    const match = /^(valid|checked|summary|verified|rejected)=(.*)$/.exec(line);
     if (match) out[match[1]] = match[2];
   }
   return out;
@@ -65,7 +65,7 @@ function test(name, fn) {
 test("action.yml is a composite action that runs action/verify.mjs via env inputs", () => {
   const yml = fs.readFileSync(ACTION_YML, "utf8");
   assert.match(yml, /using:\s*composite/);
-  assert.match(yml, /node "\$\{\{ github\.action_path \}\}\/\.\.\/\.\.\/\.\.\/action\/verify\.mjs"/);
+  assert.match(yml, /node "\$\{\{ github\.action_path \}\}\/action\/verify\.mjs"/);
   assert.match(yml, /INPUT_FILES:\s*\$\{\{ inputs\.files \}\}/);
   assert.match(yml, /INPUT_MANDATE:\s*\$\{\{ inputs\.mandate \}\}/);
   assert.match(yml, /INPUT_RESULT:\s*\$\{\{ inputs\.result \}\}/);
@@ -86,8 +86,11 @@ test("valid single receipt chain exits 0 with valid=true", () => {
   assert.equal(proc.status, 0, proc.stdout + proc.stderr);
   assert.equal(outputs.valid, "true");
   assert.equal(outputs.checked, "1");
+  assert.equal(outputs.verified, "1");
+  assert.equal(outputs.rejected, "0");
   assert.match(outputs.summary, /valid/);
-  assert.match(summaryMd, /PASS/);
+  assert.match(summaryMd, /\| File \| Result \|/);
+  assert.match(summaryMd, /OK/);
   assert.match(summaryMd, /valid-chain\.json/);
 });
 
@@ -132,8 +135,10 @@ test("tampered receipt chain exits 1 with valid=false", () => {
   assert.equal(proc.status, 1, proc.stdout + proc.stderr);
   assert.equal(outputs.valid, "false");
   assert.equal(outputs.checked, "1");
+  assert.equal(outputs.verified, "0");
+  assert.equal(outputs.rejected, "1");
   assert.match(proc.stdout, /::error file=docs\/verify\/examples\/tampered-chain\.json::/);
-  assert.match(summaryMd, /FAIL/);
+  assert.match(summaryMd, /REJECTED/);
 });
 
 test("valid mandate + result pair exits 0 with valid=true", () => {
@@ -144,7 +149,10 @@ test("valid mandate + result pair exits 0 with valid=true", () => {
   assert.equal(proc.status, 0, proc.stdout + proc.stderr);
   assert.equal(outputs.valid, "true");
   assert.equal(outputs.checked, "2");
-  assert.match(summaryMd, /PASS/);
+  assert.equal(outputs.verified, "1");
+  assert.equal(outputs.rejected, "0");
+  assert.match(summaryMd, /OK/);
+  assert.match(summaryMd, /mandate check:/);
   assert.match(summaryMd, /mandate-valid\.json/);
   assert.match(summaryMd, /mandate-result-valid\.json/);
 });
@@ -157,8 +165,11 @@ test("violated mandate + result pair exits 1 with valid=false", () => {
   assert.equal(proc.status, 1, proc.stdout + proc.stderr);
   assert.equal(outputs.valid, "false");
   assert.equal(outputs.checked, "2");
+  assert.equal(outputs.verified, "0");
+  assert.equal(outputs.rejected, "1");
   assert.match(proc.stdout, /amount_minor 6000 is greater than max_amount_minor 5000/);
-  assert.match(summaryMd, /FAIL/);
+  assert.match(summaryMd, /REJECTED/);
+  assert.match(summaryMd, /mandate check:/);
 });
 
 test("missing or empty input exits 1", () => {

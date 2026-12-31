@@ -17,12 +17,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
       - name: Verify valid sample receipt
         id: valid
         uses: ./
         with:
-          receipts: examples/action/valid.json
-          pubkeys: examples/action
+          files: examples/action/valid.json
       - name: Valid sample outputs
         env:
           VERIFIED: ${{ steps.valid.outputs.verified }}
@@ -38,7 +40,7 @@ jobs:
         continue-on-error: true
         uses: ./
         with:
-          receipts: examples/action/tampered.json
+          files: examples/action/tampered.json
       - name: Confirm tampered receipt failed
         env:
           TAMPERED_OUTCOME: ${{ steps.tampered.outcome }}
