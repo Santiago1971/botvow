@@ -204,11 +204,50 @@ def load_manifest_vectors():
     return vectors
 
 
-def generated_expect(command):
+def _reference_reasons(vector):
+    """Return verifier reason strings for one vector. Read-only. Do not print them."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import botvow as bv  # noqa: E402
+    from botvow.errors import allowlisted_code, classify  # noqa: E402
+
+    paths = vector_paths(vector)
+    receipts = []
+    for path in paths:
+        with open(path, encoding="utf-8") as fh:
+            receipts.append(json.load(fh))
+    if vector.get("category") == "check-mandate":
+        reasons = bv.check_mandate(receipts if len(receipts) > 1 else receipts[0])
+    else:
+        reasons = bv.verify(receipts[0], vector.get("head"))
+    return reasons, classify, allowlisted_code
+
+
+def print_reference_rejections(vectors, generated):
+    """Print vector id, allowlisted code and a static hint. Never print receipt fields."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    from botvow.errors import public_summary  # noqa: E402
+
+    rejected = [vector for vector in vectors if generated.get(vector["id"]) == "REJECTED"]
+    if not rejected:
+        return
+    print("REJECTED vectors (reference verifier):")
+    for vector in rejected:
+        reasons, classify, allowlisted_code = _reference_reasons(vector)
+        vector_id = str(vector["id"])
+        if not reasons:
+            print(f"- {vector_id}: REJECTED with no reason string")
+            continue
+        code = allowlisted_code(classify(reasons[0]))
+        print(f"- {vector_id} {public_summary(code)}")
+
+
+def generated_expect(command, explain=False):
     vectors = load_manifest_vectors()
     out = {}
     for vector in vectors:
         out[vector["id"]] = run_command(vector, command)
+    if explain:
+        print_reference_rejections(vectors, out)
     return out
 
 
@@ -266,7 +305,8 @@ def main(argv=None):
         if command is None:
             require_reference_runtime()
             command = [sys.executable, TOOL]
-        generated = generated_expect(command)
+        explain = command == [sys.executable, TOOL]
+        generated = generated_expect(command, explain=explain)
         if args.write:
             with open(EXPECT, "w", encoding="utf-8") as fh:
                 json.dump(generated, fh, indent=2, sort_keys=True)

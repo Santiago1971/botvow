@@ -147,6 +147,8 @@ class DevPageTests(unittest.TestCase):
             "hero.qs.examples",
             "dev.challenge.h2",
             "dev.challenge.p",
+            "dev.errors.p",
+            "dev.errors.link",
         ):
             self.assertEqual(strings.count(f"'{key}'"), 3, key)
         self.assertEqual(strings.count("v0.6.1 · Código aberto (Apache-2.0)"), 1)
@@ -320,6 +322,12 @@ class SiteReadmeBoardTests(unittest.TestCase):
         self.assertIn("External verifier challenge", strings)
         self.assertIn("Desafio do verificador externo", html)
         self.assertIn("Défi du vérificateur externe", strings)
+        self.assertIn("docs/errors.md", readme)
+        self.assertIn("docs/errors.md", html)
+        self.assertIn("https://github.com/Santiago1971/botvow/blob/main/docs/errors.md", html)
+        self.assertIn("Verification error codes: docs/errors.md", strings)
+        self.assertIn("Códigos de erro da verificação: docs/errors.md", html)
+        self.assertIn("Codes d’erreur de vérification : docs/errors.md", strings)
 
     def test_challenge_check_error_output(self):
         missing = subprocess_check("--verifier")

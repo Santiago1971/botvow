@@ -55,6 +55,7 @@ from botvow_trust import (
     load_trust_store,
     public_key_fingerprint,
 )
+from botvow.errors import attach_codes, format_error, format_errors
 
 __version__ = "0.6.1"
 SPEC = "botvow/0.1"
@@ -1644,7 +1645,7 @@ def verify_result(log: Any, expected_head: str | None = None) -> dict[str, Any]:
     revocations, refs = ([], [])
     if spec == SPEC_V3:
         revocations, refs = collect_report(log)
-    return {
+    return attach_codes({
         "ok": not errs,
         "errors": errs,
         "head": cov["head_hash"],
@@ -1654,7 +1655,7 @@ def verify_result(log: Any, expected_head: str | None = None) -> dict[str, Any]:
         "spec": spec if isinstance(spec, str) else None,
         "revocations": revocations,
         "refs": refs,
-    }
+    })
 
 def matching_refs(log, digest):
     found = []
@@ -2174,7 +2175,7 @@ def cmd_check_mandate(args):
     errors = check_mandate(logs)
     if errors:
         print("REJECTED")
-        for err in errors:
+        for err in format_errors(errors):
             print(" - " + err)
         return 1
     print("MANDATE OK")
@@ -2504,7 +2505,7 @@ def verify_receipt_file(path: str, expected_head: str | None = None, trust_store
     try:
         log = load_json(path)
     except (OSError, ValueError, json.JSONDecodeError) as e:
-        return {
+        return attach_codes({
             "ok": False,
             "errors": [str(e)],
             "head": None,
@@ -2515,14 +2516,15 @@ def verify_receipt_file(path: str, expected_head: str | None = None, trust_store
             "revocations": [],
             "refs": [],
             "log": None,
-        }
+        })
     dumped = json.dumps(log)
     if "privkey" in dumped:
-        result = _privkey_reject_result()
+        result = attach_codes(_privkey_reject_result())
         result["log"] = log
         return result
     result = verify_result(log, expected_head)
     result = apply_trust_store(result, log, trust_store)
+    result = attach_codes(result)
     result["log"] = log
     return result
 
@@ -2556,22 +2558,23 @@ def cmd_verify_batch(paths, problems, json_out=False, trust_store=None):
     results = []
     for path in paths:
         one = verify_receipt_file(path, trust_store=trust_store)
-        results.append({
+        row = {
             "file": path,
             "ok": bool(one.get("ok")),
             "errors": list(one.get("errors") or []),
             "head": one.get("head"),
             "spec": one.get("spec"),
             "error": one.get("error"),
-        })
+        }
+        results.append(attach_codes(row) if not row["ok"] else row)
     for problem in problems:
-        results.append({
+        results.append(attach_codes({
             "file": problem.split(":", 1)[0],
             "ok": False,
             "errors": [problem],
             "head": None,
             "spec": None,
-        })
+        }))
     results.sort(key=lambda row: row["file"])
     elapsed_ms = (time.perf_counter() - started) * 1000.0
     valid = sum(1 for row in results if row["ok"])
@@ -2592,7 +2595,7 @@ def cmd_verify_batch(paths, problems, json_out=False, trust_store=None):
                 print(f"VERIFY OK  {row['file']}")
             else:
                 print(f"REJECTED   {row['file']}")
-                for err in row["errors"]:
+                for err in format_errors(row["errors"]):
                     print(" - " + err)
     if payload["total"] == 0 or rejected:
         return 1
@@ -2601,32 +2604,32 @@ def cmd_verify_batch(paths, problems, json_out=False, trust_store=None):
 def cmd_verify(args):
     files = list(getattr(args, "files", None) or ([args.file] if getattr(args, "file", None) else []))
     if not files:
-        print("error: verify needs a receipt file, a list of files, or a directory", file=sys.stderr)
+        print(format_error("verify needs a receipt file, a list of files, or a directory"), file=sys.stderr)
         return 1
     batch = len(files) > 1 or any(os.path.isdir(p) for p in files)
     if batch:
         if args.head:
-            print("error: --head applies to a single receipt file", file=sys.stderr)
+            print(format_error("--head applies to a single receipt file"), file=sys.stderr)
             return 1
         paths, problems = collect_verify_paths(files)
         if not paths and not problems:
-            print("error: no receipt files to verify", file=sys.stderr)
+            print(format_error("no receipt files to verify"), file=sys.stderr)
             return 1
         return cmd_verify_batch(paths, problems, json_out=getattr(args, "json", False), trust_store=_load_cli_trust_store(args))
     path = files[0]
     if not os.path.isfile(path):
-        print(f"error: {path}: not found", file=sys.stderr)
+        print(format_error(f"{path}: not found"), file=sys.stderr)
         return 1
     log = load_json(path)
     # A receipt must never carry a private key.
     dumped = json.dumps(log)
     if "privkey" in dumped:
         if getattr(args, "json", False):
-            print(json.dumps(_privkey_reject_result(), ensure_ascii=False, indent=2))
+            print(json.dumps(attach_codes(_privkey_reject_result()), ensure_ascii=False, indent=2))
             return 1
-        print("REJECTED\n - receipt contains a private key field; refuse to treat this as a BotVow receipt")
+        print("REJECTED\n - " + format_error("receipt contains a private key field; refuse to treat this as a BotVow receipt"))
         return 1
-    result = apply_trust_store(verify_result(log, args.head), log, _load_cli_trust_store(args))
+    result = attach_codes(apply_trust_store(verify_result(log, args.head), log, _load_cli_trust_store(args)))
     if getattr(args, "json", False):
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0 if result["ok"] else 1
@@ -2634,12 +2637,12 @@ def cmd_verify(args):
     if is_trust_policy_error(result.get("error")):
         print("REJECTED")
         print(result.get("error"))
-        for e in errs:
+        for e in format_errors(errs):
             print(" - " + e)
         return 1
     report_lines, _, _ = format_report_lines(log)
     if errs:
-        print("REJECTED\n" + "\n".join(" - " + e for e in errs))
+        print("REJECTED\n" + "\n".join(" - " + e for e in format_errors(errs)))
     else:
         print("VERIFY OK")
         print(f"head {log[-1]['entry_hash']}")
@@ -3391,14 +3394,22 @@ def main(argv: list[str] | None = None) -> int:
     except SystemExit as e:
         return int(e.code or 0)
     if CRYPTOGRAPHY_MISSING:
-        print("error: " + CRYPTOGRAPHY_MISSING, file=sys.stderr)
+        cmd = getattr(args, "cmd", None)
+        if cmd in ("verify", "check-mandate"):
+            print(format_error(CRYPTOGRAPHY_MISSING), file=sys.stderr)
+        else:
+            print("error: " + CRYPTOGRAPHY_MISSING, file=sys.stderr)
         return 1
     if not getattr(args, "cmd", None):
         return 0 if rebuild_samples() else 1
     try:
         return int(args.func(args) or 0)
     except (ValueError, OSError, KeyError, RuntimeError) as e:
-        print(f"error: {e}", file=sys.stderr)
+        cmd = getattr(args, "cmd", None)
+        if cmd in ("verify", "check-mandate"):
+            print(format_error(str(e)), file=sys.stderr)
+        else:
+            print(f"error: {e}", file=sys.stderr)
         return 1
 
 if __name__ == "__main__":

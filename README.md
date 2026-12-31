@@ -31,6 +31,10 @@ MCP client configs for Claude Desktop, Cursor and VS Code: [`docs/mcp-clients.md
 
 All examples: [examples/README.md](examples/README.md)
 
+## Troubleshooting
+
+If `botvow verify` or MCP `verify_vow` prints `REJECTED`, read the `[BV-…]` code, the original reason, and the hint on that line. Each code is documented in [`docs/errors.md`](docs/errors.md), with a typical cause, a fix, and a command that reproduces the failure from a published conformance vector where one exists.
+
 ## External verifier challenge
 
 Write an independent verifier outside `Santiago1971/*` and run it over the 38 published vectors. Instructions: [`docs/challenge/README.md`](docs/challenge/README.md). Public issue: [https://github.com/Santiago1971/botvow/issues/111](https://github.com/Santiago1971/botvow/issues/111).
