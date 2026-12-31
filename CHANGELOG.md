@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **MCP + CI example:** [`examples/mcp-ci/`](examples/mcp-ci/) starts the local MCP server, saves a receipt, and CI verifies it with the root BotVow Verify action.
 - **MCP clients:** copy-paste stdio configs for Claude Desktop, Cursor and VS Code in [`docs/mcp-clients.md`](docs/mcp-clients.md).
 - **GitHub Action:** root [`action.yml`](action.yml) writes a job-summary table (`OK` / `REJECTED`) and adds `verified` / `rejected` outputs; pin `uses: Santiago1971/botvow@<full-commit-sha>`.
 - **Quickstart:** README section `Quickstart (60 seconds)` (`uvx botvow demo`, `pip install botvow`) and [`examples/two-bots/`](examples/two-bots/) co-sign a Casa/Loja `botvow/0.3` receipt with the `botvow` CLI, then show a payload-hash mismatch and a tampered receipt `REJECTED`.
