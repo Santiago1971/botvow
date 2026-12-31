@@ -204,11 +204,48 @@ def load_manifest_vectors():
     return vectors
 
 
-def generated_expect(command):
+def _reference_errors(vector):
+    """Return the Python reference verifier reasons for one vector. Read-only."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import botvow as bv  # noqa: E402
+    from botvow.errors import classify, format_error  # noqa: E402
+
+    paths = vector_paths(vector)
+    logs = []
+    for path in paths:
+        with open(path, encoding="utf-8") as fh:
+            logs.append(json.load(fh))
+    if vector.get("category") == "check-mandate":
+        errors = bv.check_mandate(logs if len(logs) > 1 else logs[0])
+    else:
+        errors = bv.verify(logs[0], vector.get("head"))
+    return errors, classify, format_error
+
+
+def print_reference_rejections(vectors, generated):
+    """When the reference verifier rejects a vector, print the code and fix hint."""
+    rejected = [vector for vector in vectors if generated.get(vector["id"]) == "REJECTED"]
+    if not rejected:
+        return
+    print("REJECTED vectors (reference verifier):")
+    for vector in rejected:
+        errors, classify, format_error = _reference_errors(vector)
+        if not errors:
+            print(f"- {vector['id']}: REJECTED with no reason string")
+            continue
+        code = classify(errors[0])
+        print(f"- {vector['id']} [{code}]")
+        for err in errors:
+            print("  - " + format_error(err))
+
+
+def generated_expect(command, explain=False):
     vectors = load_manifest_vectors()
     out = {}
     for vector in vectors:
         out[vector["id"]] = run_command(vector, command)
+    if explain:
+        print_reference_rejections(vectors, out)
     return out
 
 
@@ -266,7 +303,8 @@ def main(argv=None):
         if command is None:
             require_reference_runtime()
             command = [sys.executable, TOOL]
-        generated = generated_expect(command)
+        explain = command == [sys.executable, TOOL]
+        generated = generated_expect(command, explain=explain)
         if args.write:
             with open(EXPECT, "w", encoding="utf-8") as fh:
                 json.dump(generated, fh, indent=2, sort_keys=True)

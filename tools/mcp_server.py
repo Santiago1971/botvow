@@ -21,6 +21,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 import botvow as bv
+from botvow.errors import attach_codes, format_error, format_errors
 
 PROTOCOL_VERSION = "2025-06-18"
 SERVER_NAME = "botvow"
@@ -371,9 +372,10 @@ def call_verify_vow(args):
     else:
         raise ValueError("provide receipt_path or receipt")
     if "privkey" in json.dumps(receipt):
+        coded = attach_codes({"ok": False, "errors": ["private key in receipt"]})
         return _tool_result(
-            "REJECTED\n - receipt contains a private key field; refuse to treat this as a BotVow receipt",
-            {"complete": False, "errors": ["private key in receipt"]},
+            "REJECTED\n - " + format_error("receipt contains a private key field; refuse to treat this as a BotVow receipt"),
+            {"complete": False, "errors": ["private key in receipt"], "code": coded["code"], "codes": coded["codes"]},
             is_error=True,
         )
     result = bv.verify_result(receipt, args.get("head"))
@@ -385,9 +387,11 @@ def call_verify_vow(args):
         "head_hash": result["head_hash"],
         "valid_through_seq": result["valid_through_seq"],
         "as_of_ts": result["as_of_ts"],
+        "code": result.get("code"),
+        "codes": result.get("codes") or [],
     }
     if errs:
-        text = "REJECTED\n" + "\n".join(" - " + e for e in errs)
+        text = "REJECTED\n" + "\n".join(" - " + e for e in format_errors(errs))
         if report_lines:
             text += "\n" + "\n".join(report_lines)
         return _tool_result(text, {"complete": False, "errors": errs, **report}, is_error=False)
@@ -411,9 +415,10 @@ def call_check_mandate(args):
     logs = [mandate] if result is None else [mandate, result]
     for receipt in logs:
         if _refuse_receipt_secrets(receipt):
+            coded = attach_codes({"ok": False, "errors": ["private key in receipt"]})
             return _tool_result(
-                "REJECTED\n - receipt contains a private key field; refuse to treat this as a BotVow receipt",
-                {"ok": False, "status": "REJECTED", "errors": ["private key in receipt"]},
+                "REJECTED\n - " + format_error("receipt contains a private key field; refuse to treat this as a BotVow receipt"),
+                {"ok": False, "status": "REJECTED", "errors": ["private key in receipt"], "code": coded["code"], "codes": coded["codes"]},
                 is_error=True,
             )
     errors = bv.check_mandate(logs if result is not None else mandate)
@@ -421,14 +426,17 @@ def call_check_mandate(args):
     for receipt in logs:
         if isinstance(receipt, list) and receipt and isinstance(receipt[-1], dict) and receipt[-1].get("entry_hash"):
             heads.append(receipt[-1]["entry_hash"])
+    coded = attach_codes({"ok": not errors, "errors": errors})
     structured = {
         "ok": not errors,
         "status": "MANDATE OK" if not errors else "REJECTED",
         "errors": errors,
         "heads": heads,
+        "code": coded.get("code"),
+        "codes": coded.get("codes") or [],
     }
     if errors:
-        text = "REJECTED\n" + "\n".join(" - " + e for e in errors)
+        text = "REJECTED\n" + "\n".join(" - " + e for e in format_errors(errors))
         return _tool_result(text, structured, is_error=False)
     text = "MANDATE OK"
     for head in heads:
@@ -479,7 +487,10 @@ def handle(msg):
             else:
                 result = _tool_result(f"unknown tool: {name}", is_error=True)
         except Exception as e:
-            result = _tool_result(f"error: {e}", is_error=True)
+            if name in ("verify_vow", "check_mandate"):
+                result = _tool_result(format_error(str(e)), is_error=True)
+            else:
+                result = _tool_result(f"error: {e}", is_error=True)
         return {"jsonrpc": "2.0", "id": mid, "result": result}
     if mid is not None:
         return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"Method not found: {method}"}}
