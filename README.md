@@ -29,13 +29,13 @@ botvow demo
 
 A two-bot Casa and Loja walkthrough that uses only that CLI is in [`examples/two-bots/`](examples/two-bots/): `sh examples/two-bots/run.sh`. TypeScript/Node: [`examples/node-verify/`](examples/node-verify/). Go `net/http`: [`examples/go-http/`](examples/go-http/) (`cd examples/go-http && go run .`).
 
-MCP client configs for Claude Desktop, Cursor and VS Code: [`docs/mcp-clients.md`](docs/mcp-clients.md). An agent that signs via MCP and a receipt verified in CI: [`examples/mcp-ci/`](examples/mcp-ci/).
+MCP client configs for Claude Desktop, Cursor and VS Code: [`docs/mcp-clients.md`](docs/mcp-clients.md). An agent that signs via MCP and a receipt verified in CI: [`examples/mcp-ci/`](examples/mcp-ci/). Call BotVow from Python: [`docs/python-api.md`](docs/python-api.md).
 
 All examples: [examples/README.md](examples/README.md)
 
 ## Troubleshooting
 
-If `botvow verify` or MCP `verify_vow` prints `REJECTED`, read the `[BV-…]` code, the original reason, and the hint on that line. Each code is documented in [`docs/errors.md`](docs/errors.md), with a typical cause, a fix, and a command that reproduces the failure from a published conformance vector where one exists.
+If `botvow verify` or MCP `verify_vow` prints `REJECTED`, read the `[BV-…]` code, the original reason, and the hint on that line. Each code is documented in [`docs/errors.md`](docs/errors.md), with a typical cause, a fix, and a command that reproduces the failure from a published conformance vector where one exists. The public Python API (`create_vow`, `verify`, `check_mandate`, `BotVowMCP`) is in [`docs/python-api.md`](docs/python-api.md).
 
 <!-- doc-test reject -->
 ```bash

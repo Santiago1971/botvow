@@ -300,11 +300,13 @@ def classify(message: str) -> str:
 
 
 def hint_for(code: str) -> str:
+    """Return the one-line fix hint for a documented code."""
     info = CODES.get(code) or CODES["BV-REJECTED"]
     return info["hint"]
 
 
 def doc_anchor(code: str) -> str:
+    """Return the docs/errors.md anchor for a code, such as bv-json."""
     return code.lower()
 
 
@@ -320,14 +322,17 @@ def format_error(message: str) -> str:
 
 
 def format_errors(errors: list[Any] | None) -> list[str]:
+    """Format every verifier reason with its code, hint and docs link."""
     return [format_error(str(item)) for item in (errors or [])]
 
 
 def codes_for(errors: list[Any] | None) -> list[str]:
+    """Return the stable code for every verifier reason."""
     return [classify(str(item)) for item in (errors or [])]
 
 
 def primary_code(errors: list[Any] | None) -> str | None:
+    """Return the first stable code, or None when there are no errors."""
     codes = codes_for(errors)
     return codes[0] if codes else None
 
@@ -366,3 +371,20 @@ def attach_codes(result: dict[str, Any]) -> dict[str, Any]:
     out["codes"] = codes
     out["code"] = codes[0] if codes else "BV-REJECTED"
     return out
+
+
+__all__ = [
+    "CODES",
+    "DOC_PATH",
+    "allowlisted_code",
+    "attach_codes",
+    "classify",
+    "codes_for",
+    "doc_anchor",
+    "format_error",
+    "format_errors",
+    "hint_for",
+    "primary_code",
+    "public_summary",
+]
+

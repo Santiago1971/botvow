@@ -124,7 +124,9 @@ def body_of(e: dict[str, Any]) -> dict[str, Any]: return {k: v for k, v in e.ite
 def entry_hash(e: dict[str, Any]) -> str: return sha256_hex(canon({k: v for k, v in e.items() if k != "entry_hash"}))
 def pub_raw(priv: Any) -> bytes: return priv.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
 def kid_of(pub_bytes: bytes) -> str: return "ed25519:" + sha256_hex(pub_bytes)[:16]
-def demo_key(seed: str) -> Ed25519PrivateKey: return Ed25519PrivateKey.from_private_bytes(hashlib.sha256(seed.encode()).digest())
+def demo_key(seed: str) -> Ed25519PrivateKey:
+    """DEMO KEYS ONLY: deterministic Ed25519 key from a public seed string. Never use for anything real."""
+    return Ed25519PrivateKey.from_private_bytes(hashlib.sha256(seed.encode()).digest())
 
 # --- botvow/0.2: hybrid Ed25519 + ML-DSA-87 (needs cryptography>=48 with ML-DSA) ---
 
@@ -151,7 +153,7 @@ def kid_v2(ed_raw: bytes, pq_raw: bytes) -> str:
     return "bv2:" + sha256_hex(KID_V2_TAG + ed_raw + pq_raw)[:32]
 
 class HybridKey:
-    """A botvow/0.2 signing identity: one Ed25519 key and one ML-DSA-87 key, used together."""
+    """A botvow/0.2 or botvow/0.3 signing identity: one Ed25519 key and one ML-DSA-87 key, used together."""
     def __init__(self, ed_priv: Ed25519PrivateKey, pq_seed: bytes) -> None:
         self.ed = ed_priv
         self.pq_seed = pq_seed

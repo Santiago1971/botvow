@@ -30,6 +30,13 @@ class ExtractorTests(unittest.TestCase):
         self.assertIn("uvx botvow demo", blocks[0]["body"])
         self.assertEqual(blocks[0]["source"], "README.md")
 
+    def test_python_marker_extracts_following_fence(self):
+        text = "<!-- doc-test -->\n```python\nimport botvow\nprint(botvow.verify)\n```\n"
+        blocks = check_docs.extract_marked_blocks(text, "docs/python-api.md")
+        self.assertEqual(len(blocks), 1)
+        self.assertEqual(blocks[0]["lang"], "python")
+        self.assertIn("import botvow", blocks[0]["body"])
+
     def test_reject_and_mcp_markers(self):
         text = (
             "<!-- doc-test reject -->\n```bash\nbotvow verify missing.json\n```\n"
@@ -57,6 +64,7 @@ class ExtractorTests(unittest.TestCase):
         self.assertIn("docs/challenge/README.md", sources)
         self.assertIn("docs/errors.md", sources)
         self.assertIn("docs/mcp-clients.md", sources)
+        self.assertIn("docs/python-api.md", sources)
         modes = {block["mode"] for block in blocks}
         self.assertIn("ok", modes)
         self.assertIn("reject", modes)
@@ -65,6 +73,11 @@ class ExtractorTests(unittest.TestCase):
         self.assertIn("uvx botvow demo", bodies)
         self.assertIn("python3 docs/challenge/check.py", bodies)
         self.assertNotIn("--verifier 'COMMAND'", bodies)
+        langs = {block["lang"] for block in blocks}
+        self.assertIn("python", langs)
+        bodies_py = "\n".join(block["body"] for block in blocks if block["lang"] == "python")
+        self.assertIn("botvow.create_vow", bodies_py)
+        self.assertIn("botvow.verify", bodies_py)
 
 
 class LinkCheckerTests(unittest.TestCase):

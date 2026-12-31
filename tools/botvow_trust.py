@@ -36,6 +36,7 @@ _LIFECYCLE_FIELDS = ("label", "not_before", "not_after", "revoked_at", "revoked"
 
 
 def sha256_hex(data: bytes) -> str:
+    """Return the lowercase hex SHA-256 of ``data``."""
     return hashlib.sha256(data).hexdigest()
 
 
@@ -83,6 +84,7 @@ def public_key_fingerprint(ed_raw: bytes | bytearray, pq_raw: bytes | bytearray 
 
 
 def fingerprint_hex(fingerprint: str) -> str:
+    """Return the hex digest of a sha256:<hex> fingerprint, or the lowercased input."""
     text = str(fingerprint or "").strip().lower()
     if text.startswith("sha256:"):
         return text[7:]
@@ -130,6 +132,7 @@ class TrustEntry:
         self.revoked = False
 
     def add_fingerprint(self, value: object) -> None:
+        """Pin a 16- or 64-character hex fingerprint, with or without the sha256: prefix."""
         if not isinstance(value, str):
             return
         text = value.strip().lower()
@@ -145,6 +148,7 @@ class TrustEntry:
             self.prefixes.add(text)
 
     def add_key_bytes(self, raw: bytes | bytearray | None) -> None:
+        """Pin raw public-key bytes and the matching fingerprints."""
         if not raw:
             return
         blob = bytes(raw)
@@ -154,6 +158,7 @@ class TrustEntry:
         self.prefixes.add(digest[:16])
 
     def add_party(self, party: object) -> None:
+        """Pin the public keys and fingerprints found on a party object."""
         if not isinstance(party, dict):
             return
         ed = _party_ed25519(party)
@@ -175,6 +180,7 @@ class TrustEntry:
                 self.add_fingerprint(party[extra])
 
     def matches_party(self, party: object) -> bool:
+        """True when this entry matches the party's keys or fingerprints."""
         if not isinstance(party, dict):
             return False
         ed = _party_ed25519(party)
@@ -229,36 +235,43 @@ class TrustStore:
         self.keys: set[bytes] = set()
 
     def add_entry(self, entry: TrustEntry) -> None:
+        """Add one pinned entry and merge its keys and fingerprints."""
         self.entries.append(entry)
         self.fingerprints.update(entry.fingerprints)
         self.prefixes.update(entry.prefixes)
         self.keys.update(entry.keys)
 
     def add_fingerprint(self, value: object) -> None:
+        """Pin a fingerprint as its own entry."""
         entry = TrustEntry()
         entry.add_fingerprint(value)
         if entry.fingerprints or entry.prefixes:
             self.add_entry(entry)
 
     def add_key_bytes(self, raw: bytes | bytearray | None) -> None:
+        """Pin raw public-key bytes as their own entry."""
         entry = TrustEntry()
         entry.add_key_bytes(raw)
         if entry.keys:
             self.add_entry(entry)
 
     def add_party(self, party: object) -> None:
+        """Pin a party object's public keys and fingerprints."""
         entry = TrustEntry()
         entry.add_party(party)
         if entry.fingerprints or entry.prefixes or entry.keys:
             self.add_entry(entry)
 
     def matching_entries(self, party: object) -> list[TrustEntry]:
+        """Return every pinned entry that matches this party."""
         return [entry for entry in self.entries if entry.matches_party(party)]
 
     def matches_party(self, party: object) -> bool:
+        """True when at least one pinned entry matches this party."""
         return bool(self.matching_entries(party))
 
     def untrusted_parties(self, parties: list[Any] | None) -> list[object]:
+        """Return genesis parties that match no pinned entry."""
         missing: list[object] = []
         for party in parties or []:
             if not self.matches_party(party):
@@ -283,6 +296,7 @@ def _party_mldsa87(party: dict[str, object]) -> bytes | None:
 
 
 def receipt_parties(log: object) -> list[dict[str, object]]:
+    """Return the genesis party objects from a receipt log."""
     if not (isinstance(log, list) and log and isinstance(log[0], dict)):
         return []
     raw_content = log[0].get("content")
@@ -293,6 +307,7 @@ def receipt_parties(log: object) -> list[dict[str, object]]:
 
 
 def receipt_timestamps(log: object) -> list[datetime]:
+    """Return parseable entry timestamps from a receipt log."""
     stamps: list[datetime] = []
     if not isinstance(log, list):
         return stamps
@@ -390,6 +405,7 @@ def _is_key_filename(name: str) -> bool:
 
 
 def load_trust_store(path: str) -> TrustStore:
+    """Load pinned keys from a JSON file or a directory of public-key files."""
     if not path:
         raise ValueError("trusted-keys path is empty")
     if not os.path.exists(path):
@@ -483,6 +499,7 @@ def trust_policy_errors(log: object, store: TrustStore) -> tuple[str | None, lis
 
 
 def untrusted_key_errors(log: object, store: TrustStore) -> list[str]:
+    """Return untrusted_key messages, or an empty list when every signer is pinned."""
     code, errors = trust_policy_errors(log, store)
     if code == UNTRUSTED_KEY:
         return errors
@@ -511,4 +528,30 @@ def apply_trust_store(result: dict[str, object], log: object, store: TrustStore 
 
 
 def is_trust_policy_error(code: object) -> bool:
+    """True when ``code`` is a trust-store policy error."""
     return code in TRUST_POLICY_ERRORS
+
+
+__all__ = [
+    "KEY_EXPIRED",
+    "KEY_NOT_YET_VALID",
+    "KEY_REVOKED",
+    "TRUST_POLICY_ERRORS",
+    "TrustEntry",
+    "TrustStore",
+    "UNTRUSTED_KEY",
+    "apply_trust_store",
+    "decode_key_bytes",
+    "fingerprint_hex",
+    "is_trust_policy_error",
+    "load_trust_store",
+    "parse_iso8601_utc",
+    "parse_receipt_ts",
+    "public_key_fingerprint",
+    "receipt_parties",
+    "receipt_timestamps",
+    "sha256_hex",
+    "trust_policy_errors",
+    "untrusted_key_errors",
+]
+

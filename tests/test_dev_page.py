@@ -149,6 +149,8 @@ class DevPageTests(unittest.TestCase):
             "dev.challenge.p",
             "dev.errors.p",
             "dev.errors.link",
+            "dev.python.p",
+            "dev.python.link",
         ):
             self.assertEqual(strings.count(f"'{key}'"), 3, key)
         self.assertEqual(strings.count("v0.6.1 · Código aberto (Apache-2.0)"), 1)
@@ -328,6 +330,12 @@ class SiteReadmeBoardTests(unittest.TestCase):
         self.assertIn("Verification error codes: docs/errors.md", strings)
         self.assertIn("Códigos de erro da verificação: docs/errors.md", html)
         self.assertIn("Codes d’erreur de vérification : docs/errors.md", strings)
+        self.assertIn("docs/python-api.md", readme)
+        self.assertIn("docs/python-api.md", html)
+        self.assertIn("https://github.com/Santiago1971/botvow/blob/main/docs/python-api.md", html)
+        self.assertIn("Python API: docs/python-api.md", strings)
+        self.assertIn("API Python: docs/python-api.md", html)
+        self.assertIn("API Python : docs/python-api.md", strings)
 
     def test_challenge_check_error_output(self):
         missing = subprocess_check("--verifier")
