@@ -80,6 +80,19 @@ jobs:
         run: python3 -m unittest tests.test_jcs_rfc8785 && node --test tests/test_jcs_rfc8785.mjs && python3 tests/check_jcs_cross_runtime.py
       - name: TypeScript consumer check (strict, noEmit)
         run: npx tsc --noEmit -p tests/ts-consumer/tsconfig.json
+      - name: TypeScript Node verify example (strict, noEmit)
+        run: npx tsc --noEmit --strict -p examples/node-verify/tsconfig.json
+      - name: Node verify example (valid OK, tampered REJECTED)
+        run: |
+          set -euo pipefail
+          valid_out=$(node --experimental-strip-types examples/node-verify/verify.ts examples/action/valid.json)
+          test "$valid_out" = "OK"
+          set +e
+          tampered_out=$(node --experimental-strip-types examples/node-verify/verify.ts examples/action/tampered.json)
+          tampered_status=$?
+          set -e
+          test "$tampered_out" = "REJECTED"
+          test "$tampered_status" -ne 0
       - name: Reusable verify Action CLI tests
         run: node tests/test_verify_action.mjs
       - name: Official MCP SDK receipt examples

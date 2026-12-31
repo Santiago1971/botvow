@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "skipLibCheck": false,
+    "forceConsistentCasingInFileNames": true,
+    "types": [],
+    "noUncheckedIndexedAccess": true
+  },
+  "include": ["verify.ts", "node-builtins.d.ts", "../../js/botvow.d.mts"]
+}

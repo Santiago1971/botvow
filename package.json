@@ -28,14 +28,14 @@
     "ml-dsa"
   ],
   "main": "./js/botvow.mjs",
-  "types": "./js/botvow.d.ts",
+  "types": "./js/botvow.d.mts",
   "bin": {
     "botvow": "./js/cli.mjs",
     "botvow-verify": "./js/cli-verify.mjs"
   },
   "exports": {
     ".": {
-      "types": "./js/botvow.d.ts",
+      "types": "./js/botvow.d.mts",
       "import": "./js/botvow.mjs",
       "default": "./js/botvow.mjs"
     },
@@ -58,6 +58,7 @@
   },
   "files": [
     "js/botvow.mjs",
+    "js/botvow.d.mts",
     "js/botvow.d.ts",
     "js/botvow-shared.mjs",
     "js/botvow-shared.d.ts",
