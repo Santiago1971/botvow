@@ -6,9 +6,14 @@ The BotVow MCP server is a local stdio helper. It exposes `create_vow`, `verify_
 
 The published PyPI package `botvow` 0.6.1 includes this server. These commands start it:
 
+<!-- doc-test -->
+```bash
+pip install botvow
+```
+
+<!-- doc-test mcp -->
 ```bash
 uvx botvow mcp
-pip install botvow
 botvow mcp
 botvow-mcp
 python3 -m botvow mcp

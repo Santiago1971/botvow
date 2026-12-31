@@ -33,6 +33,7 @@ For a `verify` vector, load the receipt named by `file`. If the manifest lists `
 
 From the repository root, with Python 3.10+ :
 
+<!-- doc-test -->
 ```bash
 python3 docs/challenge/check.py
 ```
@@ -67,6 +68,7 @@ A missing `--verifier` command, a command that cannot be started, bad JSON, or a
 
 Example using the reference CLI through the same plug-in interface:
 
+<!-- doc-test -->
 ```bash
 python3 docs/challenge/check.py --verifier 'python3 tools/botvow.py'
 ```

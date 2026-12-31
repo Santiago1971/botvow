@@ -11,6 +11,7 @@
 
 Python 3.10 or later. `uvx` needs [uv](https://docs.astral.sh/uv/).
 
+<!-- doc-test -->
 ```bash
 uvx botvow demo
 pip install botvow
@@ -18,6 +19,7 @@ pip install botvow
 
 `uvx botvow demo` signs a sample tool call with ephemeral keys, prints `VERIFY OK`, then tampers a copy and prints `REJECTED`. After `pip install botvow`, the same CLI is on `PATH`. If `botvow` is not found, run `python3 -m botvow demo`, or use a virtual environment:
 
+<!-- doc-test -->
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
@@ -34,6 +36,11 @@ All examples: [examples/README.md](examples/README.md)
 ## Troubleshooting
 
 If `botvow verify` or MCP `verify_vow` prints `REJECTED`, read the `[BV-…]` code, the original reason, and the hint on that line. Each code is documented in [`docs/errors.md`](docs/errors.md), with a typical cause, a fix, and a command that reproduces the failure from a published conformance vector where one exists.
+
+<!-- doc-test reject -->
+```bash
+python3 tools/botvow.py verify examples/bot2bot-log-tampered.json
+```
 
 ## External verifier challenge
 
