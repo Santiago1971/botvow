@@ -20,7 +20,7 @@ export interface CheckMandateResult {
 export declare const SPEC: "botvow/0.1";
 export declare const SPEC_V2: "botvow/0.2";
 export declare const SPEC_V3: "botvow/0.3";
-export declare const KNOWN_SPECS: readonly string[];
+export declare const KNOWN_SPECS: readonly ["botvow/0.1", "botvow/0.2", "botvow/0.3"];
 export declare const PQ_ALG: "ML-DSA-87";
 export declare const PURCHASE_MANDATE_PROFILE: "botvow-purchase-mandate/0.1";
 export declare const PURCHASE_RESULT_PROFILE: "botvow-purchase-result/0.1";
@@ -42,6 +42,10 @@ export declare function verifyReceipt(receipt: unknown, options?: VerifyOptions)
  */
 export declare function checkMandate(
   mandateReceipt: unknown,
-  resultReceipt?: unknown,
+  options?: VerifyOptions,
+): CheckMandateResult;
+export declare function checkMandate(
+  mandateReceipt: unknown,
+  resultReceipt: unknown,
   options?: VerifyOptions,
 ): CheckMandateResult;
