@@ -120,6 +120,9 @@ format. It is not an IETF standard. The receipt `spec` values remain
 `botvow/0.1`, `botvow/0.2` and `botvow/0.3`. The rules in this document
 follow the BotVow specification {{BOTVOW-SPEC}}.
 
+A transparency service, for example IETF SCITT, is out of scope of this
+document.
+
 # Requirements Language
 
 {::boilerplate bcp14-tagged}

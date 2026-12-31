@@ -49,7 +49,7 @@ class DevPageTests(unittest.TestCase):
         self.assertIn("go get github.com/Santiago1971/botvow/go/botvow@v0.6.1", html)
         self.assertIn("botvow/releases/download/v0.6.1/botvow-linux-amd64", html)
         self.assertIn("cargo test --release", html)
-        self.assertIn("npx botvow verify", html)
+        self.assertIn("node js/cli.mjs verify", html)
         self.assertIn("Santiago1971/botvow@v0.6.1", html)
         self.assertIn("trusted-keys: trust/allowed.json", html)
         self.assertIn("SignMiddleware", html)
@@ -135,6 +135,14 @@ class DevPageTests(unittest.TestCase):
             "dev.signals.sbom",
             "dev.signals.fuzz",
             "dev.signals.impl",
+            "dev.ietf.status",
+            "dev.limits.h2",
+            "dev.limits.1",
+            "dev.limits.2",
+            "dev.limits.3",
+            "dev.limits.4",
+            "hero.qs.h2",
+            "hero.qs.examples",
         ):
             self.assertEqual(strings.count(f"'{key}'"), 3, key)
         self.assertEqual(strings.count("v0.6.1 · Código aberto (Apache-2.0)"), 1)
@@ -151,6 +159,149 @@ class DevPageTests(unittest.TestCase):
         for blob in blobs:
             for word in BANNED:
                 self.assertNotIn(word, blob)
+
+    def test_predraft_status_and_limits_section(self):
+        html = read("docs/dev/index.html")
+        strings = read("docs/js/strings.js")
+        self.assertIn("Pré-draft, não submetido · 31/12/2026", html)
+        self.assertIn("Pré-draft, não submetido · 31/12/2026", strings)
+        self.assertIn("Pre-draft, not submitted · 31 Dec 2026", strings)
+        self.assertIn("Pré-brouillon, non soumis · 31/12/2026", strings)
+        self.assertIn(
+            "https://github.com/Santiago1971/botvow/blob/main/docs/ietf/draft-viana-botvow-receipts-00.txt",
+            html,
+        )
+        self.assertIn(
+            "https://github.com/Santiago1971/botvow/blob/main/docs/ietf/draft-viana-botvow-receipts-00.html",
+            html,
+        )
+        self.assertIn('id="limits"', html)
+        self.assertIn("O que isto não protege", html)
+        self.assertIn("What this does not protect", strings)
+        self.assertIn("Ce que cela ne protège pas", strings)
+        self.assertIn("Verification is offline.", strings)
+        self.assertIn("A stolen signing key lets an attacker append valid receipts.", strings)
+        self.assertIn("It does not prevent attacks nor replace the service being protected.", strings)
+        self.assertIn("It is not incident response nor a DORA control.", strings)
+        limits = html[html.index('id="limits"') : html.index('class="qs"')]
+        lowered = limits.lower()
+        self.assertNotIn("internet-draft submission", (html + strings).lower())
+        self.assertNotIn("owasp", lowered)
+        self.assertNotIn("nist", lowered)
+
+
+class SiteReadmeBoardTests(unittest.TestCase):
+    COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
+    CRYPTO_PHRASES = ("sem cripto", "no crypto", "sans crypto")
+    NPM_PHRASES = ("npm install", "npx botvow")
+
+    def visible(self, text):
+        return self.COMMENT_RE.sub("", text)
+
+    def site_blobs(self):
+        paths = [
+            "README.md",
+            "docs/index.html",
+            "docs/dev/index.html",
+            "docs/js/strings.js",
+            "docs/criar/index.html",
+            "docs/verify/index.html",
+            "docs/spec/index.html",
+            "docs/schemas/index.html",
+        ]
+        return {path: read(path) for path in paths}
+
+    def test_quickstart_is_first_readme_section_and_home_hero(self):
+        readme = read("README.md")
+        heading = readme.index("## Quickstart (60 seconds)")
+        after_badges = readme.index("[![OpenSSF Scorecard]")
+        next_heading = readme.index("## Trust signals")
+        self.assertLess(after_badges, heading)
+        self.assertLess(heading, next_heading)
+        self.assertIn("uvx botvow demo", readme[heading:next_heading])
+        self.assertIn("pip install botvow", readme[heading:next_heading])
+        home = read("docs/index.html")
+        hero = home[home.index('<header id="conteudo" class="hero">') : home.index("</header>")]
+        qs = hero.index('class="hero-qs"')
+        eyebrow = hero.index('data-i18n="hero.eyebrow"')
+        self.assertLess(qs, eyebrow)
+        self.assertIn("uvx botvow demo", hero)
+        self.assertIn("pip install botvow", hero)
+        self.assertIn("examples/README.md", hero)
+
+    def test_no_crypto_phrases_on_site_readme_docs(self):
+        roots = [
+            os.path.join(ROOT, "README.md"),
+            os.path.join(ROOT, "docs"),
+        ]
+        files = [roots[0]]
+        for dirpath, _, names in os.walk(roots[1]):
+            for name in names:
+                if name.endswith((".md", ".html", ".js", ".txt")):
+                    files.append(os.path.join(dirpath, name))
+        for path in files:
+            with open(path, encoding="utf-8") as fh:
+                text = fh.read().lower()
+            for phrase in self.CRYPTO_PHRASES:
+                self.assertNotIn(phrase, text, path)
+
+    def test_no_visible_npm_install_or_npx_botvow(self):
+        for path, blob in self.site_blobs().items():
+            visible = self.visible(blob).lower()
+            for phrase in self.NPM_PHRASES:
+                self.assertNotIn(phrase, visible, path)
+
+    def test_predraft_status_present_in_three_languages(self):
+        strings = read("docs/js/strings.js")
+        html = read("docs/dev/index.html")
+        self.assertIn("Pré-draft, não submetido · 31/12/2026", html)
+        self.assertEqual(strings.count("Pré-draft, não submetido · 31/12/2026"), 1)
+        self.assertEqual(strings.count("Pre-draft, not submitted · 31 Dec 2026"), 1)
+        self.assertEqual(strings.count("Pré-brouillon, non soumis · 31/12/2026"), 1)
+
+    def test_dev_limits_section_present(self):
+        html = read("docs/dev/index.html")
+        strings = read("docs/js/strings.js")
+        self.assertIn('data-i18n="dev.limits.h2"', html)
+        self.assertIn("O que isto não protege", html)
+        for key in ("dev.limits.h2", "dev.limits.1", "dev.limits.2", "dev.limits.3", "dev.limits.4"):
+            self.assertEqual(strings.count(f"'{key}'"), 3, key)
+
+    def test_challenge_expect_matches_reference_verifier(self):
+        proc = subprocess_check()
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("EXPECT OK 38", proc.stdout)
+        expect = json_load("docs/challenge/expect.json")
+        self.assertEqual(len(expect), 38)
+        self.assertTrue(set(expect.values()) <= {"VALID", "REJECTED"})
+        readme = read("docs/challenge/README.md")
+        self.assertIn("python3 docs/challenge/check.py", readme)
+        self.assertIn("docs/challenge/expect.json", readme)
+        self.assertIn("conformance/vectors/", readme)
+        self.assertIn("CC BY 4.0", readme)
+        self.assertIn("not** `Santiago1971/*`", readme)
+        issue = read("docs/challenge/issue-body.md")
+        self.assertIn("python3 docs/challenge/check.py", issue)
+        self.assertTrue(os.path.isfile(os.path.join(ROOT, "docs/challenge/issue-body.md")))
+
+
+def json_load(path):
+    import json
+
+    with open(os.path.join(ROOT, path), encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def subprocess_check():
+    import subprocess
+    import sys
+
+    return subprocess.run(
+        [sys.executable, os.path.join(ROOT, "docs", "challenge", "check.py")],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
 
 
 if __name__ == "__main__":

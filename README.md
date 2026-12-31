@@ -18,7 +18,7 @@ pip install botvow
 
 MCP client configs for Claude Desktop, Cursor and VS Code: [`docs/mcp-clients.md`](docs/mcp-clients.md). An agent that signs via MCP and a receipt verified in CI: [`examples/mcp-ci/`](examples/mcp-ci/).
 
-All examples: examples/README.md
+All examples: [examples/README.md](examples/README.md)
 
 <!--
 TODO: enable when botvow is published on npm
@@ -72,7 +72,12 @@ The Python package is typed (`py.typed`). `await botvow.averify(receipt)` and `a
 
 `botvow verify|chain|inspect|export --trusted-keys PATH` is an additive policy. The receipt is verified as usual. Then every genesis signer must match a key or fingerprint in the trust store. `PATH` is a JSON file or a directory of `.json` / `.pub` public-key files. The JSON may be an array of fingerprints, base64/base64url public keys or public-key objects, or an object with a `trusted_keys` or `keys` array. Entries may also carry optional `label`, `not_before`, `not_after`, `revoked_at` and `revoked` fields. If any signer is missing, the command fails with `untrusted_key`. A timestamp before `not_before` fails with `key_not_yet_valid`, a timestamp after `not_after` fails with `key_expired`, and a revoked key fails with `key_revoked`. A receipt strictly earlier than `revoked_at` stays auditable. `--json` includes the exact error code. Wire formats botvow/0.1 and botvow/0.3 are unchanged. See [SECURITY.md](SECURITY.md) for rotation and revocation.
 
-The Node CLI is `npx botvow verify receipt.json`, `npx botvow inspect receipt.json` and `npx botvow demo`. It uses the offline verifier in `js/botvow.mjs`. `--trusted-keys` and `--json` work on `verify` and `inspect`. `--version` prints the package version.
+The Node CLI is `node js/cli.mjs verify receipt.json`, `node js/cli.mjs inspect receipt.json` and `node js/cli.mjs demo`. It uses the offline verifier in `js/botvow.mjs`. `--trusted-keys` and `--json` work on `verify` and `inspect`. `--version` prints the package version.
+
+<!--
+TODO: enable when botvow is published on npm
+The Node CLI is `npx botvow verify receipt.json`, `npx botvow inspect receipt.json` and `npx botvow demo`.
+-->
 
 ### Static Go CLI binaries
 
@@ -216,14 +221,14 @@ cd rust/botvow && cargo test --release
 bash scripts/build_wasm.sh && node tests/test_wasm_verifier.mjs
 ```
 
-`python3 conformance/run.py` checks the Python reference verifier (and the browser verifier where it applies). `node conformance/run.mjs` checks the independent Node.js / TypeScript verifier in [`js/botvow.mjs`](js/botvow.mjs) against all 38 vectors, with no Python and no `npm install` (Node 20+). `go test ./...` in [`go/botvow`](go/botvow/) checks the independent Go verifier against the same 38 vectors, with no third-party modules. `cargo test --release` in [`rust/botvow`](rust/botvow/) checks the fourth independent CI-verified implementation (Python, Node.js, Go, Rust) against the same 38 vectors, the RFC 8785 JCS vectors and the trust-store lifecycle vectors. The same crate signs botvow/0.1 and botvow/0.3 receipts and audits chains. `python3 -m pytest tests/test_rust_signer_interop.py` signs in Rust and verifies in Python, Go, Node and Rust. [`go/botvow`](go/botvow/) also provides stdlib `net/http` middleware (`SignMiddleware`, `VerifyMiddleware`) that attaches and checks `X-BotVow-Receipt`, with optional Trust Store enforcement. A third-party verifier can load the same receipts and compare each outcome with `expect`. No vector needs a private key or a network call. See [conformance/README.md](conformance/README.md), [js/README.md](js/README.md), [go/botvow/README.md](go/botvow/README.md) and [rust/botvow/README.md](rust/botvow/README.md). The Informational Internet-Draft is [`docs/ietf/draft-viana-botvow-receipts-00.md`](docs/ietf/draft-viana-botvow-receipts-00.md); it is prepared and is not submitted.
+`python3 conformance/run.py` checks the Python reference verifier (and the browser verifier where it applies). `node conformance/run.mjs` checks the independent Node.js / TypeScript verifier in [`js/botvow.mjs`](js/botvow.mjs) against all 38 vectors, with no Python and no extra Node packages (Node 20+). `go test ./...` in [`go/botvow`](go/botvow/) checks the independent Go verifier against the same 38 vectors, with no third-party modules. `cargo test --release` in [`rust/botvow`](rust/botvow/) checks the fourth independent CI-verified implementation (Python, Node.js, Go, Rust) against the same 38 vectors, the RFC 8785 JCS vectors and the trust-store lifecycle vectors. The same crate signs botvow/0.1 and botvow/0.3 receipts and audits chains. `python3 -m pytest tests/test_rust_signer_interop.py` signs in Rust and verifies in Python, Go, Node and Rust. [`go/botvow`](go/botvow/) also provides stdlib `net/http` middleware (`SignMiddleware`, `VerifyMiddleware`) that attaches and checks `X-BotVow-Receipt`, with optional Trust Store enforcement. A third-party verifier can load the same receipts and compare each outcome with `expect`. No vector needs a private key or a network call. See [conformance/README.md](conformance/README.md), [js/README.md](js/README.md), [go/botvow/README.md](go/botvow/README.md) and [rust/botvow/README.md](rust/botvow/README.md). The IETF pre-draft is [`docs/ietf/draft-viana-botvow-receipts-00.md`](docs/ietf/draft-viana-botvow-receipts-00.md); status: Pre-draft, not submitted · 31 Dec 2026. See [`docs/ietf/README.md`](docs/ietf/README.md). An independent verifier challenge is in [`docs/challenge/README.md`](docs/challenge/README.md).
 
 Anyone can also check a receipt or a purchase mandate in the browser at [https://botvow.org/verify](https://botvow.org/verify). The page is offline and client-side. It loads the local WebAssembly build of the pure-Rust verifier from [`docs/verify/wasm/`](docs/verify/wasm/) (`bash scripts/build_wasm.sh`) and falls back to the Web Crypto verifier in [`js/botvow-browser.mjs`](js/botvow-browser.mjs) if WebAssembly is unavailable. The `.wasm` and its JS glue are served from botvow.org; there is no CDN. The same page has a **Generate & sign receipt** playground that builds a `botvow/0.1` receipt locally with ephemeral keys ([`js/botvow-sign-browser.mjs`](js/botvow-sign-browser.mjs)). Nothing is uploaded.
 
 Fuzz and adversarial checks: [`SECURITY.md`](SECURITY.md). Go: `go test -fuzz=FuzzVerify` and `go test -fuzz=FuzzCanonicalize` in [`go/botvow`](go/botvow/). Python and Node: `python3 -m pytest tests/test_adversarial.py` and `node --test tests/test_adversarial.mjs`.
 
 ### Verify receipts in GitHub Actions
-Any repository can verify BotVow receipt chains and a `purchase_mandate` + `purchase_result` pair in one workflow step. The root composite action [`action.yml`](action.yml) runs the offline Node.js verifier in [`js/botvow.mjs`](js/botvow.mjs) and needs Node 20+ on the runner. No `npm install`, no Python install, no network call, no central server. Pin the action to a full commit SHA.
+Any repository can verify BotVow receipt chains and a `purchase_mandate` + `purchase_result` pair in one workflow step. The root composite action [`action.yml`](action.yml) runs the offline Node.js verifier in [`js/botvow.mjs`](js/botvow.mjs) and needs Node 20+ on the runner. No extra Node packages, no Python install, no network call, no central server. Pin the action to a full commit SHA.
 
 ```yaml
 - uses: Santiago1971/botvow@<full-commit-sha>  # v0.6.x
