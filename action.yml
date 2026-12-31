@@ -1,12 +1,12 @@
 # Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
 # SPDX-License-Identifier: Apache-2.0
 #
-# Reusable GitHub Action: verify BotVow receipt chains and purchase-mandate
-# pairs with the offline Node.js verifier in js/botvow.mjs.
-# Needs Node 20+ on the runner. No npm install, no Python, no network.
+# Reusable composite GitHub Action: install botvow from PyPI and run
+# `botvow verify` on each matched receipt. Inputs are passed through env
+# vars so run scripts never interpolate ${{ inputs.* }}.
 
-name: BotVow Verify
-description: Verify BotVow receipt chains and purchase_mandate + purchase_result pairs offline with the Node.js verifier. No npm install, no Python, no network.
+name: BotVow verify
+description: Verify BotVow receipts in CI with the botvow CLI. Fails if any matched receipt is REJECTED.
 author: BotVow contributors
 
 branding:
@@ -14,59 +14,58 @@ branding:
   color: orange
 
 inputs:
-  files:
-    description: >
-      Newline- or comma-separated paths (or simple glob patterns such as
-      receipts/*.json or receipts/**/*.json) of BotVow JSON receipt chains
-      to verify with verifyReceipt.
+  receipts:
+    description: Receipt file path or glob (for example receipts/*.json).
+    required: true
+  pubkeys:
+    description: Optional path to a JSON trust store or a directory of public keys. Passed to botvow verify --trusted-keys.
     required: false
     default: ""
-  mandate:
-    description: >
-      Optional path to a purchase_mandate receipt chain JSON file.
-      Used with result to run checkMandate.
+  botvow-version:
+    description: botvow package version to install from PyPI.
     required: false
-    default: ""
-  result:
-    description: >
-      Optional path to a purchase_result receipt chain JSON file.
-      Used with mandate to run checkMandate.
+    default: "0.6.1"
+  python-version:
+    description: Python version for actions/setup-python.
     required: false
-    default: ""
-  strict:
-    description: >
-      When true (default), fail if files is set and no receipt files matched.
-      When false, an unmatched files pattern is allowed if a mandate pair is checked.
-    required: false
-    default: "true"
-  trusted-keys:
-    description: >
-      Optional path to a trust store JSON file or a directory of public keys.
-      After cryptographic verification, every signer must be in this store.
-      An unlisted signer fails with untrusted_key.
-    required: false
-    default: ""
+    default: "3.12"
 
 outputs:
-  valid:
-    description: '"true" if every checked receipt and mandate pair passed, otherwise "false".'
-    value: ${{ steps.verify.outputs.valid }}
-  checked:
-    description: Integer count of verified receipt chains (files plus mandate/result chains).
-    value: ${{ steps.verify.outputs.checked }}
-  summary:
-    description: Short single-line summary of the verification run.
-    value: ${{ steps.verify.outputs.summary }}
+  verified:
+    description: Count of receipts that printed VERIFY OK.
+    value: ${{ steps.verify.outputs.verified }}
+  rejected:
+    description: Count of receipts that printed REJECTED.
+    value: ${{ steps.verify.outputs.rejected }}
 
 runs:
   using: composite
   steps:
-    - id: verify
+    - name: Set up Python
+      uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Install botvow from PyPI
       shell: bash
       env:
-        INPUT_FILES: ${{ inputs.files }}
-        INPUT_MANDATE: ${{ inputs.mandate }}
-        INPUT_RESULT: ${{ inputs.result }}
-        INPUT_STRICT: ${{ inputs.strict }}
-        INPUT_TRUSTED_KEYS: ${{ inputs.trusted-keys }}
-      run: node "${{ github.action_path }}/action/verify.mjs"
+        BOTVOW_VERSION: ${{ inputs.botvow-version }}
+      run: |
+        set -euo pipefail
+        case "${BOTVOW_VERSION}" in
+          *[!A-Za-z0-9._+-]*|"")
+            echo "botvow-version must be a simple package version" >&2
+            exit 1
+            ;;
+        esac
+        python -m pip install --upgrade pip
+        if ! python -m pip install --only-binary :all: "botvow==${BOTVOW_VERSION}"; then
+          python -m pip install "botvow==${BOTVOW_VERSION}"
+        fi
+        botvow --help >/dev/null
+    - name: Verify receipts
+      id: verify
+      shell: bash
+      env:
+        INPUT_RECEIPTS: ${{ inputs.receipts }}
+        INPUT_PUBKEYS: ${{ inputs.pubkeys }}
+      run: python3 "${GITHUB_ACTION_PATH}/action/verify_cli.py"

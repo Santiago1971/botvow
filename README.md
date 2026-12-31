@@ -219,33 +219,20 @@ Anyone can also check a receipt or a purchase mandate in the browser at [https:/
 Fuzz and adversarial checks: [`SECURITY.md`](SECURITY.md). Go: `go test -fuzz=FuzzVerify` and `go test -fuzz=FuzzCanonicalize` in [`go/botvow`](go/botvow/). Python and Node: `python3 -m pytest tests/test_adversarial.py` and `node --test tests/test_adversarial.mjs`.
 
 ### Verify receipts in GitHub Actions
-Any repository can verify BotVow receipt chains and a `purchase_mandate` + `purchase_result` pair in one workflow step. The action is composite, runs the offline Node.js verifier in [`js/botvow.mjs`](js/botvow.mjs), and needs Node 20+ on the runner. No `npm install`, no Python install, no network call, no central server.
+Any repository can verify BotVow receipts in CI with one step. The root composite action [`action.yml`](action.yml) installs `botvow` from PyPI and runs `botvow verify` on each matched file. Pin the action to a full commit SHA.
 
 ```yaml
-- uses: Santiago1971/botvow@v0.6.1
+- uses: Santiago1971/botvow@<full-commit-sha>  # v0.6.x
   with:
-    files: |
-      receipts/delivery.json
-      receipts/*.json
+    receipts: "receipts/*.json"
+    pubkeys: "trust/"          # optional: directory of .pub.json files or a trust-store JSON
+    botvow-version: "0.6.1"    # default
+    python-version: "3.12"     # default
 ```
 
-```yaml
-- uses: Santiago1971/botvow@main
-  with:
-    mandate: receipts/purchase-mandate.json
-    result: receipts/purchase-result.json
-```
+Inputs: `receipts` (required file path or glob), optional `pubkeys` (passed to `botvow verify --trusted-keys`), optional `botvow-version` (default `0.6.1`), optional `python-version` (default `3.12`). Outputs: `verified` and `rejected` counts. The step writes a markdown table of file and `OK` / `REJECTED` to the job summary and fails if any receipt is `REJECTED`. Sample receipts for this action are in [`examples/action/`](examples/action/).
 
-Inputs: `files` (newline- or comma-separated paths or simple globs), optional `mandate` and `result`, optional `strict` (default `true`: fail if no files matched), optional `trusted-keys` (JSON trust store or directory of public keys). Outputs: `valid` (`true` or `false`), `checked` (count of receipt chains), `summary` (one line). The step fails if a receipt is invalid or a mandate is violated. With `trusted-keys`, a cryptographically valid receipt whose signer is not in the store fails with `untrusted_key`.
-
-A second composite action verifies a file, directory, or glob with three lines of YAML. It writes a JSON report (`total`, `valid`, `rejected`, per-file results, `elapsed_ms`) and fails if any receipt is rejected or if no files match.
-
-```yaml
-- uses: Santiago1971/botvow/.github/actions/verify@v0.6.1
-  with:
-    path: "receipts/*.botvow.json"
-    trusted-keys: "trust/allowed.json"
-```
+The Node.js composite actions remain available for offline verification without Python: [`Santiago1971/botvow/.github/actions/node-receipts`](.github/actions/node-receipts) (receipt lists and purchase-mandate pairs) and [`Santiago1971/botvow/.github/actions/verify`](.github/actions/verify) (file, directory or glob, with a JSON report). Pin those to a full commit SHA as well.
 
 ### Tests in `run_demo.sh`
 Bot 2 Bot log verifies · privacy (no raw messages) · selective disclosure · edit · edit + rehash · delete · reorder · outsider key · drop seal · single signature · edit genesis · **open door: Bot + agent of another AI verifies** · **agent adds its own rules/exceptions (even co-signed): rejected** · **agent invents its own entry type/field: rejected** — plus unit tests in `tests/`, the offline [Conformance Kit](conformance/) (38 vectors: 28 `verify` and 10 `check-mandate`; `python3 conformance/run.py` and `node conformance/run.mjs`), the two-agent delivery example in [`examples/two-agents/`](examples/two-agents/), the agent-purchase example in [`examples/agent-purchase/`](examples/agent-purchase/), the purchase-mandate example in [`examples/agent-purchase-mandate/`](examples/agent-purchase-mandate/), the A2A + MCP + `check_mandate` example in [`examples/a2a-mcp-mandate/`](examples/a2a-mcp-mandate/), the first-contact A2A receipt in [`examples/a2a-receipt/`](examples/a2a-receipt/), the loopback A2A JSON-RPC receipts example in [`examples/a2a-receipts/`](examples/a2a-receipts/), the MCP tool-call receipt in [`examples/mcp-tool-receipt/`](examples/mcp-tool-receipt/), the AP2-style purchase mandate in [`examples/ap2-purchase-mandate/`](examples/ap2-purchase-mandate/), framework wiring for `create_vow` and `verify_vow` in [`examples/frameworks/`](examples/frameworks/), and independent tool-call adapters in [`examples/framework-adapters/`](examples/framework-adapters/).

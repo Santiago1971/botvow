@@ -1,0 +1,56 @@
+# Self-test of the root composite action against committed sample receipts.
+# Does not rename or replace the required jobs in test.yml.
+name: Action self-test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  action-selftest:
+    name: Action self-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Verify valid sample receipt
+        id: valid
+        uses: ./
+        with:
+          receipts: examples/action/valid.json
+          pubkeys: examples/action
+      - name: Valid sample outputs
+        env:
+          VERIFIED: ${{ steps.valid.outputs.verified }}
+          REJECTED: ${{ steps.valid.outputs.rejected }}
+        run: |
+          set -euo pipefail
+          if [ "${VERIFIED}" != "1" ] || [ "${REJECTED}" != "0" ]; then
+            echo "expected verified=1 rejected=0, got verified=${VERIFIED} rejected=${REJECTED}"
+            exit 1
+          fi
+      - name: Tampered sample receipt must fail
+        id: tampered
+        continue-on-error: true
+        uses: ./
+        with:
+          receipts: examples/action/tampered.json
+      - name: Confirm tampered receipt failed
+        env:
+          TAMPERED_OUTCOME: ${{ steps.tampered.outcome }}
+          TAMPERED_REJECTED: ${{ steps.tampered.outputs.rejected }}
+        run: |
+          set -euo pipefail
+          if [ "${TAMPERED_OUTCOME}" != "failure" ]; then
+            echo "expected the tampered receipt step to fail"
+            exit 1
+          fi
+          if [ "${TAMPERED_REJECTED}" != "1" ]; then
+            echo "expected rejected=1 for the tampered receipt, got ${TAMPERED_REJECTED}"
+            exit 1
+          fi
+          echo "tampered receipt failed as expected"

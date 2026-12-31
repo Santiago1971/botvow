@@ -103,7 +103,7 @@ jobs:
       - name: Shared trust-store lifecycle vectors (Python and Node)
         run: python3 tests/run_trust_store_vectors.py && python3 -m unittest tests.test_trust_store_vectors && node tests/test_trust_store_vectors.mjs
       - name: GitHub Action self-test (valid receipt)
-        uses: ./
+        uses: ./.github/actions/node-receipts
         with:
           files: docs/verify/examples/valid-chain.json
       - name: Prepare trusted-keys stores from sample receipt public keys
@@ -116,14 +116,14 @@ jobs:
           json.dump({"trusted_keys": ["sha256:" + ("00" * 32)]}, open("/tmp/botvow-untrusted-keys.json", "w", encoding="utf-8"))
           PY
       - name: GitHub Action self-test (trusted-keys pass)
-        uses: ./
+        uses: ./.github/actions/node-receipts
         with:
           files: docs/verify/examples/valid-chain.json
           trusted-keys: /tmp/botvow-trusted-keys.json
       - name: GitHub Action self-test (trusted-keys untrusted_key)
         id: action_untrusted
         continue-on-error: true
-        uses: ./
+        uses: ./.github/actions/node-receipts
         with:
           files: docs/verify/examples/valid-chain.json
           trusted-keys: /tmp/botvow-untrusted-keys.json
@@ -135,7 +135,7 @@ jobs:
           fi
           echo "untrusted_key failed as expected"
       - name: GitHub Action self-test (valid mandate pair)
-        uses: ./
+        uses: ./.github/actions/node-receipts
         with:
           mandate: docs/verify/examples/mandate-valid.json
           result: docs/verify/examples/mandate-result-valid.json

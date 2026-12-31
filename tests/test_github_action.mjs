@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = path.join(ROOT, "action", "verify.mjs");
-const ACTION_YML = path.join(ROOT, "action.yml");
+const ACTION_YML = path.join(ROOT, ".github", "actions", "node-receipts", "action.yml");
 
 function parseOutputs(text) {
   const out = {};
@@ -65,7 +65,7 @@ function test(name, fn) {
 test("action.yml is a composite action that runs action/verify.mjs via env inputs", () => {
   const yml = fs.readFileSync(ACTION_YML, "utf8");
   assert.match(yml, /using:\s*composite/);
-  assert.match(yml, /node "\$\{\{ github\.action_path \}\}\/action\/verify\.mjs"/);
+  assert.match(yml, /node "\$\{\{ github\.action_path \}\}\/\.\.\/\.\.\/\.\.\/action\/verify\.mjs"/);
   assert.match(yml, /INPUT_FILES:\s*\$\{\{ inputs\.files \}\}/);
   assert.match(yml, /INPUT_MANDATE:\s*\$\{\{ inputs\.mandate \}\}/);
   assert.match(yml, /INPUT_RESULT:\s*\$\{\{ inputs\.result \}\}/);
