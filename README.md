@@ -18,6 +18,8 @@ pip install botvow
 
 MCP client configs for Claude Desktop, Cursor and VS Code: [`docs/mcp-clients.md`](docs/mcp-clients.md). An agent that signs via MCP and a receipt verified in CI: [`examples/mcp-ci/`](examples/mcp-ci/).
 
+All examples: examples/README.md
+
 <!--
 TODO: enable when botvow is published on npm
 npx botvow demo

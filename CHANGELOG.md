@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Examples index:** [`examples/README.md`](examples/README.md) lists every example folder with language, a one-line description, and the run command.
 - **Go HTTP example:** [`examples/go-http/`](examples/go-http/) wraps `net/http` with `SignMiddleware` and `ReceiptTransport`, prints `VERIFY OK`, then tampers the receipt and prints `REJECTED`.
 - **Node TypeScript verify:** [`js/botvow.d.mts`](js/botvow.d.mts) types the Node verifier, and [`examples/node-verify/`](examples/node-verify/) checks a sample receipt (`OK` / `REJECTED`).
 - **Developer page:** [`botvow.org/dev/`](https://botvow.org/dev/) adds a compact Examples section (PT/EN/FR) with four GitHub links: `uvx botvow demo`, `examples/two-bots`, `docs/mcp-clients.md` and `examples/mcp-ci`.

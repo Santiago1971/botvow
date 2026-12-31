@@ -3,6 +3,7 @@
 
 """Run the short A2A, MCP, and AP2 examples. Needs cryptography>=48."""
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -74,6 +75,50 @@ class ShortExampleTests(unittest.TestCase):
                 dirnames[:] = [d for d in dirnames if d != "__pycache__"]
                 for filename in filenames:
                     self.assertFalse(filename.endswith(".key.json"), os.path.join(dirpath, filename))
+
+
+LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+
+
+def _example_subfolders():
+    examples = os.path.join(ROOT, "examples")
+    return sorted(
+        name
+        for name in os.listdir(examples)
+        if os.path.isdir(os.path.join(examples, name))
+    )
+
+
+def _local_markdown_targets(text):
+    targets = []
+    for raw in LINK.findall(text):
+        target = raw.strip()
+        if not target or target.startswith(("http://", "https://", "mailto:", "#")):
+            continue
+        targets.append(target.split("#", 1)[0])
+    return targets
+
+
+class ExamplesIndexTests(unittest.TestCase):
+    def test_every_example_folder_is_listed_and_linked_paths_exist(self):
+        index_path = os.path.join(ROOT, "examples", "README.md")
+        self.assertTrue(os.path.isfile(index_path), "examples/README.md is missing")
+        with open(index_path, encoding="utf-8") as fh:
+            text = fh.read()
+        for name in _example_subfolders():
+            listed = (
+                f"]({name}/)" in text
+                or f"]({name})" in text
+                or f"]({name}/README.md)" in text
+            )
+            self.assertTrue(listed, f"examples/{name} is not listed in examples/README.md")
+        examples_root = os.path.join(ROOT, "examples")
+        for target in _local_markdown_targets(text):
+            path = os.path.normpath(os.path.join(examples_root, target))
+            self.assertTrue(
+                os.path.exists(path),
+                f"linked path does not exist: {target}",
+            )
 
 
 if __name__ == "__main__":
