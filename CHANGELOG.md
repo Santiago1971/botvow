@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Developer page:** [`botvow.org/dev/`](https://botvow.org/dev/) adds a compact Examples section (PT/EN/FR) with four GitHub links: `uvx botvow demo`, `examples/two-bots`, `docs/mcp-clients.md` and `examples/mcp-ci`.
 - **MCP + CI example:** [`examples/mcp-ci/`](examples/mcp-ci/) starts the local MCP server, saves a receipt, and CI verifies it with the root BotVow Verify action.
 - **MCP clients:** copy-paste stdio configs for Claude Desktop, Cursor and VS Code in [`docs/mcp-clients.md`](docs/mcp-clients.md).
 - **GitHub Action:** root [`action.yml`](action.yml) writes a job-summary table (`OK` / `REJECTED`) and adds `verified` / `rejected` outputs; pin `uses: Santiago1971/botvow@<full-commit-sha>`.
