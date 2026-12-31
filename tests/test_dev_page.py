@@ -60,6 +60,41 @@ class DevPageTests(unittest.TestCase):
         self.assertIn("gh attestation verify", html)
         self.assertIn("WASM", html)
 
+    def test_examples_section_links(self):
+        html = read("docs/dev/index.html")
+        self.assertIn('id="examples"', html)
+        self.assertIn('data-i18n="dev.ex.h2"', html)
+        self.assertIn("Exemplos", html)
+        links = (
+            (
+                "https://github.com/Santiago1971/botvow/blob/main/README.md",
+                "README.md",
+            ),
+            (
+                "https://github.com/Santiago1971/botvow/tree/main/examples/two-bots",
+                "examples/two-bots",
+            ),
+            (
+                "https://github.com/Santiago1971/botvow/blob/main/docs/mcp-clients.md",
+                "docs/mcp-clients.md",
+            ),
+            (
+                "https://github.com/Santiago1971/botvow/tree/main/examples/mcp-ci",
+                "examples/mcp-ci",
+            ),
+        )
+        for href, local in links:
+            self.assertIn(f'href="{href}"', html)
+            path = os.path.join(ROOT, local)
+            self.assertTrue(os.path.exists(path), local)
+        self.assertEqual(html.count('class="card"'), 4)
+        self.assertIn("uvx botvow demo", html)
+        footer = html[html.index('<footer class="site">') : html.index("</footer>")]
+        self.assertIn("© Helder Viana (HMV)", footer)
+        self.assertIn("v0.6.1 · Código aberto (Apache-2.0)", footer)
+        self.assertIn("hmv@mail.grokbot.com", footer)
+        self.assertIn("a HMV project", footer)
+
     def test_interop_matrix_uses_benchmark_numbers(self):
         html = read("docs/dev/index.html")
         rows = bench_rows()
@@ -83,6 +118,11 @@ class DevPageTests(unittest.TestCase):
         for key in (
             "dev.qs.h2",
             "dev.qs.copy",
+            "dev.ex.h2",
+            "dev.ex.1",
+            "dev.ex.2",
+            "dev.ex.3",
+            "dev.ex.4",
             "dev.matrix.h2",
             "dev.matrix.yes",
             "dev.prov.h3",
