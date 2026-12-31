@@ -70,6 +70,7 @@ COMMAND_SOURCES = (
     {"path": "docs/challenge/README.md"},
     {"path": "docs/errors.md"},
     {"path": "docs/mcp-clients.md"},
+    {"path": "docs/python-api.md"},
 )
 
 MCP_START_RE = re.compile(
@@ -346,6 +347,22 @@ def _parse_mcp_initialize(stdout, stderr, argv):
     )
 
 
+def run_python_block(body, timeout, cwd, env):
+    """Run a marked Python snippet with the checkout tools on PYTHONPATH."""
+    env = dict(env)
+    tools = os.path.join(cwd, "tools")
+    env["PYTHONPATH"] = tools + os.pathsep + env.get("PYTHONPATH", "")
+    proc = subprocess.run(
+        [sys.executable, "-c", body],
+        cwd=cwd,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+    return proc
+
+
 def run_shell_block(body, timeout, cwd, env):
     script = "set -euo pipefail\n" + body
     proc = subprocess.run(
@@ -364,14 +381,31 @@ def run_marked_block(block, root=ROOT, env=None):
     if mode == "skip":
         return {"status": "skipped", "block": block}
     lang = block["lang"]
-    if lang and lang not in {"bash", "sh", "shell", "console"}:
-        raise CheckError(
-            f"{block['source']}:{block['line']}: doc-test block language {lang!r} is not a shell"
-        )
     timeout = block["timeout"] or (15 if mode == "mcp" else 120)
     env = dict(os.environ if env is None else env)
     local_bin = os.path.join(os.path.expanduser("~"), ".local", "bin")
     env["PATH"] = local_bin + os.pathsep + env.get("PATH", "")
+    if lang in {"python", "py"}:
+        if mode == "reject":
+            raise CheckError(
+                f"{block['source']}:{block['line']}: python doc-test blocks use mode ok"
+            )
+        try:
+            proc = run_python_block(block["body"], timeout=timeout, cwd=root, env=env)
+        except subprocess.TimeoutExpired as exc:
+            raise CheckError(
+                f"{block['source']}:{block['line']}: timed out after {timeout}s"
+            ) from exc
+        output = (proc.stdout or "") + (proc.stderr or "")
+        if proc.returncode != 0:
+            raise CheckError(
+                f"{block['source']}:{block['line']}: exit {proc.returncode}\n{output}"
+            )
+        return {"status": "ok", "block": block, "returncode": 0}
+    if lang and lang not in {"bash", "sh", "shell", "console"}:
+        raise CheckError(
+            f"{block['source']}:{block['line']}: doc-test block language {lang!r} is not a shell"
+        )
     lines = command_lines(block["body"])
     if mode == "mcp" or (lines and all(is_mcp_command(line) for line in lines)):
         results = []

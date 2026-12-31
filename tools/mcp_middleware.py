@@ -467,5 +467,22 @@ def dumps_canonical(value: JsonValue) -> str:
 
 
 def load_receipt(path: str) -> Any:
+    """Load a receipt JSON file. Does not verify."""
     with open(path, encoding="utf-8") as fh:
         return json.load(fh)
+
+
+__all__ = [
+    "BotVowMCP",
+    "agreement_hashes",
+    "arecord_tool_call",
+    "canonical_sha256",
+    "dumps_canonical",
+    "load_receipt",
+    "pq_available",
+    "prepare_parties",
+    "record_tool_call",
+    "resolve_profile",
+    "tool_call_record",
+]
+

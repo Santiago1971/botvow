@@ -21,6 +21,37 @@ class PyTypedMarkerTests(unittest.TestCase):
         self.assertTrue(callable(botvow.asign))
         self.assertTrue(callable(botvow.averify_receipt_file))
 
+    def test_built_wheel_contains_py_typed(self):
+        import glob
+        import subprocess
+        import sys
+        import tempfile
+        import zipfile
+
+        with tempfile.TemporaryDirectory(prefix="botvow-wheel-") as tmp:
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "pip",
+                    "wheel",
+                    "--no-deps",
+                    "--no-build-isolation",
+                    ROOT,
+                    "-w",
+                    tmp,
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            wheels = glob.glob(os.path.join(tmp, "botvow-*.whl"))
+            self.assertEqual(len(wheels), 1, wheels)
+            with zipfile.ZipFile(wheels[0]) as zf:
+                names = zf.namelist()
+            self.assertIn("botvow/py.typed", names)
+
 
 if __name__ == "__main__":
     unittest.main()
