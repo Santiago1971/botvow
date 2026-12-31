@@ -16,7 +16,17 @@ _TOOLS = os.path.dirname(os.path.abspath(__file__))
 if _TOOLS not in sys.path:
     sys.path.insert(0, _TOOLS)
 
-from botvow import main  # noqa: E402
+try:
+    from botvow import main  # noqa: E402
+except ImportError as exc:
+    if "cryptography" in str(exc):
+        print(
+            "error: BotVow needs the Python package 'cryptography'. "
+            "Install it with: pip install cryptography    or: pip install botvow",
+            file=sys.stderr,
+        )
+        raise SystemExit(1) from None
+    raise
 
 if __name__ == "__main__":
     raise SystemExit(main())

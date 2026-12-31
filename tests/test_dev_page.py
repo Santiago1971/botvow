@@ -4,6 +4,7 @@
 """The /dev/ quickstart tabs and CI interoperability matrix stay in sync with BENCHMARKS.md."""
 import os
 import re
+import sys
 import unittest
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -142,7 +143,10 @@ class DevPageTests(unittest.TestCase):
             "dev.limits.3",
             "dev.limits.4",
             "hero.qs.h2",
+            "hero.qs.note",
             "hero.qs.examples",
+            "dev.challenge.h2",
+            "dev.challenge.p",
         ):
             self.assertEqual(strings.count(f"'{key}'"), 3, key)
         self.assertEqual(strings.count("v0.6.1 · Código aberto (Apache-2.0)"), 1)
@@ -228,6 +232,9 @@ class SiteReadmeBoardTests(unittest.TestCase):
         self.assertIn("uvx botvow demo", hero)
         self.assertIn("pip install botvow", hero)
         self.assertIn("examples/README.md", hero)
+        self.assertIn("Python 3.10", hero)
+        self.assertIn("python3 -m botvow demo", hero)
+        self.assertIn('data-i18n="hero.qs.note"', hero)
 
     def test_no_crypto_phrases_on_site_readme_docs(self):
         roots = [
@@ -268,9 +275,18 @@ class SiteReadmeBoardTests(unittest.TestCase):
             self.assertEqual(strings.count(f"'{key}'"), 3, key)
 
     def test_challenge_expect_matches_reference_verifier(self):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import botvow
+
         proc = subprocess_check()
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        self.assertIn("EXPECT OK 38", proc.stdout)
+        if botvow.has_mldsa():
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertIn("EXPECT OK 38", proc.stdout)
+        else:
+            self.assertNotEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            text = proc.stdout + proc.stderr
+            self.assertIn("ML-DSA-87", text)
+            self.assertIn("--verifier", text)
         expect = json_load("docs/challenge/expect.json")
         self.assertEqual(len(expect), 38)
         self.assertTrue(set(expect.values()) <= {"VALID", "REJECTED"})
@@ -282,7 +298,89 @@ class SiteReadmeBoardTests(unittest.TestCase):
         self.assertIn("not** `Santiago1971/*`", readme)
         issue = read("docs/challenge/issue-body.md")
         self.assertIn("python3 docs/challenge/check.py", issue)
+        self.assertIn("--verifier", issue)
         self.assertTrue(os.path.isfile(os.path.join(ROOT, "docs/challenge/issue-body.md")))
+
+    def test_challenge_links_on_readme_and_dev_page(self):
+        readme = read("README.md")
+        heading = readme.index("## Quickstart (60 seconds)")
+        challenge = readme.index("## External verifier challenge")
+        trust = readme.index("## Trust signals")
+        self.assertLess(heading, challenge)
+        self.assertLess(challenge, trust)
+        self.assertIn("docs/challenge/README.md", readme[challenge:trust])
+        self.assertIn("https://github.com/Santiago1971/botvow/issues/111", readme[challenge:trust])
+        self.assertIn("Python 3.10", readme[heading:challenge])
+        self.assertIn("https://docs.astral.sh/uv/", readme[heading:challenge])
+        html = read("docs/dev/index.html")
+        strings = read("docs/js/strings.js")
+        self.assertIn('id="challenge"', html)
+        self.assertIn("https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md", html)
+        self.assertIn("https://github.com/Santiago1971/botvow/issues/111", html)
+        self.assertIn("External verifier challenge", strings)
+        self.assertIn("Desafio do verificador externo", html)
+        self.assertIn("Défi du vérificateur externe", strings)
+
+    def test_challenge_check_error_output(self):
+        missing = subprocess_check("--verifier")
+        self.assertNotEqual(missing.returncode, 0)
+        missing_text = missing.stdout + missing.stderr
+        self.assertIn("missing verifier command", missing_text)
+        self.assertIn("VALID", missing_text)
+        self.assertIn("REJECTED", missing_text)
+
+        absent = subprocess_check("--verifier", "botvow-no-such-independent-verifier")
+        self.assertNotEqual(absent.returncode, 0)
+        absent_text = absent.stdout + absent.stderr
+        self.assertIn("verifier command not found", absent_text)
+        self.assertIn("botvow-no-such-independent-verifier", absent_text)
+
+        always_valid = subprocess_check(
+            "--verifier",
+            sys_executable() + " -c \"import sys; print('VALID')\"",
+        )
+        self.assertNotEqual(always_valid.returncode, 0)
+        self.assertIn("EXPECT MISMATCH", always_valid.stdout)
+        self.assertIn("expected", always_valid.stdout)
+        self.assertIn("got", always_valid.stdout)
+        self.assertRegex(always_valid.stdout, r"- [a-z0-9-]+: expected 'REJECTED' got 'VALID'")
+
+        bad_json = subprocess_check(
+            "--verifier",
+            sys_executable() + " -c \"print('{not json')\"",
+        )
+        self.assertNotEqual(bad_json.returncode, 0)
+        bad_text = bad_json.stdout + bad_json.stderr
+        self.assertIn("bad JSON", bad_text)
+
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import botvow
+
+        if botvow.has_mldsa():
+            plugged = subprocess_check("--verifier", sys_executable() + " tools/botvow.py")
+            self.assertEqual(plugged.returncode, 0, plugged.stdout + plugged.stderr)
+            self.assertIn("EXPECT OK 38", plugged.stdout)
+
+    def test_cli_missing_cryptography_message(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory(prefix="botvow-nocrypto-") as stub:
+            with open(os.path.join(stub, "cryptography.py"), "w", encoding="utf-8") as fh:
+                fh.write("raise ImportError('No module named cryptography')\n")
+            env = os.environ.copy()
+            env["PYTHONPATH"] = stub + os.pathsep + env.get("PYTHONPATH", "")
+            proc = __import__("subprocess").run(
+                [sys_executable(), os.path.join(ROOT, "tools", "botvow.py"), "verify", "examples/bot2bot-log.json"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                env=env,
+            )
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        text = proc.stdout + proc.stderr
+        self.assertIn("cryptography", text)
+        self.assertIn("pip install", text)
+        self.assertNotIn("Traceback", text)
 
 
 def json_load(path):
@@ -292,12 +390,17 @@ def json_load(path):
         return json.load(fh)
 
 
-def subprocess_check():
-    import subprocess
+def sys_executable():
     import sys
 
+    return sys.executable
+
+
+def subprocess_check(*args):
+    import subprocess
+
     return subprocess.run(
-        [sys.executable, os.path.join(ROOT, "docs", "challenge", "check.py")],
+        [sys_executable(), os.path.join(ROOT, "docs", "challenge", "check.py"), *args],
         cwd=ROOT,
         capture_output=True,
         text=True,
