@@ -342,7 +342,7 @@ jobs:
         run: go test -count=1 -run 'TestFuzzSeedsDoNotPanic' ./...
       - name: Go HTTP middleware example
         working-directory: .
-        run: go run ./examples/go-http
+        run: cd examples/go-http && go run .
 
   rust:
     name: Rust verifier
