@@ -57,6 +57,12 @@ outputs:
   summary:
     description: Short single-line summary of the verification run.
     value: ${{ steps.verify.outputs.summary }}
+  verified:
+    description: Count of checks whose result is OK.
+    value: ${{ steps.verify.outputs.verified }}
+  rejected:
+    description: Count of checks whose result is REJECTED.
+    value: ${{ steps.verify.outputs.rejected }}
 
 runs:
   using: composite

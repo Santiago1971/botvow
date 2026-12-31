@@ -219,20 +219,20 @@ function summaryLine(valid, checked, failed, checks) {
   return `BotVow: ${failed} of ${checks} checks failed`;
 }
 
-function markdownTable(rows, valid, checked, summary) {
+function markdownTable(rows, valid, checked, summary, verified, rejected) {
   const lines = [
     "## BotVow verification",
     "",
-    "| Check | Result |",
+    "| File | Result |",
     "| --- | --- |",
   ];
   for (const row of rows) {
-    const status = row.ok ? "PASS" : "FAIL";
-    const detail = row.ok ? status : `${status}: ${(row.errors[0] || "rejected")}`;
-    lines.push(`| \`${row.label}\` | ${detail} |`);
+    const status = row.ok ? "OK" : "REJECTED";
+    const file = row.kind === "mandate" ? `mandate check: \`${row.label}\`` : `\`${row.label}\``;
+    lines.push(`| ${file} | ${status} |`);
   }
   lines.push("");
-  lines.push(`**valid:** ${valid ? "true" : "false"} · **checked:** ${checked}`);
+  lines.push(`**verified:** ${verified} · **rejected:** ${rejected} · **valid:** ${valid ? "true" : "false"} · **checked:** ${checked}`);
   lines.push("");
   lines.push(summary);
   lines.push("");
@@ -240,10 +240,14 @@ function markdownTable(rows, valid, checked, summary) {
 }
 
 function finish({ valid, checked, summary, rows, exitCode }) {
+  const verified = rows.filter((row) => row.ok).length;
+  const rejected = rows.filter((row) => !row.ok).length;
   writeOutput("valid", valid ? "true" : "false");
   writeOutput("checked", String(checked));
   writeOutput("summary", summary.replace(/\r?\n/g, " "));
-  writeSummary(markdownTable(rows, valid, checked, summary));
+  writeOutput("verified", String(verified));
+  writeOutput("rejected", String(rejected));
+  writeSummary(markdownTable(rows, valid, checked, summary, verified, rejected));
   if (exitCode !== 0) process.exit(exitCode);
 }
 
