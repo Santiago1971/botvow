@@ -13,6 +13,8 @@ Thank you for helping. BotVow is a small, open project. Pull requests, bug repor
 ```bash
 python3 -m unittest discover -s tests
 python3 tools/scan_private_keys.py
+python3 tools/check_docs.py commands
+python3 tools/check_docs.py links
 ```
 
 4. Keep `conformance/` and `tools/botvow.py` clean unless you are intentionally changing core behavior. If you do change that behavior, update the matching tests and explain the change in the pull request.

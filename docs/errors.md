@@ -15,6 +15,7 @@ These codes describe the Python reference verifier. They do not change botvow/0.
 
 Reproduce a rejection from the repository root:
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py verify conformance/vectors/v01-tampered-prev-hash.json
 ```
@@ -29,6 +30,7 @@ python3 tools/botvow.py verify conformance/vectors/v01-tampered-prev-hash.json
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 -c "from pathlib import Path; Path('/tmp/botvow-bad.json').write_text('{not json', encoding='utf-8')"
 python3 tools/botvow.py verify /tmp/botvow-bad.json
@@ -44,6 +46,7 @@ python3 tools/botvow.py verify /tmp/botvow-bad.json
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py verify /tmp/botvow-no-such-receipt.json
 ```
@@ -58,6 +61,7 @@ python3 tools/botvow.py verify /tmp/botvow-no-such-receipt.json
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py verify conformance/vectors/v01-valid-sealed.json conformance/vectors/v01-tampered-content.json --head 00
 ```
@@ -82,6 +86,7 @@ python3 tools/botvow.py verify conformance/vectors/v01-valid-sealed.json conform
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 -c "from pathlib import Path; Path('/tmp/botvow-empty.json').write_text('[]', encoding='utf-8')"
 python3 tools/botvow.py verify /tmp/botvow-empty.json
@@ -97,6 +102,7 @@ python3 tools/botvow.py verify /tmp/botvow-empty.json
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 -c "from pathlib import Path; Path('/tmp/botvow-malformed.json').write_text('[1]', encoding='utf-8')"
 python3 tools/botvow.py verify /tmp/botvow-malformed.json
@@ -142,6 +148,7 @@ python3 tools/botvow.py verify /tmp/botvow-malformed.json
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py verify conformance/vectors/v02-spec-downgraded.json
 python3 tools/botvow.py verify conformance/vectors/v02-mixed-spec.json
@@ -191,6 +198,7 @@ python3 tools/botvow.py verify conformance/vectors/v03-spec-downgraded.json
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py verify conformance/vectors/v01-tampered-prev-hash.json
 python3 tools/botvow.py verify conformance/vectors/v03-tampered-prev-hash.json
@@ -206,6 +214,7 @@ python3 tools/botvow.py verify conformance/vectors/v03-tampered-prev-hash.json
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py verify conformance/vectors/v01-tampered-content.json
 python3 tools/botvow.py verify conformance/vectors/v02-tampered-content.json
@@ -242,6 +251,7 @@ python3 tools/botvow.py verify conformance/vectors/v03-tampered-content.json
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py verify conformance/vectors/v01-forbidden-own-rules.json
 python3 tools/botvow.py verify conformance/vectors/v02-forbidden-rules.json
@@ -258,6 +268,7 @@ python3 tools/botvow.py verify conformance/vectors/v03-forbidden-policy-override
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py verify conformance/vectors/v01-invalid-signature.json
 ```
@@ -272,6 +283,7 @@ python3 tools/botvow.py verify conformance/vectors/v01-invalid-signature.json
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py verify conformance/vectors/v03-spec-downgraded.json
 ```
@@ -296,6 +308,7 @@ python3 tools/botvow.py verify conformance/vectors/v03-spec-downgraded.json
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py verify conformance/vectors/v01-missing-cosignature.json
 python3 tools/botvow.py verify conformance/vectors/v02-missing-cosignature.json
@@ -312,6 +325,7 @@ python3 tools/botvow.py verify conformance/vectors/v03-invalid-hybrid-signature.
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py verify conformance/vectors/v03-non-revoke-after-seal.json
 ```
@@ -326,6 +340,7 @@ python3 tools/botvow.py verify conformance/vectors/v03-non-revoke-after-seal.jso
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py verify conformance/vectors/v03-truncated-copy.json --head 20db5f05871771763f161bc2dbdc4729bd6477a9b13cb76f2ceb76092dc6be0e
 ```
@@ -360,6 +375,7 @@ python3 tools/botvow.py verify conformance/vectors/v03-truncated-copy.json --hea
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py verify conformance/vectors/v03-revoked-key-later-entry.json
 python3 tools/botvow.py verify conformance/vectors/v03-revoke-signed-by-other-party.json
@@ -416,6 +432,7 @@ python3 tools/botvow.py verify conformance/vectors/v03-backdated-entry-after-rev
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py verify conformance/vectors/v01-valid-sealed.json --trusted-keys /tmp/botvow-no-such-trust.json
 ```
@@ -430,6 +447,7 @@ python3 tools/botvow.py verify conformance/vectors/v01-valid-sealed.json --trust
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py check-mandate conformance/vectors/mandate-float-amount.json conformance/vectors/mandate-result-float-amount.json
 ```
@@ -446,6 +464,7 @@ That vector also reports `BV-MANDATE-FLOAT` and a receipt canonical-form error.
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py check-mandate conformance/vectors/mandate-over-limit.json conformance/vectors/mandate-result-over-limit.json
 python3 tools/botvow.py check-mandate conformance/vectors/mandate-declined-out-of-bounds.json conformance/vectors/mandate-result-declined-out-of-bounds.json
@@ -461,6 +480,7 @@ python3 tools/botvow.py check-mandate conformance/vectors/mandate-declined-out-o
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py check-mandate conformance/vectors/mandate-wrong-currency.json conformance/vectors/mandate-result-wrong-currency.json
 ```
@@ -475,6 +495,7 @@ python3 tools/botvow.py check-mandate conformance/vectors/mandate-wrong-currency
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py check-mandate conformance/vectors/mandate-disallowed-merchant.json conformance/vectors/mandate-result-disallowed-merchant.json
 ```
@@ -489,6 +510,7 @@ python3 tools/botvow.py check-mandate conformance/vectors/mandate-disallowed-mer
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py check-mandate conformance/vectors/mandate-disallowed-mcc.json conformance/vectors/mandate-result-disallowed-mcc.json
 ```
@@ -503,6 +525,7 @@ python3 tools/botvow.py check-mandate conformance/vectors/mandate-disallowed-mcc
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py check-mandate conformance/vectors/mandate-outside-window.json conformance/vectors/mandate-result-outside-window.json
 ```
@@ -517,6 +540,7 @@ python3 tools/botvow.py check-mandate conformance/vectors/mandate-outside-window
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py check-mandate conformance/vectors/mandate-cancelled.json
 ```
@@ -531,6 +555,7 @@ python3 tools/botvow.py check-mandate conformance/vectors/mandate-cancelled.json
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py check-mandate conformance/vectors/mandate-float-amount.json conformance/vectors/mandate-result-float-amount.json
 ```
@@ -545,6 +570,7 @@ python3 tools/botvow.py check-mandate conformance/vectors/mandate-float-amount.j
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py check-mandate conformance/vectors/mandate-wildcard-allowlist.json conformance/vectors/mandate-result-wildcard-allowlist.json
 ```
@@ -559,6 +585,7 @@ python3 tools/botvow.py check-mandate conformance/vectors/mandate-wildcard-allow
 
 **Reproduce.**
 
+<!-- doc-test reject -->
 ```bash
 python3 tools/botvow.py check-mandate conformance/vectors/mandate-result-valid.json
 ```

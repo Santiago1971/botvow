@@ -2,7 +2,7 @@
 
 Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. This document is CC BY 4.0 (see LICENSE-docs).
 
-This page is the short, public statement of what BotVow records, what it never stores, how long a receipt lasts, and what it is worth as evidence. The formal rules are in [SPEC.md](SPEC.md).
+This page is the short, public statement of what BotVow records, what it never stores, how long a receipt lasts, and what it is worth as evidence. The formal rules are in [SPEC.md](https://github.com/Santiago1971/botvow/blob/main/SPEC.md).
 
 ## What is recorded
 
@@ -47,4 +47,4 @@ That history belongs to one side and can be changed by whoever controls that acc
 
 There is no BotVow server of record. The MCP server in this repository is only a local helper: it creates or checks a receipt on the machine that runs it, and then you keep the JSON. Verification uses the public keys in the receipt and the open verifier (`tools/botvow.py verify`). You can run it yourself, offline. If you want an independent date for the head hash, you can add an RFC 3161 timestamp; BotVow does not use a blockchain.
 
-See also the short warning in the [README](README.md) (“What this is not”) and section 7 of [SPEC.md](SPEC.md).
+See also the short warning in the [README](https://github.com/Santiago1971/botvow/blob/main/README.md) (“What this is not”) and section 7 of [SPEC.md](https://github.com/Santiago1971/botvow/blob/main/SPEC.md).
