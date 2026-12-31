@@ -332,6 +332,24 @@ def primary_code(errors: list[Any] | None) -> str | None:
     return codes[0] if codes else None
 
 
+def allowlisted_code(value: str) -> str:
+    """Return a code copied from the documented table, never a caller-supplied string."""
+    for known in CODES:
+        if value == known:
+            return known
+    return "BV-REJECTED"
+
+
+def public_summary(code: str) -> str:
+    """Non-sensitive explanation: documented code, meaning and hint only."""
+    safe = allowlisted_code(code)
+    info = CODES[safe]
+    return (
+        f"[{safe}] {info['meaning']} Hint: {info['hint']} "
+        f"See {DOC_PATH}#{doc_anchor(safe)}"
+    )
+
+
 def attach_codes(result: dict[str, Any]) -> dict[str, Any]:
     """Add code/codes to a verify or mandate result without removing existing fields."""
     out = dict(result)

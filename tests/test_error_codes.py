@@ -17,7 +17,7 @@ ROOT = os.path.join(HERE, "..")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 import botvow as bv  # noqa: E402
-from botvow.errors import CODES, classify, format_error  # noqa: E402
+from botvow.errors import CODES, classify, format_error, public_summary  # noqa: E402
 
 MANIFEST = os.path.join(ROOT, "conformance", "manifest.json")
 EXPECT = os.path.join(ROOT, "docs", "challenge", "expect.json")
@@ -126,6 +126,13 @@ class ErrorCodeTests(unittest.TestCase):
             self.assertIn(f"#{code.lower()}", format_error("x") if classify("x") == code else f"docs/errors.md#{code.lower()}")
             self.assertTrue(CODES[code]["meaning"].strip(), code)
             self.assertTrue(CODES[code]["hint"].strip(), code)
+
+    def test_public_summary_has_no_receipt_fields(self):
+        text = public_summary("BV-CHAIN-HASH")
+        self.assertIn("[BV-CHAIN-HASH]", text)
+        self.assertIn("Hint:", text)
+        self.assertNotIn("ed25519:", text)
+        self.assertNotIn("privkey", text)
 
     def test_docs_sections_match_code_table(self):
         docs = read(ERRORS_MD)
@@ -267,6 +274,9 @@ class ErrorCodeTests(unittest.TestCase):
         self.assertIn("[BV-CHAIN-HASH]", proc.stdout)
         self.assertIn("v01-tampered-prev-hash", proc.stdout)
         self.assertIn("[BV-MANDATE-OVER-LIMIT]", proc.stdout)
+        self.assertNotIn("ed25519:", proc.stdout)
+        self.assertNotIn("bv2:", proc.stdout)
+        self.assertNotIn("INVALID signature", proc.stdout)
 
     def test_valid_receipt_json_has_no_error_code(self):
         path = os.path.join(ROOT, "conformance", "vectors", "v01-valid-sealed.json")

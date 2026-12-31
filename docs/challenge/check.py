@@ -204,39 +204,41 @@ def load_manifest_vectors():
     return vectors
 
 
-def _reference_errors(vector):
-    """Return the Python reference verifier reasons for one vector. Read-only."""
+def _reference_reasons(vector):
+    """Return verifier reason strings for one vector. Read-only. Do not print them."""
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import botvow as bv  # noqa: E402
-    from botvow.errors import classify, format_error  # noqa: E402
+    from botvow.errors import allowlisted_code, classify  # noqa: E402
 
     paths = vector_paths(vector)
-    logs = []
+    receipts = []
     for path in paths:
         with open(path, encoding="utf-8") as fh:
-            logs.append(json.load(fh))
+            receipts.append(json.load(fh))
     if vector.get("category") == "check-mandate":
-        errors = bv.check_mandate(logs if len(logs) > 1 else logs[0])
+        reasons = bv.check_mandate(receipts if len(receipts) > 1 else receipts[0])
     else:
-        errors = bv.verify(logs[0], vector.get("head"))
-    return errors, classify, format_error
+        reasons = bv.verify(receipts[0], vector.get("head"))
+    return reasons, classify, allowlisted_code
 
 
 def print_reference_rejections(vectors, generated):
-    """When the reference verifier rejects a vector, print the code and fix hint."""
+    """Print vector id, allowlisted code and a static hint. Never print receipt fields."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    from botvow.errors import public_summary  # noqa: E402
+
     rejected = [vector for vector in vectors if generated.get(vector["id"]) == "REJECTED"]
     if not rejected:
         return
     print("REJECTED vectors (reference verifier):")
     for vector in rejected:
-        errors, classify, format_error = _reference_errors(vector)
-        if not errors:
-            print(f"- {vector['id']}: REJECTED with no reason string")
+        reasons, classify, allowlisted_code = _reference_reasons(vector)
+        vector_id = str(vector["id"])
+        if not reasons:
+            print(f"- {vector_id}: REJECTED with no reason string")
             continue
-        code = classify(errors[0])
-        print(f"- {vector['id']} [{code}]")
-        for err in errors:
-            print("  - " + format_error(err))
+        code = allowlisted_code(classify(reasons[0]))
+        print(f"- {vector_id} {public_summary(code)}")
 
 
 def generated_expect(command, explain=False):
