@@ -37,9 +37,17 @@ import asyncio
 import urllib.error, urllib.request
 from datetime import datetime, timezone
 from typing import Any
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
-from cryptography.hazmat.primitives import serialization
-from cryptography.exceptions import InvalidSignature
+try:
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.exceptions import InvalidSignature
+    CRYPTOGRAPHY_MISSING = None
+except ImportError:
+    Ed25519PrivateKey = Ed25519PublicKey = serialization = InvalidSignature = None
+    CRYPTOGRAPHY_MISSING = (
+        "BotVow needs the Python package 'cryptography'. "
+        "Install it with: pip install cryptography    or: pip install botvow"
+    )
 from botvow_trust import (
     UNTRUSTED_KEY,
     apply_trust_store,
@@ -258,8 +266,14 @@ def parse_receipt_json(raw: bytes | str | None) -> tuple[Any, list[str]]:
         return None, [f"malformed JSON ({exc})"]
 
 
+def _require_cryptography():
+    if CRYPTOGRAPHY_MISSING:
+        raise RuntimeError(CRYPTOGRAPHY_MISSING)
+
+
 def verify(log: Any, expected_head: str | None = None) -> list[str]:
     """Same rules for every party, Bot or agent. Returns a list of errors (empty = OK)."""
+    _require_cryptography()
     try:
         return _verify_rules(log, expected_head)
     except RecursionError:
@@ -925,6 +939,7 @@ def cmd_inspect(args):
 
 def run_zero_config_demo(profile="auto"):
     """Create, verify and tamper-check a receipt with ephemeral keys. Leaves no files in cwd."""
+    _require_cryptography()
     from mcp_middleware import BotVowMCP
 
     work = tempfile.mkdtemp(prefix="botvow-demo-")
@@ -1058,11 +1073,16 @@ def write_json(path, obj, mode=0o644):
     os.chmod(path, mode)
 
 def load_json(path):
-    with open(path, "rb") as f:
-        raw = f.read()
+    try:
+        with open(path, "rb") as f:
+            raw = f.read()
+    except FileNotFoundError:
+        raise ValueError(f"{path}: not found") from None
+    except OSError as exc:
+        raise ValueError(f"{path}: cannot read ({exc})") from None
     value, errors = parse_receipt_json(raw)
     if errors:
-        raise ValueError(errors[0])
+        raise ValueError(f"{path}: {errors[0]}")
     return value
 
 def load_party_file(path: str, need_private: bool = False) -> dict[str, Any]:
@@ -3361,12 +3381,18 @@ def _run_mcp():
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
+        if CRYPTOGRAPHY_MISSING:
+            print("error: " + CRYPTOGRAPHY_MISSING, file=sys.stderr)
+            return 1
         return _run_mcp()
     # Backwards compatible: `verify FILE` without the argparse path still works through argparse.
     try:
         args = build_parser().parse_args(argv)
     except SystemExit as e:
         return int(e.code or 0)
+    if CRYPTOGRAPHY_MISSING:
+        print("error: " + CRYPTOGRAPHY_MISSING, file=sys.stderr)
+        return 1
     if not getattr(args, "cmd", None):
         return 0 if rebuild_samples() else 1
     try:

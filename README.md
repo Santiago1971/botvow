@@ -9,16 +9,31 @@
 
 ## Quickstart (60 seconds)
 
+Python 3.10 or later. `uvx` needs [uv](https://docs.astral.sh/uv/).
+
 ```bash
 uvx botvow demo
 pip install botvow
 ```
 
-`uvx botvow demo` signs a sample tool call with ephemeral keys, prints `VERIFY OK`, then tampers a copy and prints `REJECTED`. After `pip install botvow`, the same CLI is on `PATH`. A two-bot Casa and Loja walkthrough that uses only that CLI is in [`examples/two-bots/`](examples/two-bots/): `sh examples/two-bots/run.sh`. TypeScript/Node: [`examples/node-verify/`](examples/node-verify/). Go `net/http`: [`examples/go-http/`](examples/go-http/) (`cd examples/go-http && go run .`).
+`uvx botvow demo` signs a sample tool call with ephemeral keys, prints `VERIFY OK`, then tampers a copy and prints `REJECTED`. After `pip install botvow`, the same CLI is on `PATH`. If `botvow` is not found, run `python3 -m botvow demo`, or use a virtual environment:
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install botvow
+botvow demo
+```
+
+A two-bot Casa and Loja walkthrough that uses only that CLI is in [`examples/two-bots/`](examples/two-bots/): `sh examples/two-bots/run.sh`. TypeScript/Node: [`examples/node-verify/`](examples/node-verify/). Go `net/http`: [`examples/go-http/`](examples/go-http/) (`cd examples/go-http && go run .`).
 
 MCP client configs for Claude Desktop, Cursor and VS Code: [`docs/mcp-clients.md`](docs/mcp-clients.md). An agent that signs via MCP and a receipt verified in CI: [`examples/mcp-ci/`](examples/mcp-ci/).
 
 All examples: [examples/README.md](examples/README.md)
+
+## External verifier challenge
+
+Write an independent verifier outside `Santiago1971/*` and run it over the 38 published vectors. Instructions: [`docs/challenge/README.md`](docs/challenge/README.md). Public issue: [https://github.com/Santiago1971/botvow/issues/111](https://github.com/Santiago1971/botvow/issues/111).
 
 <!--
 TODO: enable when botvow is published on npm

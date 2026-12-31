@@ -31,14 +31,48 @@ For a `verify` vector, load the receipt named by `file`. If the manifest lists `
 
 ## Reproduce the committed expect file
 
-From the repository root, with Python 3 and `cryptography>=48` for hybrid receipts:
+From the repository root, with Python 3.10+ :
 
 ```bash
 python3 docs/challenge/check.py
 ```
 
+The default run uses the Python reference verifier. Hybrid botvow/0.2 and botvow/0.3 vectors need ML-DSA-87 (`cryptography>=48`). A system `python3` without that package exits 1 and prints how to install it, or how to plug in an independent verifier.
+
 Exit 0 prints `EXPECT OK 38`.
+
+## Plug in an independent verifier
+
+`check.py` itself needs only the Python 3 standard library. Point it at your verifier:
+
+```bash
+python3 docs/challenge/check.py --verifier 'COMMAND'
+```
+
+`COMMAND` is invoked once per vector:
+
+```text
+COMMAND verify FILE [--head HEX]
+COMMAND check-mandate FILE [FILE...]
+```
+
+Print one of these as the first non-empty stdout line:
+
+- `VALID`, `VERIFY OK` or `MANDATE OK` (all count as `VALID`)
+- `REJECTED`
+
+Or print a JSON object: `{"result":"VALID"}` or `{"result":"REJECTED"}` (`status` is accepted as an alias of `result`).
+
+A missing `--verifier` command, a command that cannot be started, bad JSON, or a mismatch prints the vector id and the expected vs got values.
+
+Example using the reference CLI through the same plug-in interface:
+
+```bash
+python3 docs/challenge/check.py --verifier 'python3 tools/botvow.py'
+```
+
+`COMMAND` must implement both `verify` and `check-mandate`.
 
 ## Issue body
 
-The public issue text is in [`docs/challenge/issue-body.md`](issue-body.md). The issue title is `External verifier challenge`.
+The public issue text is in [`docs/challenge/issue-body.md`](issue-body.md). The issue title is `External verifier challenge`. Public issue: [https://github.com/Santiago1971/botvow/issues/111](https://github.com/Santiago1971/botvow/issues/111).
