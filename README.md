@@ -16,7 +16,7 @@ pip install botvow
 
 `uvx botvow demo` signs a sample tool call with ephemeral keys, prints `VERIFY OK`, then tampers a copy and prints `REJECTED`. After `pip install botvow`, the same CLI is on `PATH`. A two-bot Casa and Loja walkthrough that uses only that CLI is in [`examples/two-bots/`](examples/two-bots/): `sh examples/two-bots/run.sh`.
 
-MCP client configs for Claude Desktop, Cursor and VS Code: [`docs/mcp-clients.md`](docs/mcp-clients.md).
+MCP client configs for Claude Desktop, Cursor and VS Code: [`docs/mcp-clients.md`](docs/mcp-clients.md). An agent that signs via MCP and a receipt verified in CI: [`examples/mcp-ci/`](examples/mcp-ci/).
 
 <!--
 TODO: enable when botvow is published on npm

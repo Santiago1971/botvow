@@ -12,6 +12,7 @@ build/
 *.egg-info/
 .venv/
 node_modules/
+examples/mcp-ci/out/receipt.json
 
 .refcache/
 docs/ietf/*.v2v3.xml
