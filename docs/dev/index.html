@@ -11,7 +11,7 @@
 <meta property="og:locale" content="pt_PT">
 <meta property="og:url" content="https://botvow.org/dev/">
 <meta property="og:image" content="https://botvow.org/assets/botvow-social-preview.png?v=20261229c">
-<link rel="stylesheet" href="/css/base.css?v=20261230b">
+<link rel="stylesheet" href="/css/base.css?v=20261231b">
 <link rel="stylesheet" href="/css/tema-botvow.css?v=20261229c">
 </head>
 <body>
@@ -45,7 +45,19 @@
   <p class="lead" data-i18n="dev.lead">Instala o pacote, gera chaves locais e verifica recibos sem conta e sem servidor. A matriz de conformidade e as suites de interoperabilidade estão em /spec/.</p>
   <p data-i18n="dev.version">O pacote publicado é a v0.6.1. O formato do recibo é botvow/0.3 (híbrido Ed25519 + ML-DSA-87) e botvow/0.1 (Ed25519 clássico).</p>
   <p class="dev-links"><a href="/spec/">/spec/</a> · <a href="/verify/">/verify/</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/SPEC.md">SPEC.md</a></p>
+  <p data-i18n="dev.ietf.status">Pré-draft, não submetido · 31/12/2026</p>
+  <p class="dev-links"><a href="https://github.com/Santiago1971/botvow/blob/main/docs/ietf/draft-viana-botvow-receipts-00.txt">draft-viana-botvow-receipts-00.txt</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/docs/ietf/draft-viana-botvow-receipts-00.html">draft-viana-botvow-receipts-00.html</a></p>
 </header>
+
+<section aria-labelledby="limits">
+  <h2 id="limits" data-i18n="dev.limits.h2">O que isto não protege</h2>
+  <ul class="not-list">
+    <li data-i18n="dev.limits.1">A verificação é offline.</li>
+    <li data-i18n="dev.limits.2">Uma chave de assinatura roubada permite a um atacante acrescentar recibos válidos.</li>
+    <li data-i18n="dev.limits.3">Não impede ataques nem substitui o serviço que está a ser protegido.</li>
+    <li data-i18n="dev.limits.4">Não é resposta a incidentes nem um controlo DORA.</li>
+  </ul>
+</section>
 
 <section class="qs" aria-labelledby="quickstart">
   <h2 id="quickstart" data-i18n="dev.qs.h2">Quickstart para programadores</h2>
@@ -119,7 +131,11 @@ let report = audit_chain(&amp;["receipt.json".into()], &amp;[], None);</code></p
   <div class="qs-panel" role="tabpanel" id="panel-node" aria-labelledby="tab-node">
     <h3 data-i18n="dev.qs.node">Node / TypeScript</h3>
     <div class="qs-toolbar"><button type="button" class="qs-copy" data-i18n="dev.qs.copy" data-i18n-attr="data-copied:dev.qs.copied" data-copied="Copiado">Copiar</button></div>
-    <pre><code>npx botvow verify receipt.json --trusted-keys trust/allowed.json
+    <!--
+    TODO: enable when botvow is published on npm
+    npx botvow verify receipt.json --trusted-keys trust/allowed.json
+    -->
+    <pre><code>node js/cli.mjs verify receipt.json --trusted-keys trust/allowed.json
 
 import { readFileSync } from "node:fs";
 import { verifyReceipt } from "./js/botvow.mjs";
@@ -259,9 +275,15 @@ python3 tools/botvow.py keygen --profile auto --out ./keys --name my-bot --json
 python3 tools/botvow.py verify receipt.json --trusted-keys ./keys
 python3 tools/botvow.py verify receipts/
 python3 tools/botvow.py verify a.json b.json --json
+node js/cli.mjs verify receipt.json
+node js/cli.mjs inspect receipt.json --json
+node js/cli.mjs demo
+<!--
+TODO: enable when botvow is published on npm
 npx botvow verify receipt.json
 npx botvow inspect receipt.json --json
 npx botvow demo
+-->
 # Go, from go/botvow:
 # CGO_ENABLED=0 go build ./cmd/botvow
 # ./botvow verify ../../examples/bot2bot-log.json
@@ -281,7 +303,11 @@ npx botvow demo
   <p data-i18n="dev.keygen.p">botvow keygen --profile auto|ed25519|pq --out DIR --name PREFIX gera um par de chaves. auto usa Ed25519 + ML-DSA-87 quando o extra pq está instalado; caso contrário usa Ed25519. O ficheiro privado fica com modo 600. O ficheiro público .pub.json inclui a impressão digital sha256:&lt;hex&gt;. O comando imprime os caminhos, o perfil e a impressão digital. Não imprime material da chave privada.</p>
   <p data-i18n="dev.trust.p">--trusted-keys PATH é uma política aditiva em verify, chain, inspect e export. O recibo é verificado como habitualmente. Depois, cada signatário da génese tem de coincidir com uma chave ou impressão digital no armazém. PATH é um ficheiro JSON ou um directório de chaves públicas. Se faltar um signatário, o comando falha com untrusted_key e código de saída diferente de zero. Os formatos botvow/0.1 e botvow/0.3 não mudam.</p>
   <p data-i18n="dev.lifecycle.p">Uma entrada do armazém pode incluir label, not_before, not_after, revoked_at e revoked. Os timestamps são ISO-8601 UTC. Um valor ilegível falha ao carregar o armazém. not_before rejeita um recibo anterior com key_not_yet_valid. not_after rejeita um recibo posterior com key_expired. revoked: true sem revoked_at rejeita todos os timestamps com key_revoked. revoked_at rejeita um recibo nesse instante ou depois; um recibo estritamente anterior continua auditável. Para rodar uma chave, fixe a chave antiga e a nova com janelas not_before / not_after sobrepostas. Para revogar uma chave comprometida e manter recibos históricos auditáveis, defina revoked_at. --json inclui o código de erro exacto. Python, Go e Node aplicam as mesmas regras.</p>
-  <p data-i18n="dev.node.p">O CLI Node é npx botvow verify, inspect e demo. Usa o verificador offline em js/botvow.mjs. --trusted-keys e --json aplicam-se a verify e inspect. --version imprime a versão do pacote.</p>
+  <p data-i18n="dev.node.p">O CLI Node é node js/cli.mjs verify, inspect e demo. Usa o verificador offline em js/botvow.mjs. --trusted-keys e --json aplicam-se a verify e inspect. --version imprime a versão do pacote.</p>
+  <!--
+  TODO: enable when botvow is published on npm
+  O CLI Node é npx botvow verify, inspect e demo.
+  -->
   <p data-i18n="dev.action.p">No GitHub Actions, um passo verifica um ficheiro, um directório ou um glob de recibos:</p>
   <pre><code>- uses: Santiago1971/botvow/.github/actions/verify@v0.6.1
   with:
@@ -400,6 +426,6 @@ python3 tools/botvow.py verify-timestamp receipt.json --tsr receipt.tsr --ca-fil
   <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="/assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
 </footer>
 </div>
-<script type="module" src="/js/dev.js?v=20261231a"></script>
+<script type="module" src="/js/dev.js?v=20261231b"></script>
 </body>
 </html>

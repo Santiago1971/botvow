@@ -65,6 +65,10 @@ h3{font-size:1.15rem;margin:0 0 .4rem}
 .mark{width:9rem;height:9rem;border-radius:0;box-shadow:none;background:transparent;object-fit:contain}
 @media(max-width:799px){.mark{display:none}}
 .lead{font-size:1.22rem;max-width:38rem}
+.hero-qs{background:var(--sheet);border:1px solid var(--line);padding:.9rem 1rem;margin:0 0 1.2rem}
+.hero-qs h2{font:500 1rem var(--font-ui);margin:0 0 .5rem}
+.hero-qs pre{margin:0}
+.hero-qs p{margin:.55rem 0 0}
 
 header:not(.hero){padding:2.2rem 0 0.4rem}
 section{border-top:1px solid var(--line);padding:2.6rem 0}
