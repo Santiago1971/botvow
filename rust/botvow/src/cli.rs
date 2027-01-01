@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::chain::verify_chain_files_with_trust_store;
+use crate::errors::format_error;
 use crate::mandate::check_mandate;
 use crate::sign::{
     create_sealed_receipt, generate_key_pair, load_key_file, payload_sha256_file, write_key_files,
@@ -51,19 +52,32 @@ pub fn run_with(args: &[String]) -> i32 {
 }
 
 fn cmd_check_mandate(args: &[String]) -> i32 {
-    if args.is_empty() {
+    let mut json_out = false;
+    let mut paths = Vec::new();
+    for arg in args {
+        if arg == "--json" {
+            json_out = true;
+            continue;
+        }
+        if arg.starts_with('-') {
+            eprintln!("unknown flag {arg:?}");
+            return 2;
+        }
+        paths.push(arg.clone());
+    }
+    if paths.is_empty() || paths.len() > 2 {
         eprintln!("usage: botvow-verify check-mandate <mandate.json> [result.json]");
         return 2;
     }
-    let mandate = match fs::read(&args[0]) {
+    let mandate = match fs::read(&paths[0]) {
         Ok(b) => b,
         Err(e) => {
             eprintln!("error: {e}");
             return 1;
         }
     };
-    let result = if args.len() > 1 {
-        match fs::read(&args[1]) {
+    let result = if paths.len() > 1 {
+        match fs::read(&paths[1]) {
             Ok(b) => b,
             Err(e) => {
                 eprintln!("error: {e}");
@@ -75,13 +89,23 @@ fn cmd_check_mandate(args: &[String]) -> i32 {
     };
     match check_mandate(&mandate, &result) {
         Ok(checked) => {
+            if json_out {
+                let payload = json!({
+                    "ok": checked.ok,
+                    "errors": checked.errors,
+                    "code": if checked.ok { serde_json::Value::Null } else { json!(checked.code) },
+                    "codes": if checked.ok { json!([]) } else { json!(checked.codes) },
+                });
+                println!("{}", serde_json::to_string_pretty(&payload).unwrap());
+                return if checked.ok { 0 } else { 1 };
+            }
             if checked.ok {
                 println!("MANDATE OK");
                 0
             } else {
                 println!("REJECTED");
                 for err in checked.errors {
-                    println!(" - {err}");
+                    println!(" - {}", format_error(&err));
                 }
                 1
             }
@@ -177,6 +201,8 @@ fn cmd_verify_one(path: &str, head: &str, json_out: bool, store: Option<&TrustSt
         let mut payload = json!({
             "ok": result.ok,
             "errors": result.errors,
+            "code": if result.ok { serde_json::Value::Null } else { json!(result.code) },
+            "codes": if result.ok { json!([]) } else { json!(result.codes) },
             "head": result.head,
             "head_hash": result.head_hash,
             "valid_through_seq": result.valid_through_seq,
@@ -211,7 +237,7 @@ fn cmd_verify_one(path: &str, head: &str, json_out: bool, store: Option<&TrustSt
             println!("{trust_error}");
         }
         for err in result.errors {
-            println!(" - {err}");
+            println!(" - {}", format_error(&err));
         }
         1
     }
@@ -268,6 +294,8 @@ fn cmd_verify_batch(paths: &[String], json_out: bool, store: Option<&TrustStore>
                     "file": file,
                     "ok": result.ok,
                     "errors": result.errors,
+                    "code": if result.ok { serde_json::Value::Null } else { json!(result.code) },
+                    "codes": if result.ok { json!([]) } else { json!(result.codes) },
                     "head": result.head,
                     "spec": result.spec,
                 });
@@ -381,7 +409,7 @@ fn cmd_chain(args: &[String]) -> i32 {
         );
     }
     for err in &report.errors {
-        println!(" - {err}");
+        println!(" - {}", format_error(err));
     }
     if !report.ok && !report.error.is_empty() {
         println!("{}", report.error);

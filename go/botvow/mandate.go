@@ -36,7 +36,7 @@ func coerceLogs(values []any) [][]any {
 func checkMandateValues(values []any) *MandateResult {
 	logs := coerceLogs(values)
 	if len(logs) == 0 {
-		return &MandateResult{OK: false, Errors: []string{"no receipt"}}
+		return attachMandateCodes(&MandateResult{OK: false, Errors: []string{"no receipt"}})
 	}
 	var errors []string
 	multi := len(logs) > 1
@@ -55,7 +55,7 @@ func checkMandateValues(values []any) *MandateResult {
 	if errors == nil {
 		errors = []string{}
 	}
-	return &MandateResult{OK: len(errors) == 0, Errors: errors}
+	return attachMandateCodes(&MandateResult{OK: len(errors) == 0, Errors: errors})
 }
 
 func purchaseWalk(v any, where string, errors *[]string) {

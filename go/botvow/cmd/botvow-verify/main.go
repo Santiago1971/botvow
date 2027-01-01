@@ -119,11 +119,17 @@ func cmdVerifyOne(path, head string, jsonOut bool) int {
 		payload := map[string]any{
 			"ok":                result.OK,
 			"errors":            result.Errors,
+			"code":              result.Code,
+			"codes":             result.Codes,
 			"head":              result.Head,
 			"head_hash":         result.HeadHash,
 			"valid_through_seq": result.ValidThroughSeq,
 			"as_of_ts":          result.AsOfTS,
 			"spec":              result.Spec,
+		}
+		if result.OK {
+			payload["code"] = nil
+			payload["codes"] = []string{}
 		}
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
@@ -136,7 +142,7 @@ func cmdVerifyOne(path, head string, jsonOut bool) int {
 	if !result.OK {
 		fmt.Println("REJECTED")
 		for _, e := range result.Errors {
-			fmt.Println(" - " + e)
+			fmt.Println(" - " + botvow.FormatError(e))
 		}
 		return 1
 	}
@@ -246,7 +252,7 @@ func cmdVerifyBatch(inputs []string, jsonOut bool) int {
 			}
 			fmt.Printf("REJECTED   %s\n", row.File)
 			for _, e := range row.Errors {
-				fmt.Println(" - " + e)
+				fmt.Println(" - " + botvow.FormatError(e))
 			}
 		}
 	}
@@ -257,18 +263,31 @@ func cmdVerifyBatch(inputs []string, jsonOut bool) int {
 }
 
 func cmdCheckMandate(args []string) int {
-	if len(args) < 1 || len(args) > 2 {
+	jsonOut := false
+	var paths []string
+	for _, arg := range args {
+		if arg == "--json" {
+			jsonOut = true
+			continue
+		}
+		if strings.HasPrefix(arg, "-") {
+			fmt.Fprintf(os.Stderr, "unknown flag %q\n", arg)
+			return 2
+		}
+		paths = append(paths, arg)
+	}
+	if len(paths) < 1 || len(paths) > 2 {
 		fmt.Fprintln(os.Stderr, "usage: botvow-verify check-mandate <mandate.json> [result.json]")
 		return 2
 	}
-	mandate, err := os.ReadFile(args[0])
+	mandate, err := os.ReadFile(paths[0])
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		return 1
 	}
 	var result []byte
-	if len(args) == 2 {
-		result, err = os.ReadFile(args[1])
+	if len(paths) == 2 {
+		result, err = os.ReadFile(paths[1])
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "error: %v\n", err)
 			return 1
@@ -279,10 +298,29 @@ func cmdCheckMandate(args []string) int {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		return 1
 	}
+	if jsonOut {
+		payload := map[string]any{
+			"ok":     checked.OK,
+			"errors": checked.Errors,
+			"code":   checked.Code,
+			"codes":  checked.Codes,
+		}
+		if checked.OK {
+			payload["code"] = nil
+			payload["codes"] = []string{}
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		_ = enc.Encode(payload)
+		if !checked.OK {
+			return 1
+		}
+		return 0
+	}
 	if !checked.OK {
 		fmt.Println("REJECTED")
 		for _, e := range checked.Errors {
-			fmt.Println(" - " + e)
+			fmt.Println(" - " + botvow.FormatError(e))
 		}
 		return 1
 	}

@@ -11,7 +11,7 @@ REJECTED
 
 `--json` keeps the existing fields and adds `code` (and `codes` for every reason). Exit codes are unchanged: 0 is `VERIFY OK` / `MANDATE OK`, 1 is `REJECTED`.
 
-These codes describe the Python reference verifier. They do not change botvow/0.1, botvow/0.2 or botvow/0.3 verification outcomes. Commands below read files under `conformance/vectors/` and do not write that directory.
+These codes are shared by the Python, Node, Go and Rust verifiers. They do not change botvow/0.1, botvow/0.2 or botvow/0.3 verification outcomes. Commands below read files under `conformance/vectors/` and do not write that directory.
 
 Reproduce a rejection from the repository root:
 

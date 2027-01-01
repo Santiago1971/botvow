@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
 # SPDX-License-Identifier: Apache-2.0
 
-"""The generated JS error table stays in sync with tools/botvow/errors.py."""
+"""The generated error table stays in sync with tools/botvow/errors.py."""
 from __future__ import annotations
 
 import json
@@ -19,6 +19,9 @@ from botvow.errors import CODES, classify  # noqa: E402
 GEN = os.path.join(ROOT, "tools", "gen_errors_json.py")
 TABLE = os.path.join(ROOT, "js", "errors.json")
 DOCS_TABLE = os.path.join(ROOT, "docs", "js", "errors.json")
+GO_TABLE = os.path.join(ROOT, "go", "botvow", "errors.json")
+RUST_TABLE = os.path.join(ROOT, "rust", "botvow", "errors.json")
+COPIES = (TABLE, DOCS_TABLE, GO_TABLE, RUST_TABLE)
 
 
 class ErrorTableTests(unittest.TestCase):
@@ -32,11 +35,13 @@ class ErrorTableTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_table_matches_python_codes_and_docs_copy(self):
-        with open(TABLE, encoding="utf-8") as fh:
-            table = json.load(fh)
-        with open(DOCS_TABLE, encoding="utf-8") as fh:
-            docs = json.load(fh)
-        self.assertEqual(table, docs)
+        tables = []
+        for path in COPIES:
+            with open(path, encoding="utf-8") as fh:
+                tables.append(json.load(fh))
+        table = tables[0]
+        for copy in tables[1:]:
+            self.assertEqual(table, copy)
         self.assertEqual(sorted(table["codes"]), sorted(CODES))
         for code, info in CODES.items():
             self.assertEqual(table["codes"][code]["hint"], info["hint"])

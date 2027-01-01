@@ -32,7 +32,9 @@ func parseJSON(data []byte) (any, error) {
 	if err := dec.Decode(&v); err != nil {
 		return nil, err
 	}
-	if dec.More() {
+	// Decoder.More reports false after a scalar such as null, even when
+	// leftover bytes remain. Reject any non-whitespace trailer.
+	if len(bytes.TrimSpace(data[dec.InputOffset():])) > 0 {
 		return nil, fmt.Errorf("trailing JSON data")
 	}
 	return v, nil

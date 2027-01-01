@@ -47,7 +47,7 @@ func main() {
 }
 ```
 
-`VerifyChain` and `CheckMandate` need no private keys and make no network call. A cancelled mandate can be checked with `CheckMandate(mandate, nil)`.
+`VerifyChain` and `CheckMandate` need no private keys and make no network call. A cancelled mandate can be checked with `CheckMandate(mandate, nil)`. A rejected result keeps the historical `Errors` strings and adds `Code` / `Codes` from the generated table in `errors.json`. `Classify`, `ErrorCodes` and `FormatError` map a reason to a `[BV-…]` code, a one-line hint and an absolute `docs/errors.md` link. The CLI prints that formatted line on `REJECTED`.
 
 Signing uses the same wire formats as Python and Node:
 

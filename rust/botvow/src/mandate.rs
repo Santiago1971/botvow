@@ -54,6 +54,8 @@ fn purchase_secrets() -> HashSet<&'static str> {
 pub struct MandateResult {
     pub ok: bool,
     pub errors: Vec<String>,
+    pub code: String,
+    pub codes: Vec<String>,
 }
 
 fn coerce_logs(values: &[Value]) -> Vec<Vec<Value>> {
@@ -714,10 +716,13 @@ fn mandate_rule_errors(logs: &[Vec<Value>]) -> Vec<String> {
 fn check_mandate_values(values: &[Value]) -> MandateResult {
     let logs = coerce_logs(values);
     if logs.is_empty() {
-        return MandateResult {
+        let mut result = MandateResult {
             ok: false,
             errors: vec!["no receipt".into()],
+            ..MandateResult::default()
         };
+        crate::errors::attach_mandate_codes(&mut result);
+        return result;
     }
     let mut errors = Vec::new();
     let multi = logs.len() > 1;
@@ -734,10 +739,13 @@ fn check_mandate_values(values: &[Value]) -> MandateResult {
     }
     errors.extend(mandate_rule_errors(&logs));
     errors = unique_keep(errors);
-    MandateResult {
+    let mut result = MandateResult {
         ok: errors.is_empty(),
         errors,
-    }
+        ..MandateResult::default()
+    };
+    crate::errors::attach_mandate_codes(&mut result);
+    result
 }
 
 pub fn check_mandate(mandate_data: &[u8], result_data: &[u8]) -> Result<MandateResult, String> {

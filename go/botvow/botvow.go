@@ -60,9 +60,13 @@ var (
 )
 
 // VerifyResult is the outcome of VerifyChain.
+// Errors keeps the historical reason strings. Code and Codes are the matching
+// BV-* values from the generated table.
 type VerifyResult struct {
 	OK              bool
 	Errors          []string
+	Code            string
+	Codes           []string
 	Head            string
 	Spec            string
 	Revocations     []Revocation
@@ -90,9 +94,13 @@ type Ref struct {
 }
 
 // MandateResult is the outcome of CheckMandate.
+// Errors keeps the historical reason strings. Code and Codes are the matching
+// BV-* values from the generated table.
 type MandateResult struct {
 	OK     bool
 	Errors []string
+	Code   string
+	Codes  []string
 }
 
 // VerifyChain verifies a receipt JSON document with the public keys in its genesis.

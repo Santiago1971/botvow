@@ -206,6 +206,8 @@ pub struct Ref {
 pub struct VerifyResult {
     pub ok: bool,
     pub errors: Vec<String>,
+    pub code: String,
+    pub codes: Vec<String>,
     pub head: String,
     pub spec: String,
     pub revocations: Vec<Revocation>,
@@ -298,6 +300,7 @@ fn finish_verify(log: &[Value], mut errors: Vec<String>, expected_head: &str) ->
         res.revocations = rev;
         res.refs = refs;
     }
+    crate::errors::attach_verify_codes(&mut res);
     res
 }
 

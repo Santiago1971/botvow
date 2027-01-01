@@ -16,10 +16,10 @@ import (
 )
 
 const (
-	UntrustedKey    = "untrusted_key"
-	KeyNotYetValid  = "key_not_yet_valid"
-	KeyExpired      = "key_expired"
-	KeyRevoked      = "key_revoked"
+	UntrustedKey   = "untrusted_key"
+	KeyNotYetValid = "key_not_yet_valid"
+	KeyExpired     = "key_expired"
+	KeyRevoked     = "key_revoked"
 )
 
 var iso8601UTC = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$`)
@@ -646,7 +646,7 @@ func applyTrustStore(result *VerifyResult, log []any, store *TrustStore) *Verify
 	out := *result
 	out.OK = false
 	out.Errors = append(append([]string{}, result.Errors...), errors...)
-	return &out
+	return attachVerifyCodes(&out)
 }
 
 // VerifyWithTrustStore verifies a receipt, then checks every signer against the store.

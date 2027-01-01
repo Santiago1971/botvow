@@ -1,0 +1,466 @@
+{
+  "generated_from": "tools/botvow/errors.py",
+  "doc_path": "docs/errors.md",
+  "doc_url": "https://github.com/Santiago1971/botvow/blob/main/docs/errors.md",
+  "site_doc_path": "/errors.md",
+  "fallback": "BV-REJECTED",
+  "codes": {
+    "BV-JSON": {
+      "meaning": "The file or text is not readable JSON.",
+      "hint": "save a UTF-8 JSON array of receipt entries and retry verify.",
+      "anchor": "bv-json"
+    },
+    "BV-FILE": {
+      "meaning": "The receipt path is missing, unreadable, or no file was given.",
+      "hint": "pass an existing receipt JSON path to botvow verify.",
+      "anchor": "bv-file"
+    },
+    "BV-CLI": {
+      "meaning": "The verify command was invoked with incompatible flags.",
+      "hint": "use --head only with a single receipt file.",
+      "anchor": "bv-cli"
+    },
+    "BV-CRYPTO": {
+      "meaning": "The Python cryptography package, or ML-DSA-87, is missing.",
+      "hint": "pip install cryptography for botvow/0.1, or pip install 'botvow[pq]' for hybrid receipts.",
+      "anchor": "bv-crypto"
+    },
+    "BV-EMPTY": {
+      "meaning": "The JSON value is not a non-empty receipt log.",
+      "hint": "verify the original JSON array written by botvow create, not a wrapper object.",
+      "anchor": "bv-empty"
+    },
+    "BV-MALFORMED": {
+      "meaning": "The receipt could not be walked as a BotVow log.",
+      "hint": "re-export the original receipt; do not wrap or rewrite the JSON structure.",
+      "anchor": "bv-malformed"
+    },
+    "BV-PRIVKEY": {
+      "meaning": "The JSON contains a privkey or pq_privkey field.",
+      "hint": "remove private key fields; a receipt holds public keys only.",
+      "anchor": "bv-privkey"
+    },
+    "BV-GENESIS": {
+      "meaning": "Entry 0 is not a valid genesis, or a party key is invalid.",
+      "hint": "keep the original genesis with at least two parties whose kid matches the public keys.",
+      "anchor": "bv-genesis"
+    },
+    "BV-FIELDS": {
+      "meaning": "An entry has extra or missing fields, or content/signatures have the wrong type.",
+      "hint": "restore the exact BotVow entry fields; extra keys are rejected.",
+      "anchor": "bv-fields"
+    },
+    "BV-SPEC": {
+      "meaning": "The spec label is unknown, mixed across entries, or a hybrid receipt was downgraded.",
+      "hint": "keep every entry on the original spec (botvow/0.1, botvow/0.2 or botvow/0.3).",
+      "anchor": "bv-spec"
+    },
+    "BV-TYPE": {
+      "meaning": "An entry type is not allowed by the BotVow rules.",
+      "hint": "use only the documented entry types for that spec.",
+      "anchor": "bv-type"
+    },
+    "BV-SEQ": {
+      "meaning": "An entry seq does not match its position in the log.",
+      "hint": "restore the original order; do not delete or reorder entries.",
+      "anchor": "bv-seq"
+    },
+    "BV-CHAIN-ID": {
+      "meaning": "An entry chain_id does not match genesis.",
+      "hint": "do not splice entries from another receipt into this log.",
+      "anchor": "bv-chain-id"
+    },
+    "BV-CHAIN-HASH": {
+      "meaning": "prev_hash does not match the previous entry_hash.",
+      "hint": "the receipt was edited or entries were reordered; re-export the original log.",
+      "anchor": "bv-chain-hash"
+    },
+    "BV-ENTRY-HASH": {
+      "meaning": "entry_hash does not match the canonical entry content.",
+      "hint": "the entry was modified after signing; restore the original bytes or re-sign with both parties.",
+      "anchor": "bv-entry-hash"
+    },
+    "BV-TS": {
+      "meaning": "An entry timestamp is not RFC 3339 UTC ending in Z.",
+      "hint": "write ts as YYYY-MM-DDTHH:MM:SSZ.",
+      "anchor": "bv-ts"
+    },
+    "BV-CANON": {
+      "meaning": "The entry cannot be canonicalised, often because it contains a float.",
+      "hint": "use integers and strings only; BotVow canonical JSON rejects floats.",
+      "anchor": "bv-canon"
+    },
+    "BV-RULES": {
+      "meaning": "Content contains own-rules or exception keys.",
+      "hint": "remove rules, own_rules, exceptions and similar keys; every party follows the same rules.",
+      "anchor": "bv-rules"
+    },
+    "BV-SIG-ED25519": {
+      "meaning": "An Ed25519 signature does not verify.",
+      "hint": "the signed bytes changed or the signature was edited; restore the original receipt.",
+      "anchor": "bv-sig-ed25519"
+    },
+    "BV-SIG-MLDSA": {
+      "meaning": "An ML-DSA-87 signature does not verify.",
+      "hint": "restore the original hybrid receipt; both Ed25519 and ML-DSA-87 must verify.",
+      "anchor": "bv-sig-mldsa"
+    },
+    "BV-SIG-UNKNOWN": {
+      "meaning": "A signature names an unknown key or algorithm.",
+      "hint": "sign only with genesis party keys and the algorithms allowed by that spec.",
+      "anchor": "bv-sig-unknown"
+    },
+    "BV-SIG": {
+      "meaning": "A required signature is missing, duplicated, or only half of the hybrid pair is present.",
+      "hint": "collect every required signature; hybrid receipts need both Ed25519 and ML-DSA-87 from each signer.",
+      "anchor": "bv-sig"
+    },
+    "BV-SEAL": {
+      "meaning": "The log is truncated, unsealed, or has an illegal entry after the seal.",
+      "hint": "use the complete sealed receipt; on botvow/0.3 only a revoke may follow the seal.",
+      "anchor": "bv-seal"
+    },
+    "BV-HEAD": {
+      "meaning": "The last entry_hash does not match the published --head value.",
+      "hint": "use the full log that produced that head, or check the published head hash.",
+      "anchor": "bv-head"
+    },
+    "BV-SUMMARY": {
+      "meaning": "A summary is present without consent, or summary_sha256 does not match.",
+      "hint": "set consent_to_publish_summary true on both parties, or omit the summary.",
+      "anchor": "bv-summary"
+    },
+    "BV-REFS": {
+      "meaning": "content.refs is not a well-formed botvow/0.3 hash-ref list.",
+      "hint": "each ref needs type and a 64-character lowercase sha256; do not add extra fields.",
+      "anchor": "bv-refs"
+    },
+    "BV-REVOKE": {
+      "meaning": "A botvow/0.3 revoke entry is malformed, or a later entry is signed by a revoked key.",
+      "hint": "only the revoked key may sign its revoke; after revoke that key authorises nothing.",
+      "anchor": "bv-revoke"
+    },
+    "BV-TRUST-UNKNOWN-KEY": {
+      "meaning": "A genesis signer is not in the --trusted-keys store.",
+      "hint": "add that party's public key or fingerprint to the trust store, or drop --trusted-keys.",
+      "anchor": "bv-trust-unknown-key"
+    },
+    "BV-TRUST-NOT-YET-VALID": {
+      "meaning": "A receipt timestamp is before the trust-store not_before of a matching key.",
+      "hint": "wait until not_before, or pin a key whose window covers this receipt.",
+      "anchor": "bv-trust-not-yet-valid"
+    },
+    "BV-TRUST-EXPIRED": {
+      "meaning": "A receipt timestamp is after the trust-store not_after of a matching key.",
+      "hint": "rotate to a current key, or widen not_after if this historical receipt should still pass policy.",
+      "anchor": "bv-trust-expired"
+    },
+    "BV-TRUST-REVOKED": {
+      "meaning": "A matching trust-store key is revoked at this receipt timestamp.",
+      "hint": "receipts at or after revoked_at fail policy; earlier receipts stay auditable.",
+      "anchor": "bv-trust-revoked"
+    },
+    "BV-TRUST-STORE": {
+      "meaning": "The --trusted-keys file or directory could not be loaded.",
+      "hint": "pass a JSON trust store or a directory of public-key files with parseable ISO-8601 UTC metadata.",
+      "anchor": "bv-trust-store"
+    },
+    "BV-MANDATE-SHAPE": {
+      "meaning": "A purchase mandate, result or cancel object is missing required fields or has the wrong types.",
+      "hint": "use integer minor units, ISO 4217 currency, RFC 3339 UTC times, and the documented profile names.",
+      "anchor": "bv-mandate-shape"
+    },
+    "BV-MANDATE-OVER-LIMIT": {
+      "meaning": "The purchase amount is greater than max_amount_minor.",
+      "hint": "keep amount_minor at or below the mandate cap, including declined attempts.",
+      "anchor": "bv-mandate-over-limit"
+    },
+    "BV-MANDATE-CURRENCY": {
+      "meaning": "The purchase currency does not match the mandate currency.",
+      "hint": "use the same 3-letter ISO 4217 code on the mandate and the result.",
+      "anchor": "bv-mandate-currency"
+    },
+    "BV-MANDATE-MERCHANT": {
+      "meaning": "The merchant is not in merchant_allowlist.",
+      "hint": "purchase only from a listed merchant; wildcards are not allowed.",
+      "anchor": "bv-mandate-merchant"
+    },
+    "BV-MANDATE-MCC": {
+      "meaning": "The MCC is not in mcc_allowlist.",
+      "hint": "use an MCC listed on the mandate.",
+      "anchor": "bv-mandate-mcc"
+    },
+    "BV-MANDATE-WINDOW": {
+      "meaning": "purchased_at is outside the mandate not_before/expires window.",
+      "hint": "purchase inside the signed window, or issue a new mandate.",
+      "anchor": "bv-mandate-window"
+    },
+    "BV-MANDATE-CANCELLED": {
+      "meaning": "The mandate was cancelled by a termination entry.",
+      "hint": "a cancelled mandate cannot authorise a purchase; create a new mandate.",
+      "anchor": "bv-mandate-cancelled"
+    },
+    "BV-MANDATE-FLOAT": {
+      "meaning": "A mandate or result amount is a floating-point number.",
+      "hint": "pass integer minor units, never a float.",
+      "anchor": "bv-mandate-float"
+    },
+    "BV-MANDATE-WILDCARD": {
+      "meaning": "An allowlist entry contains a wildcard.",
+      "hint": "list exact merchant or MCC strings; * is rejected.",
+      "anchor": "bv-mandate-wildcard"
+    },
+    "BV-MANDATE-MISSING": {
+      "meaning": "check-mandate could not find a matching mandate, result, or mandate_id.",
+      "hint": "pass the mandate receipt and the matching purchase-result receipt.",
+      "anchor": "bv-mandate-missing"
+    },
+    "BV-MANDATE-REF": {
+      "meaning": "A required purchase hash ref is missing or does not match.",
+      "hint": "store botvow.purchase_mandate and payment.receipt refs with the matching SHA-256.",
+      "anchor": "bv-mandate-ref"
+    },
+    "BV-MANDATE-SECRET": {
+      "meaning": "A purchase object contains a card secret field.",
+      "hint": "store only a salted SHA-256 of the payment instrument, never a PAN, CVV or token.",
+      "anchor": "bv-mandate-secret"
+    },
+    "BV-MANDATE-COUNT": {
+      "meaning": "Counted purchases exceed max_purchases.",
+      "hint": "stop after max_purchases captured or refunded results.",
+      "anchor": "bv-mandate-count"
+    },
+    "BV-REJECTED": {
+      "meaning": "Verification failed for a reason that has no more specific code.",
+      "hint": "read the original reason text and docs/errors.md.",
+      "anchor": "bv-rejected"
+    }
+  },
+  "rules": [
+    {
+      "code": "BV-PRIVKEY",
+      "pattern": "private key field|private key in receipt",
+      "flags": "i"
+    },
+    {
+      "code": "BV-JSON",
+      "pattern": "malformed JSON|empty input|invalid UTF-8",
+      "flags": "i"
+    },
+    {
+      "code": "BV-CRYPTO",
+      "pattern": "needs the Python package 'cryptography'|needs ML-DSA-87|cryptography>=",
+      "flags": "i"
+    },
+    {
+      "code": "BV-TRUST-STORE",
+      "pattern": "trusted-keys path|trust store ",
+      "flags": "i"
+    },
+    {
+      "code": "BV-TRUST-UNKNOWN-KEY",
+      "pattern": "\\buntrusted_key\\b",
+      "flags": ""
+    },
+    {
+      "code": "BV-TRUST-NOT-YET-VALID",
+      "pattern": "\\bkey_not_yet_valid\\b",
+      "flags": ""
+    },
+    {
+      "code": "BV-TRUST-EXPIRED",
+      "pattern": "\\bkey_expired\\b",
+      "flags": ""
+    },
+    {
+      "code": "BV-TRUST-REVOKED",
+      "pattern": "\\bkey_revoked\\b",
+      "flags": ""
+    },
+    {
+      "code": "BV-FILE",
+      "pattern": ": not found|: cannot read|no \\.json receipts|verify needs a receipt file|no receipt files to verify|provide receipt_path or receipt|provide mandate_path or mandate",
+      "flags": "i"
+    },
+    {
+      "code": "BV-CLI",
+      "pattern": "--head applies to a single receipt file",
+      "flags": "i"
+    },
+    {
+      "code": "BV-MANDATE-FLOAT",
+      "pattern": "floats are rejected",
+      "flags": "i"
+    },
+    {
+      "code": "BV-MANDATE-WILDCARD",
+      "pattern": "must not contain a wildcard",
+      "flags": "i"
+    },
+    {
+      "code": "BV-MANDATE-OVER-LIMIT",
+      "pattern": "greater than max_amount_minor",
+      "flags": "i"
+    },
+    {
+      "code": "BV-MANDATE-CURRENCY",
+      "pattern": "does not match mandate currency",
+      "flags": "i"
+    },
+    {
+      "code": "BV-MANDATE-MERCHANT",
+      "pattern": "not in merchant_allowlist",
+      "flags": "i"
+    },
+    {
+      "code": "BV-MANDATE-MCC",
+      "pattern": "not in mcc_allowlist",
+      "flags": "i"
+    },
+    {
+      "code": "BV-MANDATE-WINDOW",
+      "pattern": "is before not_before|is after expires",
+      "flags": "i"
+    },
+    {
+      "code": "BV-MANDATE-CANCELLED",
+      "pattern": "is cancelled",
+      "flags": "i"
+    },
+    {
+      "code": "BV-MANDATE-COUNT",
+      "pattern": "max_purchases .+ exceeded",
+      "flags": "i"
+    },
+    {
+      "code": "BV-MANDATE-SECRET",
+      "pattern": "payment secrets are not allowed",
+      "flags": "i"
+    },
+    {
+      "code": "BV-MANDATE-REF",
+      "pattern": "missing ref |ref .+ sha256|payment_instrument\\.ref_sha256 is not in content\\.refs",
+      "flags": "i"
+    },
+    {
+      "code": "BV-MANDATE-MISSING",
+      "pattern": "no purchase mandate|no purchase result to check|does not match a purchase mandate|does not match the mandate entry|names unknown mandate_id|duplicate mandate_id",
+      "flags": "i"
+    },
+    {
+      "code": "BV-MANDATE-SHAPE",
+      "pattern": "purchase_mandate|purchase_result|purchase_mandate_cancel|amount_minor must be|max_amount_minor must be|max_purchases must be|status .+ is not one of|purchased_at must be",
+      "flags": "i"
+    },
+    {
+      "code": "BV-CHAIN-HASH",
+      "pattern": "prev_hash does not match",
+      "flags": "i"
+    },
+    {
+      "code": "BV-ENTRY-HASH",
+      "pattern": "entry_hash does not match content",
+      "flags": "i"
+    },
+    {
+      "code": "BV-HEAD",
+      "pattern": "head hash differs from the published head",
+      "flags": "i"
+    },
+    {
+      "code": "BV-SIG-MLDSA",
+      "pattern": "INVALID ML-DSA-87 signature",
+      "flags": "i"
+    },
+    {
+      "code": "BV-SIG-ED25519",
+      "pattern": "INVALID (Ed25519 )?signature",
+      "flags": "i"
+    },
+    {
+      "code": "BV-SIG-UNKNOWN",
+      "pattern": "unknown key or algorithm|unknown algorithm|signature by unknown key",
+      "flags": "i"
+    },
+    {
+      "code": "BV-SEAL",
+      "pattern": "last entry is not a seal|log has no seal|seal entry count|nothing may follow a seal|only a revoke entry may follow a seal|a log has one seal",
+      "flags": "i"
+    },
+    {
+      "code": "BV-REVOKE",
+      "pattern": "signed by revoked key|revoke entry|revoked_kid|author must be the revoked key|effect must be",
+      "flags": "i"
+    },
+    {
+      "code": "BV-SIG",
+      "pattern": "only half of the hybrid signature|duplicate .+ signature|author did not sign|needs signatures of ALL parties|signature fields differ",
+      "flags": "i"
+    },
+    {
+      "code": "BV-SUMMARY",
+      "pattern": "summary without consent|summary does not match summary_sha256",
+      "flags": "i"
+    },
+    {
+      "code": "BV-REFS",
+      "pattern": "\\brefs(\\[\\d+\\])? (must be|has fields|needs type|type must|sha256 must)|refs must be an array",
+      "flags": "i"
+    },
+    {
+      "code": "BV-SPEC",
+      "pattern": "unknown spec|mixed or downgraded|downgrade:",
+      "flags": "i"
+    },
+    {
+      "code": "BV-CHAIN-ID",
+      "pattern": "chain_id mismatch",
+      "flags": "i"
+    },
+    {
+      "code": "BV-SEQ",
+      "pattern": "seq .+ != position",
+      "flags": "i"
+    },
+    {
+      "code": "BV-TS",
+      "pattern": "ts must be RFC 3339",
+      "flags": "i"
+    },
+    {
+      "code": "BV-CANON",
+      "pattern": "floating-point numbers are not allowed|content cannot be canonicalised",
+      "flags": "i"
+    },
+    {
+      "code": "BV-RULES",
+      "pattern": "own rules or exceptions are not allowed",
+      "flags": "i"
+    },
+    {
+      "code": "BV-TYPE",
+      "pattern": "entry type not allowed",
+      "flags": "i"
+    },
+    {
+      "code": "BV-GENESIS",
+      "pattern": "valid genesis|genesis:",
+      "flags": "i"
+    },
+    {
+      "code": "BV-FIELDS",
+      "pattern": "fields differ from the BotVow rules|content must be an object|signatures must be a list",
+      "flags": "i"
+    },
+    {
+      "code": "BV-EMPTY",
+      "pattern": "^empty log$|^no receipt$|entries must be JSON objects",
+      "flags": "i"
+    },
+    {
+      "code": "BV-MALFORMED",
+      "pattern": "malformed receipt",
+      "flags": "i"
+    }
+  ]
+}

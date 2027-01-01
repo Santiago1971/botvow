@@ -136,7 +136,7 @@ func finishVerify(log []any, errors []string, expectedHead string) *VerifyResult
 	if res.Spec == specV3 {
 		res.Revocations, res.Refs = collectReport(log)
 	}
-	return res
+	return attachVerifyCodes(res)
 }
 
 func verifyValue(v any, expectedHead string) *VerifyResult {

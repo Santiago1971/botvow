@@ -638,6 +638,7 @@ pub fn apply_trust_store(
     let mut out = result;
     out.ok = false;
     out.errors.extend(errors);
+    crate::errors::attach_verify_codes(&mut out);
     out
 }
 

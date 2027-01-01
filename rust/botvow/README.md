@@ -30,7 +30,7 @@ cargo build --release
 ./target/release/botvow chain /tmp/rust-receipt.json --json
 ```
 
-`verify` prints `VERIFY OK` or `REJECTED`. `chain` prints `CHAIN OK` or `CHAIN FAILED`. `--json` prints the structured result, including the exact trust-store error code. `keygen --pq` writes a hybrid Ed25519 + ML-DSA-87 key for botvow/0.3. Private key material is not printed.
+`verify` prints `VERIFY OK` or `REJECTED`. A rejection keeps the original reason and adds a `[BV-…]` code, a one-line hint and an absolute `docs/errors.md` link. `chain` prints `CHAIN OK` or `CHAIN FAILED`. `--json` prints the structured result, including the exact trust-store error code and the BV-* `code` / `codes`. The codes come from the generated table `errors.json`, the same mapping as Python and Node. `classify`, `error_codes` and `format_error` are the library entry points. `keygen --pq` writes a hybrid Ed25519 + ML-DSA-87 key for botvow/0.3. Private key material is not printed.
 
 ## Tests
 
