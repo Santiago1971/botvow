@@ -1,5 +1,11 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Verification error codes
+    url: https://github.com/Santiago1971/botvow/blob/main/docs/errors.md
+    about: Look up a [BV-…] code, the typical cause, and a documented fix.
+  - name: Python API
+    url: https://github.com/Santiago1971/botvow/blob/main/docs/python-api.md
+    about: Public names exported by pip install botvow, with a sign-then-verify snippet.
   - name: Security report
     url: https://github.com/Santiago1971/botvow/blob/main/SECURITY.md
     about: Report a suspected vulnerability privately. Do not open a public issue for an unfixed security problem.

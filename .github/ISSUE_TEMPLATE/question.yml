@@ -1,0 +1,27 @@
+name: Question
+description: Ask a question about BotVow usage, docs, or contribution.
+title: "[question] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues and the docs first.
+        Verification error codes are in docs/errors.md.
+        The public Python API is in docs/python-api.md.
+        Do not paste private keys, passwords, or tokens.
+        Security reports belong in SECURITY.md, not here.
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What do you want to know?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: What you already tried, and which page or command you were using.
+    validations:
+      required: false

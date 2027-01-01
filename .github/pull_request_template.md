@@ -4,10 +4,11 @@
 
 ## Tests run
 
-<!-- Commands and results, for example pytest tests, Node/Go/Rust/WASM tests. -->
+<!-- Commands and results, for example python3 tools/dev_setup.py -->
 
 ## Checklist
 
+- [ ] Local tests pass
 - [ ] No changes to `conformance/` or `anchors/`
-- [ ] CI green
-- [ ] `python3 tools/scan_private_keys.py` reports 0
+- [ ] No private keys, passwords, or tokens
+- [ ] CHANGELOG.md updated when the change is user-visible

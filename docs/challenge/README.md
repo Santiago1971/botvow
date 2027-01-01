@@ -78,3 +78,5 @@ python3 docs/challenge/check.py --verifier 'python3 tools/botvow.py'
 ## Issue body
 
 The public issue text is in [`docs/challenge/issue-body.md`](issue-body.md). The issue title is `External verifier challenge`. Public issue: [https://github.com/Santiago1971/botvow/issues/111](https://github.com/Santiago1971/botvow/issues/111).
+
+Submit an entry with the [External verifier challenge entry](https://github.com/Santiago1971/botvow/issues/new?template=challenge_entry.yml) form ([`.github/ISSUE_TEMPLATE/challenge_entry.yml`](../../.github/ISSUE_TEMPLATE/challenge_entry.yml)). Include the repository URL outside `Santiago1971/*`, the language, the output of `python3 docs/challenge/check.py --verifier ...`, and the licence.
