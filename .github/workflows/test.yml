@@ -395,3 +395,20 @@ jobs:
         run: node tests/test_wasm_verifier.mjs
       - name: WASM conformance timing smoke
         run: node tests/bench_wasm_conformance.mjs
+
+  # Non-required. Does not rename or replace the five required jobs.
+  site-browser-test:
+    name: Site browser test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: Click /criar/ example buttons in PT, EN and FR
+        run: node tests/criar_page_browser.mjs
