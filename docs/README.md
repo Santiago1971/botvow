@@ -39,8 +39,9 @@ Write a verifier outside `Santiago1971/*` and run it over the 38 published vecto
 
 ## Integration notes
 
-Design notes for recording BotVow receipts next to other systems. These pages are informative. They do not add adapters.
+Guides and design notes for recording BotVow receipts next to other systems. These pages are informative. They do not add adapters.
 
+- [integrations/mcp-a2a-middleware.md](integrations/mcp-a2a-middleware.md) — record a signed receipt per MCP tool call or A2A task, then verify offline.
 - [integrations/aws-bedrock-managed-agents.md](integrations/aws-bedrock-managed-agents.md) — managed agents on Amazon Bedrock. Status: no code yet.
 
 ## Contribute

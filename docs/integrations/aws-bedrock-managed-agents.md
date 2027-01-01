@@ -6,6 +6,8 @@ Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. This note is CC 
 
 Until the Board of 14 January 2027, this repository does not add a new language, adapter, or example. This page is documentation only.
 
+Related: [mcp-a2a-middleware.md](mcp-a2a-middleware.md) documents the MCP, A2A, and HTTP receipt hooks that already exist in this repository.
+
 Product names below are used only to describe public AWS documentation. Where a name or a preview feature is uncertain, the text says "the managed agent service".
 
 ## 1. Where the customer's code runs, and where a person confirms

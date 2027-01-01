@@ -107,4 +107,4 @@ From a clone:
 }
 ```
 
-Policy: [POLICY.md](../POLICY.md). Tool arguments: [AGENTS.md](../AGENTS.md). Verify a saved receipt in CI with the BotVow Verify action: [docs/github-action.md](github-action.md).
+Policy: [POLICY.md](../POLICY.md). Tool arguments: [AGENTS.md](../AGENTS.md). Verify a saved receipt in CI with the BotVow Verify action: [docs/github-action.md](github-action.md). To record a signed receipt around a tool call or an A2A task, see [integrations/mcp-a2a-middleware.md](integrations/mcp-a2a-middleware.md).

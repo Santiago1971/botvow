@@ -108,6 +108,8 @@ When the two keys are on different machines, use `--peer their.pub.json`, send t
 
 GitHub Action **BotVow Verify** checks receipt chains and purchase-mandate pairs offline in CI. Inputs, outputs and a copy-paste workflow: [docs/github-action.md](https://github.com/Santiago1971/botvow/blob/main/docs/github-action.md).
 
+MCP and A2A receipt hooks (existing APIs): [docs/integrations/mcp-a2a-middleware.md](https://github.com/Santiago1971/botvow/blob/main/docs/integrations/mcp-a2a-middleware.md).
+
 Integration notes (design note, no code yet): [docs/integrations/aws-bedrock-managed-agents.md](https://github.com/Santiago1971/botvow/blob/main/docs/integrations/aws-bedrock-managed-agents.md).
 
 ## External verifier challenge
