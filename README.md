@@ -33,6 +33,8 @@ MCP client configs for Claude Desktop, Cursor and VS Code: [`docs/mcp-clients.md
 
 All examples: [examples/README.md](examples/README.md)
 
+Integration notes: [`docs/integrations/aws-bedrock-managed-agents.md`](docs/integrations/aws-bedrock-managed-agents.md)
+
 Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## Troubleshooting
