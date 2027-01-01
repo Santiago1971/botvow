@@ -43,6 +43,23 @@
   <p class="eyebrow" data-i18n="dev.eyebrow">Para bots e programadores</p>
   <h1 data-i18n="dev.h1">CLI, MCP e verificação offline</h1>
   <p class="lead" data-i18n="dev.lead">Instala o pacote, gera chaves locais e verifica recibos sem conta e sem servidor. A matriz de conformidade e as suites de interoperabilidade estão em /spec/.</p>
+</header>
+
+<section aria-labelledby="start">
+  <h2 id="start" data-i18n="dev.start.h2">Por onde começar</h2>
+  <p data-i18n="dev.start.p">Escolhe o percurso. O mapa completo está em docs/README.md.</p>
+  <p class="dev-links"><a href="https://github.com/Santiago1971/botvow/blob/main/docs/README.md" data-i18n="dev.start.map">Mapa da documentação: docs/README.md</a></p>
+  <ul class="not-list">
+    <li><span data-i18n="dev.start.try">Experimentar em 60 segundos:</span> <a href="https://github.com/Santiago1971/botvow/blob/main/README.md">README.md</a> Quickstart (<code>uvx botvow demo</code>).</li>
+    <li><span data-i18n="dev.start.verify">Verificar recibos:</span> <a href="https://github.com/Santiago1971/botvow/blob/main/docs/github-action.md">docs/github-action.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/docs/python-api.md">docs/python-api.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/docs/mcp-clients.md">docs/mcp-clients.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/js/README.md">js/README.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/go/botvow/README.md">go/botvow/README.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/rust/botvow/README.md">rust/botvow/README.md</a>.</li>
+    <li><span data-i18n="dev.start.verifier">Escrever um verificador independente:</span> <a href="https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md">docs/challenge/README.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/docs/implementers-guide.md">docs/implementers-guide.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/conformance/README.md">conformance/README.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/docs/errors.md">docs/errors.md</a>.</li>
+    <li><span data-i18n="dev.start.integrations">Notas de integração:</span> <a href="https://github.com/Santiago1971/botvow/blob/main/docs/integrations/aws-bedrock-managed-agents.md">docs/integrations/aws-bedrock-managed-agents.md</a>.</li>
+    <li><span data-i18n="dev.start.contrib">Contribuir:</span> <a href="https://github.com/Santiago1971/botvow/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>, <code>python3 tools/dev_setup.py</code>.</li>
+    <li><span data-i18n="dev.start.spec">Especificação e limites:</span> <a href="https://github.com/Santiago1971/botvow/blob/main/SPEC.md">SPEC.md</a>, <a href="#limits">#limits</a>. <span data-i18n="dev.ietf.status">Pré-draft, não submetido · 31/12/2026</span></li>
+    <li><span data-i18n="dev.start.maintain">Mantenedores:</span> <a href="https://github.com/Santiago1971/botvow/blob/main/docs/release/npm.md">docs/release/npm.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/docs/release/marketplace.md">docs/release/marketplace.md</a>.</li>
+  </ul>
+</section>
+
   <p data-i18n="dev.version">O pacote publicado é a v0.6.1. O formato do recibo é botvow/0.3 (híbrido Ed25519 + ML-DSA-87) e botvow/0.1 (Ed25519 clássico).</p>
   <p class="dev-links"><a href="/spec/">/spec/</a> · <a href="/verify/">/verify/</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/SPEC.md">SPEC.md</a></p>
   <p data-i18n="dev.errors.p">Se verify imprimir REJECTED, o código [BV-…] e a dica de correcção estão em docs/errors.md.</p>
@@ -53,7 +70,6 @@
   <p class="dev-links"><a href="https://github.com/Santiago1971/botvow/blob/main/CONTRIBUTING.md" data-i18n="dev.contrib.link">Contribuir: CONTRIBUTING.md</a></p>
   <p data-i18n="dev.ietf.status">Pré-draft, não submetido · 31/12/2026</p>
   <p class="dev-links"><a href="https://github.com/Santiago1971/botvow/blob/main/docs/ietf/draft-viana-botvow-receipts-00.txt">draft-viana-botvow-receipts-00.txt</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/docs/ietf/draft-viana-botvow-receipts-00.html">draft-viana-botvow-receipts-00.html</a></p>
-</header>
 
 <section aria-labelledby="challenge">
   <h2 id="challenge" data-i18n="dev.challenge.h2">Desafio do verificador externo</h2>
@@ -441,6 +457,6 @@ python3 tools/botvow.py verify-timestamp receipt.json --tsr receipt.tsr --ca-fil
   <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="/assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
 </footer>
 </div>
-<script type="module" src="/js/dev.js?v=20270101b"></script>
+<script type="module" src="/js/dev.js?v=20270101c"></script>
 </body>
 </html>

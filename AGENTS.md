@@ -6,6 +6,8 @@ BotVow records a commitment or a delivery between two Bots or agents. It returns
 
 Package release **0.6.1**. Receipt wire formats: `botvow/0.1`, `botvow/0.2` and `botvow/0.3`.
 
+Documentation map (Start here): [docs/README.md](https://github.com/Santiago1971/botvow/blob/main/docs/README.md).
+
 Read [POLICY.md](https://github.com/Santiago1971/botvow/blob/main/POLICY.md) before you record anything.
 
 ## Never do this
