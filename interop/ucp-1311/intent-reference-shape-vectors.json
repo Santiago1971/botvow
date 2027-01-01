@@ -1,0 +1,230 @@
+{
+  "schema": "ucp-1311-intent-reference-shape/0.1",
+  "source": "Universal-Commerce-Protocol/ucp#1312",
+  "head_sha": "e0cf169da48294fa799fbdc3f822be916be0a3a2",
+  "notes": "Shape and Checkout-to-Order echo cases for the open Working Draft in ucp#1312. These rows are not the 57 fixture rows in vectors.json. The checker reads checkout and order only.",
+  "rows": [
+    {
+      "id": "valid-checkout-to-order",
+      "note": "Checkout and Order carry the same intent_reference from the #1312 examples.",
+      "checkout": {
+        "id": "checkout_2e6",
+        "intent_reference": {
+          "scheme": "com.example.authorization.sha256",
+          "value": "9f2c4e1ab7d03586c1e2f40b5a6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f"
+        }
+      },
+      "order": {
+        "id": "order_4b8",
+        "checkout_id": "checkout_2e6",
+        "intent_reference": {
+          "scheme": "com.example.authorization.sha256",
+          "value": "9f2c4e1ab7d03586c1e2f40b5a6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f"
+        }
+      },
+      "expected": { "ok": true, "reason": null }
+    },
+    {
+      "id": "valid-key-order-differs",
+      "note": "JSON key order differs; RFC 8785 JCS of intent_reference is identical.",
+      "checkout": {
+        "id": "checkout_2e6",
+        "intent_reference": {
+          "value": "9f2c4e1ab7d03586c1e2f40b5a6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f",
+          "scheme": "com.example.authorization.sha256"
+        }
+      },
+      "order": {
+        "id": "order_4b8",
+        "intent_reference": {
+          "scheme": "com.example.authorization.sha256",
+          "value": "9f2c4e1ab7d03586c1e2f40b5a6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f"
+        }
+      },
+      "expected": { "ok": true, "reason": null }
+    },
+    {
+      "id": "valid-both-omit",
+      "note": "intent_reference is optional on Checkout and Order.",
+      "checkout": { "id": "checkout_2e6" },
+      "order": { "id": "order_4b8", "checkout_id": "checkout_2e6" },
+      "expected": { "ok": true, "reason": null }
+    },
+    {
+      "id": "missing-scheme",
+      "checkout": {
+        "id": "checkout_2e6",
+        "intent_reference": {
+          "value": "9f2c4e1ab7d03586c1e2f40b5a6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f"
+        }
+      },
+      "order": {
+        "id": "order_4b8",
+        "intent_reference": {
+          "value": "9f2c4e1ab7d03586c1e2f40b5a6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f"
+        }
+      },
+      "expected": { "ok": false, "reason": "checkout_intent_reference_invalid" }
+    },
+    {
+      "id": "missing-value",
+      "checkout": {
+        "id": "checkout_2e6",
+        "intent_reference": {
+          "scheme": "com.example.authorization.sha256"
+        }
+      },
+      "order": {
+        "id": "order_4b8",
+        "intent_reference": {
+          "scheme": "com.example.authorization.sha256"
+        }
+      },
+      "expected": { "ok": false, "reason": "checkout_intent_reference_invalid" }
+    },
+    {
+      "id": "missing-on-order",
+      "checkout": {
+        "id": "checkout_2e6",
+        "intent_reference": {
+          "scheme": "com.example.authorization.sha256",
+          "value": "9f2c4e1ab7d03586c1e2f40b5a6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f"
+        }
+      },
+      "order": { "id": "order_4b8", "checkout_id": "checkout_2e6" },
+      "expected": { "ok": false, "reason": "intent_reference_missing_on_order" }
+    },
+    {
+      "id": "changed-value-on-order",
+      "checkout": {
+        "id": "checkout_2e6",
+        "intent_reference": {
+          "scheme": "com.example.authorization.sha256",
+          "value": "9f2c4e1ab7d03586c1e2f40b5a6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f"
+        }
+      },
+      "order": {
+        "id": "order_4b8",
+        "intent_reference": {
+          "scheme": "com.example.authorization.sha256",
+          "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "expected": { "ok": false, "reason": "intent_reference_mismatch" }
+    },
+    {
+      "id": "bad-scheme-format",
+      "checkout": {
+        "id": "checkout_2e6",
+        "intent_reference": {
+          "scheme": "not-a-reverse-domain",
+          "value": "9f2c4e1ab7d03586c1e2f40b5a6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f"
+        }
+      },
+      "order": {
+        "id": "order_4b8",
+        "intent_reference": {
+          "scheme": "not-a-reverse-domain",
+          "value": "9f2c4e1ab7d03586c1e2f40b5a6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f"
+        }
+      },
+      "expected": { "ok": false, "reason": "checkout_intent_reference_invalid" }
+    },
+    {
+      "id": "scheme-wrong-type",
+      "checkout": {
+        "id": "checkout_2e6",
+        "intent_reference": {
+          "scheme": 1,
+          "value": "9f2c4e1ab7d03586c1e2f40b5a6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f"
+        }
+      },
+      "order": {
+        "id": "order_4b8",
+        "intent_reference": {
+          "scheme": 1,
+          "value": "9f2c4e1ab7d03586c1e2f40b5a6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f"
+        }
+      },
+      "expected": { "ok": false, "reason": "checkout_intent_reference_invalid" }
+    },
+    {
+      "id": "value-wrong-type",
+      "checkout": {
+        "id": "checkout_2e6",
+        "intent_reference": {
+          "scheme": "com.example.authorization.sha256",
+          "value": 123
+        }
+      },
+      "order": {
+        "id": "order_4b8",
+        "intent_reference": {
+          "scheme": "com.example.authorization.sha256",
+          "value": 123
+        }
+      },
+      "expected": { "ok": false, "reason": "checkout_intent_reference_invalid" }
+    },
+    {
+      "id": "value-has-space",
+      "checkout": {
+        "id": "checkout_2e6",
+        "intent_reference": {
+          "scheme": "com.example.authorization.sha256",
+          "value": "9f2c4e1a b7d03586"
+        }
+      },
+      "order": {
+        "id": "order_4b8",
+        "intent_reference": {
+          "scheme": "com.example.authorization.sha256",
+          "value": "9f2c4e1a b7d03586"
+        }
+      },
+      "expected": { "ok": false, "reason": "checkout_intent_reference_invalid" }
+    },
+    {
+      "id": "value-empty",
+      "checkout": {
+        "id": "checkout_2e6",
+        "intent_reference": {
+          "scheme": "com.example.authorization.sha256",
+          "value": ""
+        }
+      },
+      "order": {
+        "id": "order_4b8",
+        "intent_reference": {
+          "scheme": "com.example.authorization.sha256",
+          "value": ""
+        }
+      },
+      "expected": { "ok": false, "reason": "checkout_intent_reference_invalid" }
+    },
+    {
+      "id": "intent-reference-not-object",
+      "checkout": {
+        "id": "checkout_2e6",
+        "intent_reference": "com.example.authorization.sha256"
+      },
+      "order": {
+        "id": "order_4b8",
+        "intent_reference": "com.example.authorization.sha256"
+      },
+      "expected": { "ok": false, "reason": "checkout_intent_reference_invalid" }
+    },
+    {
+      "id": "added-on-order",
+      "checkout": { "id": "checkout_2e6" },
+      "order": {
+        "id": "order_4b8",
+        "intent_reference": {
+          "scheme": "com.example.authorization.sha256",
+          "value": "9f2c4e1ab7d03586c1e2f40b5a6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f"
+        }
+      },
+      "expected": { "ok": false, "reason": "intent_reference_added_on_order" }
+    }
+  ]
+}

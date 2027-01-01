@@ -72,6 +72,7 @@ COMMAND_SOURCES = (
     {"path": "docs/mcp-clients.md"},
     {"path": "docs/python-api.md"},
     {"path": "CONTRIBUTING.md"},
+    {"path": "interop/ucp-1311/README.md"},
 )
 
 MCP_START_RE = re.compile(
