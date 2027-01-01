@@ -1,0 +1,25 @@
+{
+  "pr": "https://github.com/Universal-Commerce-Protocol/ucp/pull/1312",
+  "state": "open Working Draft, not merged",
+  "head_sha": "e0cf169da48294fa799fbdc3f822be916be0a3a2",
+  "retrieved": "2027-01-01",
+  "license": "Apache-2.0",
+  "copyright": "Copyright 2026 UCP Authors",
+  "note": "Unmodified copies of the open Working Draft schemas at the recorded head SHA. The shape may change.",
+  "files": [
+    {
+      "path": "payment_intent_reference.json",
+      "source_url": "https://raw.githubusercontent.com/Qunlay1/ucp/e0cf169da48294fa799fbdc3f822be916be0a3a2/source/schemas/common/payment_intent_reference.json",
+      "html_url": "https://github.com/Qunlay1/ucp/blob/e0cf169da48294fa799fbdc3f822be916be0a3a2/source/schemas/common/payment_intent_reference.json",
+      "blob_sha": "298e48e9882bcd0f5f2a7da42627c6fabccd4933",
+      "sha256": "7c8ae06b477c00df70e472e12f96b9eff0eac7ce754bdcf9d1db74afd4011400"
+    },
+    {
+      "path": "reverse_domain_name.json",
+      "source_url": "https://raw.githubusercontent.com/Qunlay1/ucp/e0cf169da48294fa799fbdc3f822be916be0a3a2/source/schemas/common/types/reverse_domain_name.json",
+      "html_url": "https://github.com/Qunlay1/ucp/blob/e0cf169da48294fa799fbdc3f822be916be0a3a2/source/schemas/common/types/reverse_domain_name.json",
+      "blob_sha": "b76532f6f6a2eddbb7d3625d717fdbfad6e70daf",
+      "sha256": "a5d616402d47c602196e6e455053ee3683bc9a6e90192330297bb13abd3326eb"
+    }
+  ]
+}

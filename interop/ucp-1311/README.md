@@ -8,6 +8,61 @@ These offline rows replay the cases discussed on
 They are an interop kit. They do not change the 38 receipt conformance vectors
 in [`conformance/`](../../conformance/).
 
+## ucp#1312 Checkout-to-Order shape (open Working Draft)
+
+[Universal-Commerce-Protocol/ucp#1312](https://github.com/Universal-Commerce-Protocol/ucp/pull/1312)
+is an **open Working Draft**. It is not merged. The shape may change.
+
+At head `e0cf169da48294fa799fbdc3f822be916be0a3a2` the draft names capability
+`dev.ucp.common.payment.intent_reference`. Checkout and Order may each carry
+optional `intent_reference`. When present, the object requires `scheme` and
+`value`:
+
+- `scheme`: reverse-domain identifier (`types/reverse_domain_name.json`).
+  Spec examples use `com.example.authorization.sha256`.
+- `value`: string, 1 to 512 characters, pattern `^[\x21-\x7E]{1,512}$`
+  (visible ASCII, no spaces or control characters).
+
+The schema does not set `additionalProperties` on `intent_reference`. The
+Business carries the Checkout `intent_reference` onto the Order unchanged.
+
+Pinned schema copies (Apache License 2.0, Copyright 2026 UCP Authors), with
+source URLs and SHA-256:
+
+- [`ucp-1312/payment_intent_reference.json`](ucp-1312/payment_intent_reference.json)
+- [`ucp-1312/reverse_domain_name.json`](ucp-1312/reverse_domain_name.json)
+- [`ucp-1312/pin.json`](ucp-1312/pin.json)
+
+Short example payloads, using the spec example scheme and value:
+
+- [`checkout.example.json`](checkout.example.json)
+- [`order.example.json`](order.example.json)
+
+Stdlib-only checker and shape vectors (separate from the 57 fixture rows in
+`vectors.json`):
+
+- [`validate_intent_reference.py`](validate_intent_reference.py)
+- [`intent-reference-shape-vectors.json`](intent-reference-shape-vectors.json)
+
+The checker reads the pinned schema constraints, then requires the Order
+`intent_reference` to equal the Checkout `intent_reference` byte-for-byte
+after RFC 8785 JCS. It does not check BotVow receipts.
+
+One command, from the repository root:
+
+<!-- doc-test -->
+```bash
+python3 interop/ucp-1311/validate_intent_reference.py
+```
+
+Pair check:
+
+```bash
+python3 interop/ucp-1311/validate_intent_reference.py \
+  interop/ucp-1311/checkout.example.json \
+  interop/ucp-1311/order.example.json
+```
+
 The proposal adds an optional `intent_reference` object, with
 `scheme` (reverse-domain name) and `value` (1 to 512 characters, typically a
 digest), on Checkout and Order. Only the reference travels. The authorization

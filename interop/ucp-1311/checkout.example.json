@@ -1,0 +1,24 @@
+{
+  "id": "checkout_2e6",
+  "status": "completed",
+  "currency": "USD",
+  "line_items": [
+    {
+      "id": "li_toner",
+      "item": {
+        "id": "toner_black_xl",
+        "title": "Toner cartridge, black, high yield",
+        "price": 8900
+      },
+      "quantity": { "original": 2, "total": 2, "fulfilled": 0 }
+    }
+  ],
+  "totals": [
+    { "type": "subtotal", "amount": 17800 },
+    { "type": "total", "amount": 17800 }
+  ],
+  "intent_reference": {
+    "scheme": "com.example.authorization.sha256",
+    "value": "9f2c4e1ab7d03586c1e2f40b5a6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f"
+  }
+}

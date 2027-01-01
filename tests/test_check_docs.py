@@ -66,6 +66,7 @@ class ExtractorTests(unittest.TestCase):
         self.assertIn("docs/mcp-clients.md", sources)
         self.assertIn("docs/python-api.md", sources)
         self.assertIn("CONTRIBUTING.md", sources)
+        self.assertIn("interop/ucp-1311/README.md", sources)
         modes = {block["mode"] for block in blocks}
         self.assertIn("ok", modes)
         self.assertIn("reject", modes)
