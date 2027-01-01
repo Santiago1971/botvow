@@ -2,6 +2,8 @@
 # Runs only for v* tags (not go/botvow/* module tags). The Release already
 # exists when this workflow uploads assets. PyPI publishing stays in publish.yml.
 # Provenance attestations apply to the five static binaries on that v* path.
+# The next v* release also keyless-signs each uploaded asset with cosign.
+# This workflow does not create a tag or a release.
 name: Release Go CLI
 
 on:
@@ -66,16 +68,35 @@ jobs:
             dist-go/botvow-darwin-amd64
             dist-go/botvow-darwin-arm64
             dist-go/botvow-windows-amd64.exe
-      - name: Attach provenance bundle to the GitHub Release
+      - name: Stage provenance bundle
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event.release.tag_name }}
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
           set -euo pipefail
           test -n "${BUNDLE}" && test -f "${BUNDLE}"
           cp "${BUNDLE}" dist-go/botvow-go.intoto.jsonl
-          gh release upload "${TAG}" dist-go/botvow-go.intoto.jsonl --clobber
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign Go release assets with keyless cosign
+        working-directory: dist-go
+        env:
+          COSIGN_YES: "true"
+        run: |
+          set -euo pipefail
+          for f in \
+            botvow-linux-amd64 \
+            botvow-linux-arm64 \
+            botvow-darwin-amd64 \
+            botvow-darwin-arm64 \
+            botvow-windows-amd64.exe \
+            botvow-go.cdx.json \
+            SHA256SUMS.txt \
+            botvow-go.intoto.jsonl
+          do
+            test -f "${f}"
+            cosign sign-blob --yes --bundle "${f}.sigstore.json" "${f}"
+            test -s "${f}.sigstore.json"
+          done
       - name: Upload release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -90,4 +111,13 @@ jobs:
             dist-go/botvow-windows-amd64.exe \
             dist-go/botvow-go.cdx.json \
             dist-go/SHA256SUMS.txt \
+            dist-go/botvow-go.intoto.jsonl \
+            dist-go/botvow-linux-amd64.sigstore.json \
+            dist-go/botvow-linux-arm64.sigstore.json \
+            dist-go/botvow-darwin-amd64.sigstore.json \
+            dist-go/botvow-darwin-arm64.sigstore.json \
+            dist-go/botvow-windows-amd64.exe.sigstore.json \
+            dist-go/botvow-go.cdx.json.sigstore.json \
+            dist-go/SHA256SUMS.txt.sigstore.json \
+            dist-go/botvow-go.intoto.jsonl.sigstore.json \
             --clobber

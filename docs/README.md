@@ -25,6 +25,7 @@ Check a receipt offline from CI, from Python, from an AI assistant, or from an e
 - AI assistant (Claude Desktop, Cursor, VS Code): [mcp-clients.md](mcp-clients.md).
 - Node: [js/README.md](https://github.com/Santiago1971/botvow/blob/main/js/README.md). Go: [go/botvow/README.md](https://github.com/Santiago1971/botvow/blob/main/go/botvow/README.md). Rust: [rust/botvow/README.md](https://github.com/Santiago1971/botvow/blob/main/rust/botvow/README.md). Browser WASM build of the Rust verifier: [rust/botvow-wasm/README.md](https://github.com/Santiago1971/botvow/blob/main/rust/botvow-wasm/README.md).
 - If verify prints `REJECTED`, look up the `[BV-…]` code in [errors.md](errors.md).
+- Fuzz targets, release attestations and cosign signature checks: [SECURITY.md](https://github.com/Santiago1971/botvow/blob/main/SECURITY.md).
 
 ## Write an independent verifier
 
