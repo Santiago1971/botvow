@@ -201,6 +201,13 @@ and replace the commented Node CLI sentence with:
 
 Keep the existing clone form `node js/cli.mjs …` as well.
 
+### [`js/README.md`](../../js/README.md) and [`ROADMAP.md`](../../ROADMAP.md)
+
+Restore these in the same post-publish PR:
+
+- In [`js/README.md`](../../js/README.md), replace the clone form `node js/cli.mjs verify|inspect|demo` with the commented `npx botvow verify|inspect|demo` sentence, and keep the clone form as well.
+- In [`ROADMAP.md`](../../ROADMAP.md), restore the v0.5.1 item to `Node CLI \`npx botvow\``.
+
 ### [`AGENTS.md`](../../AGENTS.md) and [`docs/AGENTS.md`](../AGENTS.md)
 
 In **Quickstart (60 seconds)**, after the Python block, add:
@@ -237,7 +244,7 @@ The same TODO comments already hide `npx botvow` lines on the developer page. Un
 
 These tests currently pass because the public pages keep npm promises in comments, and because `AGENTS.md` / `llms.txt` do not mention npm:
 
-- [`tests/test_dev_page.py`](../../tests/test_dev_page.py) `test_no_visible_npm_install_or_npx_botvow` strips HTML comments, then bans `npm install` and `npx botvow` in `README.md`, `docs/index.html`, `docs/dev/index.html`, `docs/js/strings.js`, `docs/criar/index.html`, `docs/verify/index.html`, `docs/spec/index.html` and `docs/schemas/index.html`.
+- [`tests/test_dev_page.py`](../../tests/test_dev_page.py) `test_no_visible_npm_install_or_npx_botvow` strips HTML comments, then bans `npm install` and `npx botvow` in `README.md`, `docs/index.html`, `docs/dev/index.html`, `docs/js/strings.js`, `docs/criar/index.html`, `docs/verify/index.html`, `docs/spec/index.html`, `docs/schemas/index.html`, `js/README.md` and `ROADMAP.md`.
 - [`tests/test_docs_sync.py`](../../tests/test_docs_sync.py) bans `npm install` and `npx` in `AGENTS.md`, `docs/AGENTS.md`, `llms.txt` and `docs/llms.txt`.
 - [`tests/test_contributing.py`](../../tests/test_contributing.py) still bans those phrases in contributing and issue-form copy. Leave that ban in place unless those files change.
 - [`tests/test_implementers_guide.py`](../../tests/test_implementers_guide.py) still bans `npm install` and `npx ` in the implementer's guide. Leave that ban in place.

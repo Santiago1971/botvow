@@ -13,7 +13,7 @@ It checks the same rules as `python3 tools/botvow.py verify` and `check-mandate`
 - `expectedHead` / `head`: the last `entry_hash` must match a published head (anti-truncation)
 - purchase mandates: integer `max_amount_minor` (floats rejected), currency, merchant and MCC allowlists, time window, cancellation
 
-## Run (Node 20+, no npm install)
+## Run (Node 20+, from a clone)
 
 From a clone, with no network:
 
@@ -40,7 +40,12 @@ When a receipt is `REJECTED`, the Node CLI prints the original reason plus a `[B
 
 SHA-256 and Ed25519 use Node's built-in `node:crypto`. ML-DSA-87 uses the vendored copy of `@noble/post-quantum` 0.7.1 in `docs/js/vendor/` (no CDN). That library has not been independently audited.
 
-The Node CLI is `js/cli.mjs` (`npx botvow verify|inspect|demo`). `--trusted-keys PATH` pins authorized keys after the usual cryptographic check. An unlisted signer fails with `untrusted_key`. Optional `not_before`, `not_after`, `revoked_at` and `revoked` fields apply the same lifecycle rules as the Python and Go CLIs.
+The Node CLI is `node js/cli.mjs verify|inspect|demo`. `--trusted-keys PATH` pins authorized keys after the usual cryptographic check. An unlisted signer fails with `untrusted_key`. Optional `not_before`, `not_after`, `revoked_at` and `revoked` fields apply the same lifecycle rules as the Python and Go CLIs.
+
+<!--
+TODO: enable when botvow is published on npm
+The Node CLI is `npx botvow verify|inspect|demo`.
+-->
 
 The browser verifier is [`js/botvow-browser.mjs`](botvow-browser.mjs). It shares canonical JSON, chain-rule helpers and `checkMandate` with the Node verifier through [`js/botvow-shared.mjs`](botvow-shared.mjs). SHA-256 and Ed25519 use the Web Crypto API (`globalThis.crypto.subtle`). `verifyReceipt` and `checkMandate` are async. GitHub Pages serves a copy at `/js/botvow-browser.mjs` for [https://botvow.org/verify](https://botvow.org/verify).
 
