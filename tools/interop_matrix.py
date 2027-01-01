@@ -11,10 +11,12 @@ the primary BV-* code.
 
   python3 tools/interop_matrix.py
   python3 tools/interop_matrix.py --require-all --json interop-matrix.json
+  python3 tools/interop_matrix.py --require-all --json /tmp/fresh.json --check-snapshot docs/interop-matrix.json
 """
 from __future__ import annotations
 
 import argparse
+import datetime
 import importlib.util
 import json
 import os
@@ -430,6 +432,90 @@ def markdown_table(vectors, names, results, skipped, totals):
     return "\n".join(lines) + "\n"
 
 
+VOLATILE_JSON_FIELDS = ("commit", "date")
+
+
+def snapshot_commit():
+    try:
+        proc = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    if proc.returncode != 0:
+        return ""
+    return (proc.stdout or "").strip()
+
+
+def snapshot_date():
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+
+
+def outcomes_view(payload):
+    """Return the comparable outcomes and BV-* codes, ignoring commit/date."""
+    rows = []
+    for row in payload.get("rows") or []:
+        results = {}
+        for name, item in (row.get("results") or {}).items():
+            results[name] = {
+                "outcome": item.get("outcome"),
+                "code": item.get("code"),
+            }
+        rows.append(
+            {
+                "id": row.get("id"),
+                "expect": row.get("expect"),
+                "results": results,
+            }
+        )
+    return {
+        "ok": payload.get("ok"),
+        "vector_count": payload.get("vector_count"),
+        "available": payload.get("available"),
+        "skipped": payload.get("skipped"),
+        "totals": payload.get("totals"),
+        "rows": rows,
+    }
+
+
+def compare_snapshots(committed, fresh):
+    left = outcomes_view(committed)
+    right = outcomes_view(fresh)
+    if left == right:
+        return []
+    diffs = []
+    if left.get("vector_count") != right.get("vector_count"):
+        diffs.append(
+            "vector_count: committed %r regenerated %r"
+            % (left.get("vector_count"), right.get("vector_count"))
+        )
+    if left.get("totals") != right.get("totals"):
+        diffs.append(
+            "totals: committed %r regenerated %r" % (left.get("totals"), right.get("totals"))
+        )
+    left_rows = {row["id"]: row for row in left.get("rows") or []}
+    right_rows = {row["id"]: row for row in right.get("rows") or []}
+    for vid in sorted(set(left_rows) | set(right_rows)):
+        if vid not in left_rows:
+            diffs.append("%s: missing from committed snapshot" % vid)
+            continue
+        if vid not in right_rows:
+            diffs.append("%s: missing from regenerated result" % vid)
+            continue
+        if left_rows[vid] != right_rows[vid]:
+            diffs.append(
+                "%s: committed %r regenerated %r"
+                % (vid, left_rows[vid], right_rows[vid])
+            )
+    if not diffs:
+        diffs.append("outcomes or codes differ")
+    return diffs
+
+
 def parse_args(argv):
     parser = argparse.ArgumentParser(
         description="Compare BotVow verifiers on the 38 conformance vectors."
@@ -440,6 +526,11 @@ def parse_args(argv):
         help="fail if Python, Node, Go, Rust or WASM is missing",
     )
     parser.add_argument("--json", dest="json_path", help="write the machine-readable result")
+    parser.add_argument(
+        "--check-snapshot",
+        dest="check_snapshot",
+        help="fail if PATH outcomes/codes differ from this run (ignores commit and date)",
+    )
     parser.add_argument(
         "--only",
         action="append",
@@ -551,6 +642,8 @@ def main(argv=None):
 
         ok = mismatches == 0 and disagreements == 0
         payload = {
+            "commit": snapshot_commit(),
+            "date": snapshot_date(),
             "ok": ok,
             "manifest": "conformance/manifest.json",
             "vector_count": len(vectors),
@@ -581,10 +674,26 @@ def main(argv=None):
             with open(args.json_path, "w", encoding="utf-8") as fh:
                 json.dump(payload, fh, indent=2)
                 fh.write("\n")
+        snapshot_diffs = []
+        if args.check_snapshot:
+            try:
+                committed = load_json(args.check_snapshot)
+            except (OSError, json.JSONDecodeError) as exc:
+                sys.stderr.write("cannot read snapshot %s: %s\n" % (args.check_snapshot, exc))
+                return 1
+            snapshot_diffs = compare_snapshots(committed, payload)
+            if snapshot_diffs:
+                sys.stderr.write(
+                    "snapshot %s outcomes/codes differ from this run:\n" % args.check_snapshot
+                )
+                for line in snapshot_diffs:
+                    sys.stderr.write("  " + line + "\n")
         if mismatches:
             sys.stderr.write(f"{mismatches} outcome mismatch(es)\n")
         if disagreements:
             sys.stderr.write(f"{disagreements} BV-* code disagreement(s)\n")
+        if snapshot_diffs:
+            return 1
         return 0 if ok else 1
     finally:
         chain.close()

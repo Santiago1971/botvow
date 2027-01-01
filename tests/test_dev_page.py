@@ -114,6 +114,26 @@ class DevPageTests(unittest.TestCase):
         self.assertIn(f"{rows['Node.js'][0]} / {rows['Node.js'][1]}", html)
         self.assertIn(f"{rows['WASM (Node)'][0]} / {rows['WASM (Node)'][1]}", html)
 
+    def test_interop_snapshot_section(self):
+        html = read("docs/dev/index.html")
+        strings = read("docs/js/strings.js")
+        js = read("docs/js/dev.js")
+        self.assertIn('id="interop-snapshot"', html)
+        self.assertIn("Matriz de interoperabilidade", html)
+        self.assertIn("Interoperability matrix", strings)
+        self.assertIn("Matrice d’interopérabilité", strings)
+        self.assertIn("python3 tools/interop_matrix.py", html)
+        self.assertIn('href="/interop-matrix.json"', html)
+        self.assertIn("docs/interop-matrix.md", html)
+        self.assertIn("https://github.com/Santiago1971/botvow/issues/111", html)
+        self.assertIn('href="#limits"', html)
+        self.assertIn("docs/challenge/README.md", html)
+        self.assertIn("/interop-matrix.json", js)
+        self.assertIn("interop-snapshot-totals", js)
+        self.assertNotIn("cdn.", js.lower())
+        snapshot = os.path.join(ROOT, "docs", "interop-matrix.json")
+        self.assertTrue(os.path.isfile(snapshot))
+
     def test_strings_cover_pt_en_fr(self):
         strings = read("docs/js/strings.js")
         for key in (
@@ -126,6 +146,12 @@ class DevPageTests(unittest.TestCase):
             "dev.ex.4",
             "dev.matrix.h2",
             "dev.matrix.yes",
+            "dev.snap.h2",
+            "dev.snap.p",
+            "dev.snap.detail",
+            "dev.snap.fallback",
+            "dev.snap.limit",
+            "dev.start.matrix",
             "dev.prov.h3",
             "dev.prov.p",
             "dev.signals.h2",

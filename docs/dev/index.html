@@ -11,7 +11,7 @@
 <meta property="og:locale" content="pt_PT">
 <meta property="og:url" content="https://botvow.org/dev/">
 <meta property="og:image" content="https://botvow.org/assets/botvow-social-preview.png?v=20261229c">
-<link rel="stylesheet" href="/css/base.css?v=20261231c">
+<link rel="stylesheet" href="/css/base.css?v=20270101d">
 <link rel="stylesheet" href="/css/tema-botvow.css?v=20261229c">
 </head>
 <body>
@@ -52,6 +52,7 @@
   <ul class="not-list">
     <li><span data-i18n="dev.start.try">Experimentar em 60 segundos:</span> <a href="https://github.com/Santiago1971/botvow/blob/main/README.md">README.md</a> Quickstart (<code>uvx botvow demo</code>).</li>
     <li><span data-i18n="dev.start.verify">Verificar recibos:</span> <a href="https://github.com/Santiago1971/botvow/blob/main/docs/github-action.md">docs/github-action.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/docs/python-api.md">docs/python-api.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/docs/mcp-clients.md">docs/mcp-clients.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/js/README.md">js/README.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/go/botvow/README.md">go/botvow/README.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/rust/botvow/README.md">rust/botvow/README.md</a>.</li>
+    <li><span data-i18n="dev.start.matrix">Matriz de interoperabilidade:</span> <a href="#interop-snapshot">/dev/#interop-snapshot</a>, <a href="/interop-matrix.json">docs/interop-matrix.json</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/docs/interop-matrix.md">docs/interop-matrix.md</a>.</li>
     <li><span data-i18n="dev.start.verifier">Escrever um verificador independente:</span> <a href="https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md">docs/challenge/README.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/docs/implementers-guide.md">docs/implementers-guide.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/conformance/README.md">conformance/README.md</a>, <a href="https://github.com/Santiago1971/botvow/blob/main/docs/errors.md">docs/errors.md</a>.</li>
     <li><span data-i18n="dev.start.integrations">Notas de integração:</span> <a href="https://github.com/Santiago1971/botvow/blob/main/docs/integrations/aws-bedrock-managed-agents.md">docs/integrations/aws-bedrock-managed-agents.md</a>.</li>
     <li><span data-i18n="dev.start.contrib">Contribuir:</span> <a href="https://github.com/Santiago1971/botvow/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>, <code>python3 tools/dev_setup.py</code>.</li>
@@ -268,6 +269,21 @@ const checked = applyTrustStore(verified, receipt, store);</code></pre>
   <p class="matrix-links"><a href="https://github.com/Santiago1971/botvow/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a></p>
 </section>
 
+<section class="interop-snapshot" aria-labelledby="interop-snapshot">
+  <h2 id="interop-snapshot" data-i18n="dev.snap.h2">Matriz de interoperabilidade</h2>
+  <p data-i18n="dev.snap.p">Totais dos 38 vectores de conformidade, lidos do instantâneo docs/interop-matrix.json.</p>
+  <pre><code>python3 tools/interop_matrix.py</code></pre>
+  <div id="interop-snapshot-totals" class="table-scroll"></div>
+  <details id="interop-snapshot-detail" hidden>
+    <summary data-i18n="dev.snap.detail">Detalhe por vector</summary>
+    <div id="interop-snapshot-rows" class="table-scroll"></div>
+  </details>
+  <p data-i18n="dev.snap.fallback">Sem JavaScript, abre o JSON e a nota da matriz.</p>
+  <p class="dev-links"><a href="/interop-matrix.json">docs/interop-matrix.json</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/docs/interop-matrix.md">docs/interop-matrix.md</a></p>
+  <p data-i18n="dev.snap.limit">Esta matriz cobre só as quatro implementações do BotVow. A coluna WASM é o verificador Rust em WebAssembly. Não descreve verificadores de terceiros.</p>
+  <p class="dev-links"><a href="https://github.com/Santiago1971/botvow/issues/111">issue #111</a> · <a href="https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md">docs/challenge/README.md</a> · <a href="#limits">#limits</a></p>
+</section>
+
 <section aria-labelledby="trust-signals">
   <h2 id="trust-signals" data-i18n="dev.signals.h2">Sinais de confiança</h2>
   <p data-i18n="dev.signals.p">Factos públicos deste repositório.</p>
@@ -457,6 +473,6 @@ python3 tools/botvow.py verify-timestamp receipt.json --tsr receipt.tsr --ca-fil
   <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="/assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
 </footer>
 </div>
-<script type="module" src="/js/dev.js?v=20270101c"></script>
+<script type="module" src="/js/dev.js?v=20270101d"></script>
 </body>
 </html>

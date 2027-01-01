@@ -177,6 +177,11 @@ table.compare.interop-matrix td,table.compare.interop-matrix th{white-space:norm
 @media(max-width:759px){
   table.compare.interop-matrix{min-width:42rem}
 }
+.interop-snapshot details{background:var(--sheet);border:1px solid var(--line);padding:.9rem 1rem;margin:1rem 0 0}
+.interop-snapshot details summary{cursor:pointer;font:500 1rem var(--font-ui)}
+.interop-snapshot table.compare.totals{min-width:0}
+.interop-snapshot table.compare.detail{min-width:42rem}
+.interop-snapshot .dev-links{overflow-wrap:anywhere}
 @media(max-width:799px){
   nav.site,nav.top{align-items:flex-start;flex-wrap:wrap}
   .navr{width:100%;justify-content:space-between}

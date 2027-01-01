@@ -1,0 +1,1727 @@
+{
+  "commit": "2dfa5ba8583ec42184ae4500d1cd9b5ff6cd85b0",
+  "date": "2027-01-01",
+  "ok": true,
+  "manifest": "conformance/manifest.json",
+  "vector_count": 38,
+  "require_all": true,
+  "available": [
+    "python",
+    "node",
+    "go",
+    "rust",
+    "wasm"
+  ],
+  "skipped": [],
+  "code_agreement": true,
+  "mismatches": 0,
+  "disagreements": 0,
+  "verifiers": {
+    "python": {
+      "status": "ran",
+      "matched": 38,
+      "total": 38
+    },
+    "node": {
+      "status": "ran",
+      "matched": 38,
+      "total": 38
+    },
+    "go": {
+      "status": "ran",
+      "matched": 38,
+      "total": 38
+    },
+    "rust": {
+      "status": "ran",
+      "matched": 38,
+      "total": 38
+    },
+    "wasm": {
+      "status": "ran",
+      "matched": 38,
+      "total": 38
+    }
+  },
+  "totals": {
+    "python": "38/38",
+    "node": "38/38",
+    "go": "38/38",
+    "rust": "38/38",
+    "wasm": "38/38"
+  },
+  "rows": [
+    {
+      "id": "v01-valid-sealed",
+      "category": "verify",
+      "spec": "botvow/0.1",
+      "expect": "VALID",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "node": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "go": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v01-forbidden-own-rules",
+      "category": "verify",
+      "spec": "botvow/0.1",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-RULES",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-RULES",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-RULES",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-RULES",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-RULES",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v01-missing-cosignature",
+      "category": "verify",
+      "spec": "botvow/0.1",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v01-invalid-signature",
+      "category": "verify",
+      "spec": "botvow/0.1",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG-ED25519",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG-ED25519",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG-ED25519",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG-ED25519",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG-ED25519",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v01-backdated-ts-chain-order",
+      "category": "verify",
+      "spec": "botvow/0.1",
+      "expect": "VALID",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "node": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "go": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v01-tampered-prev-hash",
+      "category": "verify",
+      "spec": "botvow/0.1",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-CHAIN-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-CHAIN-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-CHAIN-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-CHAIN-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-CHAIN-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v01-tampered-content",
+      "category": "verify",
+      "spec": "botvow/0.1",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-ENTRY-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-ENTRY-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-ENTRY-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-ENTRY-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-ENTRY-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v02-valid-sealed",
+      "category": "verify",
+      "spec": "botvow/0.2",
+      "expect": "VALID",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "node": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "go": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v02-forbidden-rules",
+      "category": "verify",
+      "spec": "botvow/0.2",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-RULES",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-RULES",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-RULES",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-RULES",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-RULES",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v02-missing-cosignature",
+      "category": "verify",
+      "spec": "botvow/0.2",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v02-spec-downgraded",
+      "category": "verify",
+      "spec": "botvow/0.2",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-SPEC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-SPEC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-SPEC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-SPEC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-SPEC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v02-mixed-spec",
+      "category": "verify",
+      "spec": "botvow/0.2",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-SPEC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-SPEC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-SPEC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-SPEC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-SPEC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v02-tampered-content",
+      "category": "verify",
+      "spec": "botvow/0.2",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-ENTRY-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-ENTRY-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-ENTRY-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-ENTRY-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-ENTRY-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v03-valid-sealed-refs",
+      "category": "verify",
+      "spec": "botvow/0.3",
+      "expect": "VALID",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "node": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "go": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v03-revoke-after-seal",
+      "category": "verify",
+      "spec": "botvow/0.3",
+      "expect": "VALID",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "node": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "go": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v03-revoked-key-later-entry",
+      "category": "verify",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-REVOKE",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-REVOKE",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-REVOKE",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-REVOKE",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-REVOKE",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v03-revoke-signed-by-other-party",
+      "category": "verify",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-REVOKE",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-REVOKE",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-REVOKE",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-REVOKE",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-REVOKE",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v03-non-revoke-after-seal",
+      "category": "verify",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-SEAL",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-SEAL",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-SEAL",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-SEAL",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-SEAL",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v03-backdated-entry-after-revoke",
+      "category": "verify",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-REVOKE",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-REVOKE",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-REVOKE",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-REVOKE",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-REVOKE",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v03-later-ts-before-revoke",
+      "category": "verify",
+      "spec": "botvow/0.3",
+      "expect": "VALID",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "node": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "go": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v03-tampered-prev-hash",
+      "category": "verify",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-CHAIN-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-CHAIN-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-CHAIN-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-CHAIN-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-CHAIN-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v03-tampered-content",
+      "category": "verify",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-ENTRY-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-ENTRY-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-ENTRY-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-ENTRY-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-ENTRY-HASH",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v03-mixed-spec",
+      "category": "verify",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-SPEC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-SPEC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-SPEC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-SPEC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-SPEC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v03-spec-downgraded",
+      "category": "verify",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG-ED25519",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG-ED25519",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG-ED25519",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG-ED25519",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG-ED25519",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v03-truncated-copy-head-mismatch",
+      "category": "verify",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-HEAD",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-HEAD",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-HEAD",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-HEAD",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-HEAD",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v03-truncated-before-revoke-no-head",
+      "category": "verify",
+      "spec": "botvow/0.3",
+      "expect": "VALID",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "node": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "go": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v03-forbidden-policy-override",
+      "category": "verify",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-RULES",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-RULES",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-RULES",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-RULES",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-RULES",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "v03-invalid-hybrid-signature",
+      "category": "verify",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-SIG",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "mandate-valid",
+      "category": "check-mandate",
+      "spec": "botvow/0.3",
+      "expect": "VALID",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "node": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "go": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "VALID",
+          "code": null,
+          "match": true,
+          "expect": "VALID",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "mandate-over-limit",
+      "category": "check-mandate",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-OVER-LIMIT",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-OVER-LIMIT",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-OVER-LIMIT",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-OVER-LIMIT",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-OVER-LIMIT",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "mandate-wrong-currency",
+      "category": "check-mandate",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-CURRENCY",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-CURRENCY",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-CURRENCY",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-CURRENCY",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-CURRENCY",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "mandate-disallowed-merchant",
+      "category": "check-mandate",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-MERCHANT",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-MERCHANT",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-MERCHANT",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-MERCHANT",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-MERCHANT",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "mandate-disallowed-mcc",
+      "category": "check-mandate",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-MCC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-MCC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-MCC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-MCC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-MCC",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "mandate-wildcard-allowlist",
+      "category": "check-mandate",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-WILDCARD",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-WILDCARD",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-WILDCARD",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-WILDCARD",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-WILDCARD",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "mandate-outside-window",
+      "category": "check-mandate",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-WINDOW",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-WINDOW",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-WINDOW",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-WINDOW",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-WINDOW",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "mandate-cancelled",
+      "category": "check-mandate",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-CANCELLED",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-CANCELLED",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-CANCELLED",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-CANCELLED",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-CANCELLED",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "mandate-float-amount",
+      "category": "check-mandate",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-CANON",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-CANON",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-CANON",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-CANON",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-CANON",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    },
+    {
+      "id": "mandate-declined-out-of-bounds",
+      "category": "check-mandate",
+      "spec": "botvow/0.3",
+      "expect": "REJECTED",
+      "agree": true,
+      "results": {
+        "python": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-OVER-LIMIT",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "node": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-OVER-LIMIT",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "go": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-OVER-LIMIT",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "rust": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-OVER-LIMIT",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        },
+        "wasm": {
+          "outcome": "REJECTED",
+          "code": "BV-MANDATE-OVER-LIMIT",
+          "match": true,
+          "expect": "REJECTED",
+          "agree": true
+        }
+      }
+    }
+  ]
+}

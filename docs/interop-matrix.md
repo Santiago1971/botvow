@@ -30,7 +30,7 @@ python3 tools/interop_matrix.py --require-all --json interop-matrix.json
 
 `--json PATH` writes the machine-readable result. The Markdown table (vectors × verifiers, plus a totals row) is printed on stdout.
 
-CI job **Interop matrix** runs the `--require-all` command, uploads `interop-matrix.json`, and writes the table to the job summary. That job is not one of the five required jobs.
+CI job **Interop matrix** runs the `--require-all` command, uploads `interop-matrix.json`, and writes the table to the job summary. That job is not one of the five required jobs. The same job regenerates the result and fails if the committed site snapshot [`docs/interop-matrix.json`](interop-matrix.json) has different outcomes or `BV-*` codes. The snapshot records the commit sha and date; those two fields are ignored in the comparison. The `/dev/` page reads that snapshot.
 
 ## What it proves
 
