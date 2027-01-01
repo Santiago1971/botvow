@@ -155,6 +155,7 @@ class DevPageTests(unittest.TestCase):
             "dev.contrib.p",
             "dev.contrib.link",
             "dev.action.link",
+            "dev.bedrock.link",
         ):
             self.assertEqual(strings.count(f"'{key}'"), 3, key)
         self.assertEqual(strings.count("v0.6.1 · Código aberto (Apache-2.0)"), 1)
