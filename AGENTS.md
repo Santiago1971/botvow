@@ -106,7 +106,7 @@ When the two keys are on different machines, use `--peer their.pub.json`, send t
 
 ## External verifier challenge
 
-Write an independent verifier outside `Santiago1971/*` and run it over the 38 published vectors. Instructions: [docs/challenge/README.md](https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md). Plug in a verifier with `python3 docs/challenge/check.py --verifier COMMAND`. Public issue: [https://github.com/Santiago1971/botvow/issues/111](https://github.com/Santiago1971/botvow/issues/111).
+Write an independent verifier outside `Santiago1971/*` and run it over the 38 published vectors. Instructions: [docs/challenge/README.md](https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md). Implementer's guide (INFORMATIVE; SPEC.md wins): [docs/implementers-guide.md](https://github.com/Santiago1971/botvow/blob/main/docs/implementers-guide.md). Plug in a verifier with `python3 docs/challenge/check.py --verifier COMMAND`. Public issue: [https://github.com/Santiago1971/botvow/issues/111](https://github.com/Santiago1971/botvow/issues/111).
 
 ## Contributing
 

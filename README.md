@@ -46,7 +46,7 @@ python3 tools/botvow.py verify examples/bot2bot-log-tampered.json
 
 ## External verifier challenge
 
-Write an independent verifier outside `Santiago1971/*` and run it over the 38 published vectors. Instructions: [`docs/challenge/README.md`](docs/challenge/README.md). Public issue: [https://github.com/Santiago1971/botvow/issues/111](https://github.com/Santiago1971/botvow/issues/111).
+Write an independent verifier outside `Santiago1971/*` and run it over the 38 published vectors. Instructions: [`docs/challenge/README.md`](docs/challenge/README.md). Implementer's guide (INFORMATIVE; SPEC.md wins): [`docs/implementers-guide.md`](docs/implementers-guide.md). Public issue: [https://github.com/Santiago1971/botvow/issues/111](https://github.com/Santiago1971/botvow/issues/111).
 
 <!--
 TODO: enable when botvow is published on npm

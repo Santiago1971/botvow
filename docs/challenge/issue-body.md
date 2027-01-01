@@ -13,6 +13,8 @@ Compare each result with the committed expect file https://github.com/Santiago19
 
 Instructions: https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md
 
+Implementer's guide (INFORMATIVE; SPEC.md wins): https://github.com/Santiago1971/botvow/blob/main/docs/implementers-guide.md
+
 Score an independent verifier with:
 
 ```bash

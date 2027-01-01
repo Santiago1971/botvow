@@ -19,6 +19,7 @@ Package release 0.6.1. Receipt wire formats: botvow/0.1, botvow/0.2 and botvow/0
 - Public Python API: https://github.com/Santiago1971/botvow/blob/main/docs/python-api.md
 - Contributing: https://github.com/Santiago1971/botvow/blob/main/CONTRIBUTING.md
 - External verifier challenge: https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md
+- Implementer's guide (INFORMATIVE; SPEC.md wins): https://github.com/Santiago1971/botvow/blob/main/docs/implementers-guide.md
 - Challenge issue: https://github.com/Santiago1971/botvow/issues/111
 - What this does not protect: https://botvow.org/dev/#limits
 
@@ -49,7 +50,7 @@ pip install botvow
 
 ## External verifier challenge
 
-Write an independent verifier outside `Santiago1971/*` and run it over the 38 published vectors. Instructions: https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md. Plug in a verifier with `python3 docs/challenge/check.py --verifier COMMAND`. Public issue: https://github.com/Santiago1971/botvow/issues/111.
+Write an independent verifier outside `Santiago1971/*` and run it over the 38 published vectors. Instructions: https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md. Implementer's guide (INFORMATIVE; SPEC.md wins): https://github.com/Santiago1971/botvow/blob/main/docs/implementers-guide.md. Plug in a verifier with `python3 docs/challenge/check.py --verifier COMMAND`. Public issue: https://github.com/Santiago1971/botvow/issues/111.
 
 ## Contributing
 
