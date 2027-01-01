@@ -4,7 +4,7 @@
 // BotVow — criar um recibo de demonstração no browser (WebCrypto Ed25519).
 // Chaves geradas na hora, só em memória. Nada é enviado nem guardado.
 import { initLang } from './i18n.js?v=20270101e';
-import { STRINGS } from './strings.js?v=20270101e';
+import { STRINGS } from './strings.js?v=20270101f';
 import { verifyReceipt } from './verify.js?v=20261208c';
 import { inspectReceipt } from './botvow-browser.mjs';
 import { renderErrorList } from './error-ui.mjs';
@@ -66,7 +66,7 @@ async function create() {
   const a = await party($('nomeA').value.trim() || 'Bot A');
   const b = await party($('nomeB').value.trim() || 'Bot B');
   const text = $('acordo').value.trim();
-  if (!text) { show(false, L.tr('criar.erroVazio')); return; }
+  if (!text) { show(false, L.tr('criar.erroVazio')); revealStatus(); return; }
   const chain = 'demo-' + hex(crypto.getRandomValues(new Uint8Array(6)));
   const now = Date.now(), t = (s) => ts(new Date(now + s * 1000));
   const log = [];
@@ -80,6 +80,7 @@ async function create() {
   $('json').value = JSON.stringify(log, null, 2);
   $('resultado').hidden = false;
   show(true, L.tr('criar.criado'));
+  revealStatus();
 }
 
 async function verifyJson() {
@@ -88,16 +89,20 @@ async function verifyJson() {
     clearVerifyErrors();
     const box = $('verifyErrors');
     if (box) box.append(renderErrorList(['malformed JSON'], L));
-    return show(false, L.tr('criar.jsonInvalido'));
+    show(false, L.tr('criar.jsonInvalido'));
+    revealStatus();
+    return;
   }
   const r = await verifyReceipt(log);
   lastResult = r;
   renderV03(r);
-  if (r.ok && Array.isArray(r.revocations)) { clearVerifyErrors(); return show(true, L.tr('criar.okV3', { impl: implText(r.pq) })); }
-  if (r.ok && r.pq) { clearVerifyErrors(); return show(true, L.tr('criar.okV2', { impl: implText(r.pq) })); }
+  if (r.ok && Array.isArray(r.revocations)) { clearVerifyErrors(); show(true, L.tr('criar.okV3', { impl: implText(r.pq) })); revealStatus(); return; }
+  if (r.ok && r.pq) { clearVerifyErrors(); show(true, L.tr('criar.okV2', { impl: implText(r.pq) })); revealStatus(); return; }
   if (r.ok) {
     clearVerifyErrors();
-    return show(true, L.tr('criar.ok'));
+    show(true, L.tr('criar.ok'));
+    revealStatus();
+    return;
   }
   if (r.code === 'unknown_spec') show(false, L.tr('criar.specDesconhecida', { v: r.detail }));
   else if (r.code === 'unknown_alg') show(false, L.tr('criar.algDesconhecido', { v: r.detail }));
@@ -107,6 +112,7 @@ async function verifyJson() {
   else if (r.code === 'pq_unavailable') show(false, L.tr('criar.pqIndisponivel'));
   else show(false, L.tr('criar.falhou'));
   await showVerifyErrors(log);
+  revealStatus();
 }
 
 function clearVerifyErrors() {
@@ -132,6 +138,28 @@ let lastResult = null;
 const implText = (pq) => L.tr(pq === 'webcrypto' ? 'criar.pqNativo' : 'criar.pqNoble');
 
 function show(ok, msg) { const r = $('estado'); r.textContent = msg; r.className = 'estado ' + (ok ? 'ok' : 'bad'); }
+
+function showPending(msg) {
+  const r = $('estado');
+  r.textContent = msg;
+  r.className = 'estado';
+}
+
+function revealStatus() {
+  const r = $('estado');
+  if (!r) return;
+  r.setAttribute('tabindex', '-1');
+  r.setAttribute('role', 'status');
+  r.setAttribute('aria-live', 'polite');
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  r.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+  try { r.focus({ preventScroll: true }); } catch { r.focus(); }
+}
+
+function demoButtonsLocked() {
+  const note = $('semEd');
+  return Boolean(note && !note.hidden);
+}
 
 function renderV03(r) {
   const box = $('v03');
@@ -174,8 +202,16 @@ $('descarregar').addEventListener('click', download);
 
 const DEMO_URL = { v01: '/examples/receipt-demo.json', v02: '/examples/receipt-demo-v02.json', v03: '/examples/receipt-demo-v03.json' };
 
-async function loadDemo(which = 'v01') {
+async function loadDemo(which = 'v01', btn) {
   const url = DEMO_URL[which] || DEMO_URL.v01;
+  const button = btn || null;
+  const labelKey = button && button.dataset.i18n;
+  if (button) {
+    button.disabled = true;
+    button.textContent = L.tr('criar.aVerificar');
+  }
+  showPending(L.tr('criar.aVerificar'));
+  revealStatus();
   try {
     const res = await fetch(url, { cache: 'no-store' });
     if (!res.ok) throw new Error('http');
@@ -192,12 +228,18 @@ async function loadDemo(which = 'v01') {
     }
   } catch {
     show(false, L.tr('criar.exemploErro'));
+  } finally {
+    if (button) {
+      button.textContent = labelKey ? L.tr(labelKey) : button.textContent;
+      button.disabled = demoButtonsLocked();
+    }
+    revealStatus();
   }
 }
 
-$('carregarExemplo').addEventListener('click', () => loadDemo('v01'));
-$('carregarExemploV2').addEventListener('click', () => loadDemo('v02'));
-$('carregarExemploV3').addEventListener('click', () => loadDemo('v03'));
+$('carregarExemplo').addEventListener('click', (e) => loadDemo('v01', e.currentTarget));
+$('carregarExemploV2').addEventListener('click', (e) => loadDemo('v02', e.currentTarget));
+$('carregarExemploV3').addEventListener('click', (e) => loadDemo('v03', e.currentTarget));
 $('v03file').addEventListener('change', async () => {
   const file = $('v03file').files && $('v03file').files[0];
   const out = $('v03match');
