@@ -31,7 +31,7 @@ Package release v0.5.1 prepares the Sprint 12–15 trust-store, Rust and Interne
 - [x] Trust-store `not_before` / `not_after` / `revoked_at` / `revoked` lifecycle rotation and revocation
 - [x] Shared cross-language vectors in `tests/trust_store_vectors.json`
 - [x] `botvow keygen --profile auto|ed25519|pq`
-- [x] Node CLI `npx botvow`
+- [x] Node CLI (`js/cli.mjs`)
 - [x] Pure-Rust verifier in `rust/botvow` (38/38 conformance, JCS and trust-store vectors)
 - [x] Pure-Rust native signer for botvow/0.1 and botvow/0.3, plus `audit_chain`
 - [x] 4-way bidirectional interop: Rust-signed receipts verify in Python, Go, Node and Rust

@@ -257,6 +257,8 @@ class SiteReadmeBoardTests(unittest.TestCase):
             "docs/verify/index.html",
             "docs/spec/index.html",
             "docs/schemas/index.html",
+            "js/README.md",
+            "ROADMAP.md",
         ]
         return {path: read(path) for path in paths}
 
