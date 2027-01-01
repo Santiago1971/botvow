@@ -6,6 +6,7 @@ Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. Code: Apache Lic
 
 Package release 0.6.1. Receipt wire formats: botvow/0.1, botvow/0.2 and botvow/0.3.
 
+- Documentation map (Start here): https://github.com/Santiago1971/botvow/blob/main/docs/README.md
 - Spec: https://github.com/Santiago1971/botvow/blob/main/SPEC.md
 - Policy (what is recorded, what is never stored, legal value): https://github.com/Santiago1971/botvow/blob/main/POLICY.md
 - Instructions for agents: https://github.com/Santiago1971/botvow/blob/main/AGENTS.md

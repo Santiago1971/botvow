@@ -29,13 +29,11 @@ botvow demo
 
 A two-bot Casa and Loja walkthrough that uses only that CLI is in [`examples/two-bots/`](examples/two-bots/): `sh examples/two-bots/run.sh`. TypeScript/Node: [`examples/node-verify/`](examples/node-verify/). Go `net/http`: [`examples/go-http/`](examples/go-http/) (`cd examples/go-http && go run .`).
 
-MCP client configs for Claude Desktop, Cursor and VS Code: [`docs/mcp-clients.md`](docs/mcp-clients.md). An agent that signs via MCP and a receipt verified in CI: [`examples/mcp-ci/`](examples/mcp-ci/). Call BotVow from Python: [`docs/python-api.md`](docs/python-api.md).
+## Documentation
 
-All examples: [examples/README.md](examples/README.md)
+Find the right page in one click: [`docs/README.md`](docs/README.md) (Start here). Journeys: try it in 60 seconds; verify receipts in CI, from Python, from an AI assistant, or from Node/Go/Rust; write an independent verifier; integration notes; contribute; specification and limits; maintainer release notes.
 
-Integration notes: [`docs/integrations/aws-bedrock-managed-agents.md`](docs/integrations/aws-bedrock-managed-agents.md)
-
-Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
+Call BotVow from Python: [`docs/python-api.md`](docs/python-api.md). MCP client configs for Claude Desktop, Cursor and VS Code: [`docs/mcp-clients.md`](docs/mcp-clients.md). An agent that signs via MCP and a receipt verified in CI: [`examples/mcp-ci/`](examples/mcp-ci/). All examples: [examples/README.md](examples/README.md). Integration notes: [`docs/integrations/aws-bedrock-managed-agents.md`](docs/integrations/aws-bedrock-managed-agents.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Troubleshooting
 
