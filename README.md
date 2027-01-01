@@ -72,7 +72,7 @@ These items are public facts about this repository.
 - **CodeQL code scanning:** GitHub Actions runs CodeQL on Python, Go, JavaScript/TypeScript and Rust.
 - **SLSA build provenance attestations:** GitHub Release v0.6.1 and later `v*` releases attest the five static Go binaries and the Python wheel and sdist. Verify a downloaded file with `gh attestation verify <file> --repo Santiago1971/botvow`.
 - **CycloneDX SBOM:** the same release attaches `botvow-go.cdx.json` and `botvow-python.cdx.json`.
-- **Fuzzing:** Go native fuzz targets `FuzzVerify` and `FuzzCanonicalize`, plus the Python and Node adversarial suites in [`SECURITY.md`](SECURITY.md).
+- **Fuzzing:** Go native fuzz targets `FuzzVerify`, `FuzzParseReceipt`, `FuzzCanonicalJSON` and `FuzzCanonicalize`, plus the Python and Node adversarial suites in [`SECURITY.md`](SECURITY.md).
 - **Independent implementations verified in CI:** Python, Go, Rust, Node/Browser, and the WASM build of the Rust verifier.
 
 ## Install
@@ -253,7 +253,7 @@ bash scripts/build_wasm.sh && node tests/test_wasm_verifier.mjs
 
 Anyone can also check a receipt or a purchase mandate in the browser at [https://botvow.org/verify](https://botvow.org/verify). The page is offline and client-side. It loads the local WebAssembly build of the pure-Rust verifier from [`docs/verify/wasm/`](docs/verify/wasm/) (`bash scripts/build_wasm.sh`) and falls back to the Web Crypto verifier in [`js/botvow-browser.mjs`](js/botvow-browser.mjs) if WebAssembly is unavailable. The `.wasm` and its JS glue are served from botvow.org; there is no CDN. The same page has a **Generate & sign receipt** playground that builds a `botvow/0.1` receipt locally with ephemeral keys ([`js/botvow-sign-browser.mjs`](js/botvow-sign-browser.mjs)). Nothing is uploaded.
 
-Fuzz and adversarial checks: [`SECURITY.md`](SECURITY.md). Go: `go test -fuzz=FuzzVerify` and `go test -fuzz=FuzzCanonicalize` in [`go/botvow`](go/botvow/). Python and Node: `python3 -m pytest tests/test_adversarial.py` and `node --test tests/test_adversarial.mjs`.
+Fuzz and adversarial checks: [`SECURITY.md`](SECURITY.md). Go: `go test -fuzz=FuzzVerify`, `go test -fuzz=FuzzParseReceipt` and `go test -fuzz=FuzzCanonicalJSON` in [`go/botvow`](go/botvow/). Python and Node: `python3 -m pytest tests/test_adversarial.py`, `python3 -m unittest tests.test_fuzz_harness` and `node --test tests/test_adversarial.mjs`.
 
 ### Verify receipts in GitHub Actions
 Any repository can verify BotVow receipt chains and a `purchase_mandate` + `purchase_result` pair in one workflow step. The root composite action [`action.yml`](action.yml) runs the offline Node.js verifier in [`js/botvow.mjs`](js/botvow.mjs) and needs Node 20+ on the runner. No extra Node packages, no Python install, no network call, no central server. Pin the action to a full commit SHA. Inputs, outputs, and a copy-paste workflow: [`docs/github-action.md`](docs/github-action.md).

@@ -4,10 +4,15 @@
 package botvow
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
 )
+
+const fuzzMaxInput = 1 << 20
 
 func addSeedFile(f *testing.F, rel string) {
 	f.Helper()
@@ -18,8 +23,75 @@ func addSeedFile(f *testing.F, rel string) {
 	f.Add(raw)
 }
 
-func FuzzVerify(f *testing.F) {
-	seeds := [][]byte{
+func conformanceRoot() string {
+	return filepath.Join("..", "..", "conformance")
+}
+
+func loadManifest(tb testing.TB) manifest {
+	tb.Helper()
+	raw, err := os.ReadFile(filepath.Join(conformanceRoot(), "manifest.json"))
+	if err != nil {
+		tb.Fatal(err)
+	}
+	var man manifest
+	if err := json.Unmarshal(raw, &man); err != nil {
+		tb.Fatal(err)
+	}
+	if len(man.Vectors) != 38 {
+		tb.Fatalf("expected 38 vectors, got %d", len(man.Vectors))
+	}
+	return man
+}
+
+func vectorFiles(vec vector) []string {
+	if len(vec.Files) > 0 {
+		return vec.Files
+	}
+	return []string{vec.File}
+}
+
+func readVectorFile(tb testing.TB, name string) []byte {
+	tb.Helper()
+	raw, err := os.ReadFile(filepath.Join(conformanceRoot(), name))
+	if err != nil {
+		tb.Fatal(err)
+	}
+	return raw
+}
+
+func addConformanceSeeds(f *testing.F) {
+	f.Helper()
+	man := loadManifest(f)
+	seen := map[string]struct{}{}
+	for _, vec := range man.Vectors {
+		for _, name := range vectorFiles(vec) {
+			if _, ok := seen[name]; ok {
+				continue
+			}
+			seen[name] = struct{}{}
+			f.Add(readVectorFile(f, name))
+		}
+	}
+}
+
+func validVerifyDigests(tb testing.TB) map[[32]byte]string {
+	tb.Helper()
+	out := map[[32]byte]string{}
+	for _, vec := range loadManifest(tb).Vectors {
+		if vec.Category != "verify" || vec.Expect != "pass" {
+			continue
+		}
+		raw := readVectorFile(tb, vec.File)
+		out[sha256.Sum256(raw)] = vec.ID
+	}
+	if len(out) == 0 {
+		tb.Fatal("no valid verify vectors in the conformance manifest")
+	}
+	return out
+}
+
+func hostileSeeds() [][]byte {
+	return [][]byte{
 		[]byte(""),
 		[]byte(" "),
 		[]byte("{"),
@@ -45,23 +117,35 @@ func FuzzVerify(f *testing.F) {
 		[]byte(`[{"spec":"botvow/0.1","seq":0,"prev_hash":"00","type":"genesis"}]`),
 		[]byte(`[{"privkey":"AAAA"}]`),
 	}
-	for _, seed := range seeds {
+}
+
+func FuzzVerify(f *testing.F) {
+	for _, seed := range hostileSeeds() {
 		f.Add(seed)
 	}
 	addSeedFile(f, "examples/bot2bot-log.json")
 	addSeedFile(f, "examples/bot2bot-log-tampered.json")
-	addSeedFile(f, "conformance/vectors/v01-valid-sealed.json")
-	addSeedFile(f, "conformance/vectors/v02-valid-sealed.json")
-	addSeedFile(f, "conformance/vectors/v03-valid-sealed-refs.json")
-	addSeedFile(f, "conformance/vectors/v03-tampered-content.json")
+	addConformanceSeeds(f)
+	valid := validVerifyDigests(f)
 
 	f.Fuzz(func(t *testing.T, data []byte) {
+		if len(data) > fuzzMaxInput {
+			return
+		}
 		defer func() {
 			if rec := recover(); rec != nil {
 				t.Fatalf("VerifyChain panicked: %v", rec)
 			}
 		}()
 		res, err := VerifyChain(data)
+		if id, ok := valid[sha256.Sum256(data)]; ok {
+			if err != nil {
+				t.Fatalf("valid vector %s failed to parse: %v", id, err)
+			}
+			if res == nil || !res.OK {
+				t.Fatalf("valid vector %s must stay valid: %+v", id, res)
+			}
+		}
 		if err != nil {
 			return
 		}
@@ -77,7 +161,42 @@ func FuzzVerify(f *testing.F) {
 	})
 }
 
-func FuzzCanonicalize(f *testing.F) {
+func FuzzParseReceipt(f *testing.F) {
+	for _, seed := range hostileSeeds() {
+		f.Add(seed)
+	}
+	addSeedFile(f, "examples/bot2bot-log.json")
+	addConformanceSeeds(f)
+	valid := validVerifyDigests(f)
+
+	f.Fuzz(func(t *testing.T, data []byte) {
+		if len(data) > fuzzMaxInput {
+			return
+		}
+		defer func() {
+			if rec := recover(); rec != nil {
+				t.Fatalf("parseJSON panicked: %v", rec)
+			}
+		}()
+		value, err := parseJSON(data)
+		if id, ok := valid[sha256.Sum256(data)]; ok {
+			if err != nil {
+				t.Fatalf("valid vector %s failed to parse: %v", id, err)
+			}
+			if value == nil {
+				t.Fatalf("valid vector %s parsed to nil", id)
+			}
+		}
+		if err != nil {
+			return
+		}
+		if value == nil && string(bytes.TrimSpace(data)) != "null" {
+			t.Fatal("parseJSON returned a nil value without error")
+		}
+	})
+}
+
+func fuzzCanonicalJSON(f *testing.F) {
 	seeds := [][]byte{
 		[]byte(""),
 		[]byte("null"),
@@ -102,14 +221,34 @@ func FuzzCanonicalize(f *testing.F) {
 		f.Add(seed)
 	}
 	addSeedFile(f, "examples/bot2bot-log.json")
+	addConformanceSeeds(f)
+	valid := validVerifyDigests(f)
 
 	f.Fuzz(func(t *testing.T, data []byte) {
+		if len(data) > fuzzMaxInput {
+			return
+		}
 		defer func() {
 			if rec := recover(); rec != nil {
 				t.Fatalf("CanonicalizeJSON panicked: %v", rec)
 			}
 		}()
 		out, err := CanonicalizeJSON(data)
+		if id, ok := valid[sha256.Sum256(data)]; ok {
+			if err != nil {
+				t.Fatalf("valid vector %s failed to canonicalize: %v", id, err)
+			}
+			if len(out) == 0 {
+				t.Fatalf("valid vector %s produced empty canonical bytes", id)
+			}
+			again, err2 := CanonicalizeJSON(out)
+			if err2 != nil {
+				t.Fatalf("valid vector %s canonical form failed to reparse: %v", id, err2)
+			}
+			if !bytes.Equal(out, again) {
+				t.Fatalf("valid vector %s canonical form is not stable", id)
+			}
+		}
 		if err != nil {
 			return
 		}
@@ -117,6 +256,14 @@ func FuzzCanonicalize(f *testing.F) {
 			t.Fatal("canonical bytes missing after a successful parse")
 		}
 	})
+}
+
+func FuzzCanonicalJSON(f *testing.F) {
+	fuzzCanonicalJSON(f)
+}
+
+func FuzzCanonicalize(f *testing.F) {
+	fuzzCanonicalJSON(f)
 }
 
 func repeatByte(b byte, n int) []byte {
@@ -128,19 +275,46 @@ func repeatByte(b byte, n int) []byte {
 }
 
 func TestFuzzSeedsDoNotPanic(t *testing.T) {
-	corpus := [][]byte{
-		[]byte(""),
-		[]byte("[]"),
-		[]byte("[null]"),
-		[]byte(`[{"spec":"botvow/0.3"}]`),
-		[]byte("{\"a\":1} trailing"),
-		[]byte{0xff, 0xfe, 0x00},
-	}
+	corpus := hostileSeeds()
 	valid, err := os.ReadFile(filepath.Join("..", "..", "examples", "bot2bot-log.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	corpus = append(corpus, valid)
+
+	man := loadManifest(t)
+	validDigests := validVerifyDigests(t)
+	for _, vec := range man.Vectors {
+		files := vectorFiles(vec)
+		blobs := make([][]byte, 0, len(files))
+		for _, name := range files {
+			raw := readVectorFile(t, name)
+			corpus = append(corpus, raw)
+			blobs = append(blobs, raw)
+		}
+		if vec.Category == "check-mandate" {
+			var result []byte
+			if len(blobs) > 1 {
+				result = blobs[1]
+			}
+			checked, err := CheckMandate(blobs[0], result)
+			if err != nil {
+				t.Fatalf("%s: CheckMandate parse error: %v", vec.ID, err)
+			}
+			if checked.OK != (vec.Expect == "pass") {
+				t.Fatalf("%s: mandate outcome changed: ok=%v expect=%s errors=%v", vec.ID, checked.OK, vec.Expect, checked.Errors)
+			}
+			continue
+		}
+		verified, err := VerifyChainHead(blobs[0], vec.Head)
+		if err != nil {
+			t.Fatalf("%s: VerifyChain parse error: %v", vec.ID, err)
+		}
+		if verified.OK != (vec.Expect == "pass") {
+			t.Fatalf("%s: verify outcome changed: ok=%v expect=%s errors=%v", vec.ID, verified.OK, vec.Expect, verified.Errors)
+		}
+	}
+
 	for i, data := range corpus {
 		func() {
 			defer func() {
@@ -148,8 +322,14 @@ func TestFuzzSeedsDoNotPanic(t *testing.T) {
 					t.Fatalf("seed %d panicked: %v", i, rec)
 				}
 			}()
-			_, _ = VerifyChain(data)
+			_, _ = parseJSON(data)
 			_, _ = CanonicalizeJSON(data)
+			res, err := VerifyChain(data)
+			if id, ok := validDigests[sha256.Sum256(data)]; ok {
+				if err != nil || res == nil || !res.OK {
+					t.Fatalf("valid vector %s must stay valid", id)
+				}
+			}
 		}()
 	}
 }

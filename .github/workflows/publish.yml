@@ -7,6 +7,8 @@
 #
 # Provenance attestations and the CycloneDX SBOM run only on a published
 # GitHub Release whose tag starts with v. Pull requests never run this workflow.
+# The next v* release also keyless-signs each uploaded asset with cosign.
+# This workflow does not create a tag or a release.
 name: Publish to PyPI
 
 on:
@@ -59,18 +61,33 @@ jobs:
           subject-path: |
             dist/*.whl
             dist/*.tar.gz
-      - name: Attach provenance bundle to the GitHub Release
+      - name: Stage provenance bundle
         if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event.release.tag_name }}
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
           set -euo pipefail
           test -n "${BUNDLE}" && test -f "${BUNDLE}"
           cp "${BUNDLE}" dist/botvow-python.intoto.jsonl
-          gh release upload "${TAG}" dist/botvow-python.intoto.jsonl --clobber
-      - name: Attach SBOM and checksums to the GitHub Release
+      - name: Install cosign
+        if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign Python release assets with keyless cosign
+        if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
+        working-directory: dist
+        env:
+          COSIGN_YES: "true"
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          assets=(*.whl *.tar.gz botvow-python.cdx.json SHA256SUMS-python.txt botvow-python.intoto.jsonl)
+          test "${#assets[@]}" -ge 5
+          for f in "${assets[@]}"; do
+            test -f "${f}"
+            cosign sign-blob --yes --bundle "${f}.sigstore.json" "${f}"
+            test -s "${f}.sigstore.json"
+          done
+      - name: Attach SBOM, checksums, distributions and signatures to the GitHub Release
         if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -78,8 +95,12 @@ jobs:
         run: |
           set -euo pipefail
           gh release upload "${TAG}" \
+            dist/*.whl \
+            dist/*.tar.gz \
             dist/botvow-python.cdx.json \
             dist/SHA256SUMS-python.txt \
+            dist/botvow-python.intoto.jsonl \
+            dist/*.sigstore.json \
             --clobber
       - name: Stage PyPI distributions only
         run: |
