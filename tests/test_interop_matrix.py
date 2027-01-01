@@ -50,6 +50,8 @@ class InteropMatrixPythonTests(unittest.TestCase):
         self.assertIs(payload["ok"], True)
         self.assertEqual(payload["manifest"], "conformance/manifest.json")
         self.assertEqual(payload["vector_count"], 38)
+        self.assertRegex(payload["commit"], r"^[0-9a-f]{40}$")
+        self.assertRegex(payload["date"], r"^\d{4}-\d{2}-\d{2}$")
         self.assertEqual(payload["available"], ["python"])
         self.assertEqual(payload["skipped"], [])
         self.assertIs(payload["code_agreement"], True)
@@ -80,6 +82,62 @@ class InteropMatrixPythonTests(unittest.TestCase):
                 self.assertTrue(result["code"].startswith("BV-"), vid)
                 self.assertNotEqual(result["code"], "BV-REJECTED", vid)
         self.assertEqual(seen, [vector["id"] for vector in manifest["vectors"]])
+
+
+class InteropMatrixSnapshotTests(unittest.TestCase):
+    SNAPSHOT = os.path.join(ROOT, "docs", "interop-matrix.json")
+    VERIFIERS = ("python", "node", "go", "rust", "wasm")
+
+    def test_committed_snapshot_has_38_vectors_and_matching_outcomes(self):
+        self.assertTrue(os.path.isfile(self.SNAPSHOT), self.SNAPSHOT)
+        snapshot = load_json(self.SNAPSHOT)
+        manifest = load_json(MANIFEST)
+        expect = load_json(EXPECT)
+        self.assertEqual(len(manifest["vectors"]), 38)
+        self.assertEqual(len(expect), 38)
+        self.assertEqual(snapshot["vector_count"], 38)
+        self.assertEqual(len(snapshot["rows"]), 38)
+        self.assertIs(snapshot["ok"], True)
+        self.assertEqual(snapshot["available"], list(self.VERIFIERS))
+        self.assertEqual(snapshot["skipped"], [])
+        self.assertRegex(snapshot["commit"], r"^[0-9a-f]{40}$")
+        self.assertRegex(snapshot["date"], r"^\d{4}-\d{2}-\d{2}$")
+        for name in self.VERIFIERS:
+            self.assertEqual(snapshot["totals"][name], "38/38", name)
+            self.assertEqual(snapshot["verifiers"][name]["matched"], 38, name)
+            self.assertEqual(snapshot["verifiers"][name]["total"], 38, name)
+
+        seen = []
+        for row in snapshot["rows"]:
+            vid = row["id"]
+            seen.append(vid)
+            self.assertIn(vid, expect)
+            self.assertEqual(row["expect"], expect[vid], vid)
+            for name in self.VERIFIERS:
+                self.assertIn(name, row["results"], vid)
+                result = row["results"][name]
+                self.assertEqual(result["outcome"], expect[vid], f"{vid} {name}")
+                self.assertIs(result["match"], True, f"{vid} {name}")
+                if expect[vid] == "VALID":
+                    self.assertIsNone(result["code"], f"{vid} {name}")
+                else:
+                    self.assertIsInstance(result["code"], str, f"{vid} {name}")
+                    self.assertTrue(result["code"].startswith("BV-"), f"{vid} {name}")
+        self.assertEqual(seen, [vector["id"] for vector in manifest["vectors"]])
+
+    def test_snapshot_compare_ignores_commit_and_date(self):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import interop_matrix
+
+        snapshot = load_json(self.SNAPSHOT)
+        fresh = json.loads(json.dumps(snapshot))
+        fresh["commit"] = "0" * 40
+        fresh["date"] = "1999-01-01"
+        self.assertEqual(interop_matrix.compare_snapshots(snapshot, fresh), [])
+        fresh["rows"][0]["results"]["python"]["outcome"] = "REJECTED"
+        diffs = interop_matrix.compare_snapshots(snapshot, fresh)
+        self.assertTrue(diffs)
+        self.assertTrue(any(snapshot["rows"][0]["id"] in line for line in diffs))
 
 
 if __name__ == "__main__":
