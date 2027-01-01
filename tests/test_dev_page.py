@@ -145,6 +145,7 @@ class DevPageTests(unittest.TestCase):
             "hero.qs.h2",
             "hero.qs.note",
             "hero.qs.examples",
+            "hero.qs.challenge",
             "dev.challenge.h2",
             "dev.challenge.p",
             "dev.errors.p",
@@ -305,7 +306,63 @@ class SiteReadmeBoardTests(unittest.TestCase):
         issue = read("docs/challenge/issue-body.md")
         self.assertIn("python3 docs/challenge/check.py", issue)
         self.assertIn("--verifier", issue)
+        self.assertIn("challenge_entry.yml", issue)
+        self.assertIn(
+            "https://github.com/Santiago1971/botvow/issues/new?template=challenge_entry.yml",
+            issue,
+        )
+        self.assertIn("EXPECT OK 38", issue)
         self.assertTrue(os.path.isfile(os.path.join(ROOT, "docs/challenge/issue-body.md")))
+
+    def test_challenge_issue_body_keeps_verifier_form_and_success_line(self):
+        issue = read("docs/challenge/issue-body.md")
+        self.assertIn("--verifier", issue)
+        self.assertIn("python3 docs/challenge/check.py --verifier 'COMMAND'", issue)
+        self.assertIn(
+            "https://github.com/Santiago1971/botvow/issues/new?template=challenge_entry.yml",
+            issue,
+        )
+        self.assertIn("challenge_entry.yml", issue)
+        self.assertIn("EXPECT OK 38", issue)
+        self.assertIn("expected 'REJECTED' got 'VALID'", issue)
+        self.assertIn("VALID", issue)
+        self.assertIn("REJECTED", issue)
+        self.assertIn("https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md", issue)
+        self.assertIn("https://github.com/Santiago1971/botvow/blob/main/conformance/manifest.json", issue)
+        self.assertIn("https://github.com/Santiago1971/botvow/tree/main/conformance/vectors", issue)
+        self.assertIn("https://github.com/Santiago1971/botvow/blob/main/docs/challenge/expect.json", issue)
+
+    def test_home_page_challenge_links_in_three_languages(self):
+        html = read("docs/index.html")
+        strings = read("docs/js/strings.js")
+        readme = "https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md"
+        issue = "https://github.com/Santiago1971/botvow/issues/111"
+        hero = html[html.index('<header id="conteudo" class="hero">') : html.index("</header>")]
+        qs_start = hero.index('class="hero-qs"')
+        qs_end = hero.index("</div>", qs_start)
+        qs = hero[qs_start:qs_end]
+        self.assertIn('data-i18n-html="hero.qs.challenge"', qs)
+        self.assertIn(readme, qs)
+        self.assertIn(issue, qs)
+        self.assertEqual(strings.count("'hero.qs.challenge'"), 3)
+        self.assertEqual(strings.count(readme), 3)
+        self.assertEqual(strings.count(issue), 3)
+        self.assertIn(
+            "Desafio do verificador externo: <a href=\"" + readme + "\">instruções</a> · <a href=\"" + issue + "\">issue #111</a>",
+            html,
+        )
+        self.assertIn(
+            "Desafio do verificador externo: <a href=\"" + readme + "\">instruções</a> · <a href=\"" + issue + "\">issue #111</a>",
+            strings,
+        )
+        self.assertIn(
+            "External verifier challenge: <a href=\"" + readme + "\">instructions</a> · <a href=\"" + issue + "\">issue #111</a>",
+            strings,
+        )
+        self.assertIn(
+            "Défi du vérificateur externe : <a href=\"" + readme + "\">instructions</a> · <a href=\"" + issue + "\">issue #111</a>",
+            strings,
+        )
 
     def test_challenge_links_on_readme_and_dev_page(self):
         readme = read("README.md")
