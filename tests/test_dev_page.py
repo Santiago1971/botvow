@@ -273,15 +273,43 @@ class SiteReadmeBoardTests(unittest.TestCase):
         self.assertIn("pip install botvow", readme[heading:next_heading])
         home = read("docs/index.html")
         hero = home[home.index('<header id="conteudo" class="hero">') : home.index("</header>")]
-        qs = hero.index('class="hero-qs"')
-        eyebrow = hero.index('data-i18n="hero.eyebrow"')
-        self.assertLess(qs, eyebrow)
-        self.assertIn("uvx botvow demo", hero)
-        self.assertIn("pip install botvow", hero)
-        self.assertIn("examples/README.md", hero)
-        self.assertIn("Python 3.10", hero)
-        self.assertIn("python3 -m botvow demo", hero)
-        self.assertIn('data-i18n="hero.qs.note"', hero)
+        self.assertIn('data-i18n="hero.h1"', hero)
+        self.assertIn("Um recibo que prova o que dois bots combinaram em teu nome", hero)
+        self.assertIn('data-i18n="hero.p"', hero)
+        self.assertIn('href="#quickstart"', hero)
+        self.assertIn("Experimentar em 60 segundos", hero)
+        self.assertIn('data-i18n="hero.cta.try"', hero)
+        github_btn = hero[hero.index('data-i18n="hero.cta.github"') - 180 : hero.index("Ver no GitHub")]
+        self.assertIn('href="https://github.com/Santiago1971/botvow"', github_btn)
+        self.assertIn('target="_blank"', github_btn)
+        self.assertIn("noopener", github_btn)
+        self.assertIn("noreferrer", github_btn)
+        self.assertNotIn('class="hero-qs"', hero)
+        self.assertNotIn("uvx botvow demo", hero)
+        after_hero = home[home.index("</header>") :]
+        receipt_at = after_hero.index('data-i18n="demo.h2"')
+        steps_at = after_hero.index('data-i18n="steps.h2"')
+        self.assertLess(receipt_at, steps_at)
+        next_block = home[home.index("</header>") : home.index('<section aria-labelledby="como">')]
+        self.assertIn("Um recibo real, verificado neste browser", next_block)
+        self.assertIn('<section aria-labelledby="exemplo">', next_block)
+        qs = home[home.index('<section id="quickstart"') : home.index('<section aria-labelledby="comandos">')]
+        self.assertIn('id="quickstart"', qs)
+        self.assertIn("uvx botvow demo", qs)
+        self.assertIn("pip install botvow", qs)
+        self.assertIn("examples/README.md", qs)
+        self.assertIn("Python 3.10", qs)
+        self.assertIn("python3 -m botvow demo", qs)
+        self.assertIn("issue #111", qs)
+        self.assertIn('data-i18n="hero.qs.note"', qs)
+        self.assertLess(home.index('id="quickstart"'), home.index("Três comandos"))
+        strings = read("docs/js/strings.js")
+        self.assertEqual(strings.count("'hero.cta.try'"), 3)
+        self.assertEqual(strings.count("'hero.cta.github'"), 3)
+        self.assertIn("Try it in 60 seconds", strings)
+        self.assertIn("View on GitHub", strings)
+        self.assertIn("Essayer en 60 secondes", strings)
+        self.assertIn("Voir sur GitHub", strings)
 
     def test_no_crypto_phrases_on_site_readme_docs(self):
         roots = [
@@ -380,30 +408,28 @@ class SiteReadmeBoardTests(unittest.TestCase):
         strings = read("docs/js/strings.js")
         readme = "https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md"
         issue = "https://github.com/Santiago1971/botvow/issues/111"
-        hero = html[html.index('<header id="conteudo" class="hero">') : html.index("</header>")]
-        qs_start = hero.index('class="hero-qs"')
-        qs_end = hero.index("</div>", qs_start)
-        qs = hero[qs_start:qs_end]
+        qs = html[html.index('<section id="quickstart"') : html.index('<section aria-labelledby="comandos">')]
         self.assertIn('data-i18n-html="hero.qs.challenge"', qs)
         self.assertIn(readme, qs)
         self.assertIn(issue, qs)
         self.assertEqual(strings.count("'hero.qs.challenge'"), 3)
         self.assertEqual(strings.count(readme), 3)
         self.assertEqual(strings.count(issue), 3)
+        ext = ' target="_blank" rel="noopener noreferrer"'
         self.assertIn(
-            "Desafio do verificador externo: <a href=\"" + readme + "\">instruções</a> · <a href=\"" + issue + "\">issue #111</a>",
+            "Desafio do verificador externo: <a href=\"" + readme + "\"" + ext + ">instruções</a> · <a href=\"" + issue + "\"" + ext + ">issue #111</a>",
             html,
         )
         self.assertIn(
-            "Desafio do verificador externo: <a href=\"" + readme + "\">instruções</a> · <a href=\"" + issue + "\">issue #111</a>",
+            "Desafio do verificador externo: <a href=\"" + readme + "\"" + ext + ">instruções</a> · <a href=\"" + issue + "\"" + ext + ">issue #111</a>",
             strings,
         )
         self.assertIn(
-            "External verifier challenge: <a href=\"" + readme + "\">instructions</a> · <a href=\"" + issue + "\">issue #111</a>",
+            "External verifier challenge: <a href=\"" + readme + "\"" + ext + ">instructions</a> · <a href=\"" + issue + "\"" + ext + ">issue #111</a>",
             strings,
         )
         self.assertIn(
-            "Défi du vérificateur externe : <a href=\"" + readme + "\">instructions</a> · <a href=\"" + issue + "\">issue #111</a>",
+            "Défi du vérificateur externe : <a href=\"" + readme + "\"" + ext + ">instructions</a> · <a href=\"" + issue + "\"" + ext + ">issue #111</a>",
             strings,
         )
 

@@ -25,6 +25,17 @@ export function appendErrorItem(ul, err, L) {
   const link = document.createElement("a");
   link.className = "error-doc";
   link.href = info.href;
+  try {
+    const url = new URL(info.href, typeof location !== "undefined" ? location.href : "https://botvow.org/");
+    const host = String(url.hostname || "").toLowerCase();
+    const internal = host === "botvow.org" || host.endsWith(".botvow.org");
+    if ((url.protocol === "http:" || url.protocol === "https:") && !internal) {
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+    }
+  } catch {
+    /* Relative docs links stay in the same tab. */
+  }
   link.textContent = L && typeof L.tr === "function" ? L.tr("verify.errorDocs") : "docs/errors.md";
 
   li.append(code, document.createTextNode(" "), reason, hint, link);

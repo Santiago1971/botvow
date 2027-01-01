@@ -63,6 +63,63 @@ export function applyI18n({ lang, tr, origin, path = '/' }) {
     if (a.dataset.lang === lang) a.setAttribute('aria-current', 'true');
     else a.removeAttribute('aria-current');
   });
+  hardenExternalLinks(document);
+}
+
+function isInternalHost(hostname) {
+  const host = String(hostname || '').toLowerCase().replace(/\.$/, '');
+  return host === 'botvow.org' || host.endsWith('.botvow.org');
+}
+
+function isExternalHttpHref(href) {
+  if (!href) return false;
+  const raw = String(href).trim();
+  if (!raw || raw.charAt(0) === '#' || /^(mailto|javascript|blob|data):/i.test(raw)) return false;
+  // Relative paths stay on this site. Only absolute http(s) URLs can be external.
+  if (!/^https?:\/\//i.test(raw) && !raw.startsWith('//')) return false;
+  try {
+    const base = typeof location !== 'undefined' ? location.href : 'https://botvow.org/';
+    const url = new URL(raw.startsWith('//') ? `https:${raw}` : raw, base);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+    if (isInternalHost(url.hostname)) return false;
+    if (typeof location !== 'undefined' && url.hostname === location.hostname) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function hardenExternalLinks(root) {
+  if (!root || typeof root.querySelectorAll !== 'function') return;
+  root.querySelectorAll('a[href]').forEach((anchor) => {
+    if (!isExternalHttpHref(anchor.getAttribute('href'))) return;
+    if (anchor.getAttribute('target') !== '_blank') anchor.setAttribute('target', '_blank');
+    const tokens = String(anchor.getAttribute('rel') || '').split(/\s+/).filter(Boolean);
+    let changed = false;
+    for (const token of ['noopener', 'noreferrer']) {
+      if (!tokens.includes(token)) {
+        tokens.push(token);
+        changed = true;
+      }
+    }
+    if (changed || !anchor.getAttribute('rel')) anchor.setAttribute('rel', tokens.join(' '));
+  });
+}
+
+let watchingExternalLinks = false;
+
+function watchExternalLinks() {
+  if (watchingExternalLinks || typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+  watchingExternalLinks = true;
+  const run = () => hardenExternalLinks(document);
+  run();
+  const observer = new MutationObserver(run);
+  observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['href'],
+  });
 }
 
 export function initLang({ storageKey, origin, path = '/', strings }) {
@@ -91,5 +148,6 @@ export function initLang({ storageKey, origin, path = '/', strings }) {
   });
 
   apply();
+  watchExternalLinks();
   return { getLang: () => lang, setLang, tr: (k, p) => t(strings, lang, k, p) };
 }

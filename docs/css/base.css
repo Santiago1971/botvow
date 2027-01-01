@@ -65,7 +65,7 @@ h3{font-size:1.15rem;margin:0 0 .4rem}
 .mark{width:9rem;height:9rem;border-radius:0;box-shadow:none;background:transparent;object-fit:contain}
 @media(max-width:799px){.mark{display:none}}
 .lead{font-size:1.22rem;max-width:38rem}
-.hero-qs{background:var(--sheet);border:1px solid var(--line);padding:.9rem 1rem;margin:0 0 1.2rem}
+.hero-qs{background:var(--sheet);border:1px solid var(--line);padding:.9rem 1rem;margin:0}
 .hero-qs h2{font:500 1rem var(--font-ui);margin:0 0 .5rem}
 .hero-qs pre{margin:0}
 .hero-qs p{margin:.55rem 0 0}
@@ -107,6 +107,9 @@ footer.site{border-top:1px solid var(--line);padding:1.6rem 0 2.2rem;margin-top:
   .nav-tag{display:none}
   .wrap{width:min(1040px,calc(100% - 1.6rem))}
   nav.site,nav.top{padding:.85rem 0}
+}
+@media(max-width:400px){
+  .hero .actions .btn{max-width:100%;white-space:normal;text-align:center;letter-spacing:.08em;padding:.75rem 1rem}
 }
 
 #governance p,#matrix p,#interop > p{max-width:46rem}
