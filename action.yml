@@ -6,12 +6,12 @@
 # Needs Node 20+ on the runner. No npm install, no Python, no network.
 
 name: BotVow Verify
-description: Verify BotVow receipt chains and purchase_mandate + purchase_result pairs offline with the Node.js verifier. No npm install, no Python, no network.
+description: Verify BotVow receipt chains and purchase-mandate pairs offline. No extra packages.
 author: BotVow contributors
 
 branding:
   icon: check-circle
-  color: orange
+  color: green
 
 inputs:
   files:

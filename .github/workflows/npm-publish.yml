@@ -1,18 +1,18 @@
 # Publish the botvow npm package. This workflow does not run on push or
 # pull_request. Do not add tokens or passwords to this file.
 #
-# Preferred path: npm Trusted Publishing (OIDC). After the package exists
-# on npmjs.com, register a trusted publisher:
+# The first publish of botvow 0.6.1 is local, on the maintainer's Mac.
+# See docs/release/npm.md. This workflow is for later publishes, after the
+# package exists and npm Trusted Publishing (OIDC) is configured:
 #   Organization or user: Santiago1971
 #   Repository: botvow
 #   Workflow filename: npm-publish.yml
 #   Allowed actions: enable npm publish (new configs default to staged only)
 #
-# Fallback path: if secrets.NPM_TOKEN is present, the job uses that token.
-# npm Trusted Publishing currently cannot create a package that does not
-# yet exist, so the first publish of botvow may need NPM_TOKEN.
+# Authentication is OIDC Trusted Publishing only. The job has id-token: write.
+# No long-lived npm token is stored in the repository.
 #
-# Optional later trigger, after the first successful publish:
+# Optional later trigger, after Trusted Publishing works:
 # release:
 #   types: [published]
 name: Publish to npm
@@ -98,15 +98,9 @@ jobs:
         run: node tools/check_npm_pack.mjs
       - name: Publish with provenance
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           VERSION: ${{ steps.pkg.outputs.version }}
         run: |
           set -euo pipefail
-          if [ -n "${NPM_TOKEN}" ]; then
-            echo "NPM_TOKEN is present; publishing with the token fallback"
-            printf '%s\n' "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > "${HOME}/.npmrc"
-          else
-            echo "NPM_TOKEN is not set; publishing with npm Trusted Publishing (OIDC)"
-          fi
+          echo "publishing with npm Trusted Publishing (OIDC)"
           npm publish --provenance --access public
           echo "published botvow@${VERSION}"

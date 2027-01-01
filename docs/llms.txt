@@ -17,6 +17,7 @@ Package release 0.6.1. Receipt wire formats: botvow/0.1, botvow/0.2 and botvow/0
 - Contact: hmv@mail.grokbot.com
 - Verification error codes (BV-*): https://github.com/Santiago1971/botvow/blob/main/docs/errors.md
 - Public Python API: https://github.com/Santiago1971/botvow/blob/main/docs/python-api.md
+- GitHub Action BotVow Verify: https://github.com/Santiago1971/botvow/blob/main/docs/github-action.md
 - Contributing: https://github.com/Santiago1971/botvow/blob/main/CONTRIBUTING.md
 - External verifier challenge: https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md
 - Implementer's guide (INFORMATIVE; SPEC.md wins): https://github.com/Santiago1971/botvow/blob/main/docs/implementers-guide.md
