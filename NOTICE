@@ -11,3 +11,11 @@ You may obtain a copy of the License in the LICENSE file, or at
 
 This NOTICE is for informational purposes only and does not modify
 the License.
+
+This product includes a vendored copy of @noble/post-quantum 0.7.1,
+@noble/hashes 2.4.0 and @noble/curves 2.4.0, used for ML-DSA-87
+verification. Those libraries are Copyright (c) 2024 Paul Miller
+(https://paulmillr.com) and licensed under the MIT License. The
+vendored files and their LICENSE texts are in
+docs/js/vendor/noble-post-quantum-0.7.1/. That library has not been
+independently audited.

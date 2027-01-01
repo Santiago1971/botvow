@@ -303,7 +303,19 @@ export function run(argv) {
   return 2;
 }
 
-const isDirect = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (isDirect) {
+function invokedDirectly() {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  const self = fileURLToPath(import.meta.url);
+  try {
+    // npm bin shims are symlinks under node_modules/.bin. Resolve them so
+    // `npx botvow verify FILE` actually runs the CLI.
+    return fs.realpathSync(entry) === fs.realpathSync(self);
+  } catch {
+    return path.resolve(entry) === self;
+  }
+}
+
+if (invokedDirectly()) {
   process.exit(run(process.argv.slice(2)));
 }

@@ -1,0 +1,112 @@
+# Publish the botvow npm package. This workflow does not run on push or
+# pull_request. Do not add tokens or passwords to this file.
+#
+# Preferred path: npm Trusted Publishing (OIDC). After the package exists
+# on npmjs.com, register a trusted publisher:
+#   Organization or user: Santiago1971
+#   Repository: botvow
+#   Workflow filename: npm-publish.yml
+#   Allowed actions: enable npm publish (new configs default to staged only)
+#
+# Fallback path: if secrets.NPM_TOKEN is present, the job uses that token.
+# npm Trusted Publishing currently cannot create a package that does not
+# yet exist, so the first publish of botvow may need NPM_TOKEN.
+#
+# Optional later trigger, after the first successful publish:
+# release:
+#   types: [published]
+name: Publish to npm
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type the package.json version to confirm publish (for example 0.6.1)
+        required: true
+        type: string
+  # release:
+  #   types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  npm-publish:
+    name: Publish botvow to npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+      - name: Install npm with Trusted Publishing support
+        run: npm install -g npm@11.21.3
+      - name: Read package version
+        id: pkg
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "package.json version ${version}"
+      - name: Confirm version matches the dispatch input
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" != "workflow_dispatch" ]; then
+            echo "skipping confirm input on ${GITHUB_EVENT_NAME}"
+            exit 0
+          fi
+          if [ -z "${CONFIRM}" ]; then
+            echo "confirm input is required and must equal package.json version"
+            exit 1
+          fi
+          if [ "${CONFIRM}" != "${VERSION}" ]; then
+            echo "confirm '${CONFIRM}' does not match package.json version '${VERSION}'"
+            exit 1
+          fi
+      - name: Confirm version matches a release tag when present
+        env:
+          VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            tag="${GITHUB_REF_NAME#v}"
+            if [ "${tag}" != "${VERSION}" ]; then
+              echo "tag '${GITHUB_REF_NAME}' does not match package.json version '${VERSION}'"
+              exit 1
+            fi
+          fi
+      - name: Refuse if this version is already on npm
+        env:
+          VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          set -euo pipefail
+          if npm view "botvow@${VERSION}" version >/tmp/botvow-npm-view.txt 2>/tmp/botvow-npm-view.err; then
+            echo "botvow@${VERSION} already exists on registry.npmjs.org"
+            cat /tmp/botvow-npm-view.txt
+            exit 1
+          fi
+          echo "botvow@${VERSION} is not on the registry yet"
+      - name: Pack, allowlist, install and verify conformance receipts
+        run: node tools/check_npm_pack.mjs
+      - name: Publish with provenance
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -n "${NPM_TOKEN}" ]; then
+            echo "NPM_TOKEN is present; publishing with the token fallback"
+            printf '%s\n' "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > "${HOME}/.npmrc"
+          else
+            echo "NPM_TOKEN is not set; publishing with npm Trusted Publishing (OIDC)"
+          fi
+          npm publish --provenance --access public
+          echo "published botvow@${VERSION}"
