@@ -62,24 +62,39 @@
     "js/botvow.d.ts",
     "js/botvow-shared.mjs",
     "js/botvow-shared.d.ts",
-    "js/botvow-browser.mjs",
     "js/botvow-sign.mjs",
     "js/botvow-sign.d.ts",
-    "js/botvow-sign-browser.mjs",
     "js/mcp-middleware.mjs",
     "js/mcp-middleware.d.ts",
     "js/cli-verify.mjs",
     "js/cli.mjs",
     "js/trust.mjs",
     "js/README.md",
-    "docs/js/vendor/noble-post-quantum-0.7.1",
+    "docs/js/vendor/noble-post-quantum-0.7.1/VENDOR.json",
+    "docs/js/vendor/noble-post-quantum-0.7.1/curves/LICENSE",
+    "docs/js/vendor/noble-post-quantum-0.7.1/curves/utils.js",
+    "docs/js/vendor/noble-post-quantum-0.7.1/curves/abstract/fft.js",
+    "docs/js/vendor/noble-post-quantum-0.7.1/curves/abstract/modular.js",
+    "docs/js/vendor/noble-post-quantum-0.7.1/hashes/LICENSE",
+    "docs/js/vendor/noble-post-quantum-0.7.1/hashes/_u64.js",
+    "docs/js/vendor/noble-post-quantum-0.7.1/hashes/sha3.js",
+    "docs/js/vendor/noble-post-quantum-0.7.1/hashes/utils.js",
+    "docs/js/vendor/noble-post-quantum-0.7.1/post-quantum/LICENSE",
+    "docs/js/vendor/noble-post-quantum-0.7.1/post-quantum/_crystals.js",
+    "docs/js/vendor/noble-post-quantum-0.7.1/post-quantum/ml-dsa.js",
+    "docs/js/vendor/noble-post-quantum-0.7.1/post-quantum/utils.js",
     "LICENSE",
     "NOTICE",
     "LICENSE-docs"
   ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "test": "node conformance/run.mjs && node --test tests/test_node_verifier.mjs tests/test_mcp_middleware.mjs tests/test_mcp_server_receipts.mjs tests/test_jcs_rfc8785.mjs",
-    "conformance": "node conformance/run.mjs"
+    "conformance": "node conformance/run.mjs",
+    "pack:check": "node tools/check_npm_pack.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3"

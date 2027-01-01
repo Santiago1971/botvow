@@ -57,6 +57,9 @@ REQUIRED_AGENT_SNIPPETS = (
     "https://botvow.org/dev/#limits",
     "no blockchain",
 )
+# Visible npm install / npx stay banned in AGENTS.md and llms.txt until the
+# npm package is published. Relax this list in the follow-up PR described in
+# docs/release/npm.md after `npm view botvow` succeeds.
 BANNED_AGENT_PHRASES = (
     "npm install",
     "npx",

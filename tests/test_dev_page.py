@@ -260,6 +260,9 @@ class SiteReadmeBoardTests(unittest.TestCase):
                 self.assertNotIn(phrase, text, path)
 
     def test_no_visible_npm_install_or_npx_botvow(self):
+        # Visible npm install / npx botvow stay banned until the npm package
+        # is published. Relax this test in the follow-up PR described in
+        # docs/release/npm.md after `npm view botvow` succeeds.
         for path, blob in self.site_blobs().items():
             visible = self.visible(blob).lower()
             for phrase in self.NPM_PHRASES:

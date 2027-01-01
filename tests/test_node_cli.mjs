@@ -130,6 +130,23 @@ test("npm pack --dry-run includes js/cli.mjs", () => {
   const text = packed.stdout + packed.stderr;
   assert.match(text, /js\/cli\.mjs/);
   assert.match(text, /js\/trust\.mjs/);
+  assert.doesNotMatch(text, /botvow-browser\.mjs/);
+});
+
+test("CLI runs when argv[1] is an npm bin symlink", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "botvow-cli-link-"));
+  try {
+    const link = path.join(dir, "botvow");
+    fs.symlinkSync(CLI, link);
+    const verified = spawnSync(process.execPath, [link, "verify", "examples/bot2bot-log.json"], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+    assert.equal(verified.status, 0, verified.stdout + verified.stderr);
+    assert.match(verified.stdout, /VERIFY OK/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 if (process.exitCode) {
