@@ -62,6 +62,8 @@
     "js/botvow.d.ts",
     "js/botvow-shared.mjs",
     "js/botvow-shared.d.ts",
+    "js/errors.mjs",
+    "js/errors.json",
     "js/botvow-sign.mjs",
     "js/botvow-sign.d.ts",
     "js/mcp-middleware.mjs",

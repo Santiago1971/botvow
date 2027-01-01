@@ -51,6 +51,8 @@ if command -v node >/dev/null 2>&1; then
   node tests/test_playground_interop.mjs
   echo "--- GitHub Action CLI tests ---"
   node tests/test_github_action.mjs
+  echo "--- generated error table check ---"
+  python3 tools/gen_errors_json.py --check
   echo "--- reusable verify Action tests ---"
   node tests/test_verify_action.mjs
   echo "--- TypeScript consumer check ---"

@@ -30,11 +30,13 @@ console.log(verifyReceipt(receipt));
 import { verifyReceipt, checkMandate } from "./js/botvow.mjs";
 
 const verified = verifyReceipt(receipt, { expectedHead: publishedHead });
-// { ok: true, errors: [], head, spec, revocations, refs, valid_through_seq, as_of_ts, head_hash }
+// { ok: true, errors: [], head, spec, revocations, refs, valid_through_seq, as_of_ts, head_hash, code: null, codes: [] }
 
 const checked = checkMandate(mandateReceipt, resultReceipt);
-// { ok: true, errors: [] }  or  { ok: false, errors: ["amount_minor …"] }
+// { ok: true, errors: [] }  or  { ok: false, errors: ["amount_minor …"], code: "BV-MANDATE-OVER-LIMIT", codes: ["BV-MANDATE-OVER-LIMIT"] }
 ```
+
+When a receipt is `REJECTED`, the Node CLI prints the original reason plus a `[BV-…]` code, a one-line hint, and a link to [`docs/errors.md`](../docs/errors.md). `--json` keeps the existing fields and adds `code` and `codes`. The codes come from the generated table [`js/errors.json`](errors.json).
 
 SHA-256 and Ed25519 use Node's built-in `node:crypto`. ML-DSA-87 uses the vendored copy of `@noble/post-quantum` 0.7.1 in `docs/js/vendor/` (no CDN). That library has not been independently audited.
 

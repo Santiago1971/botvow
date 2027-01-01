@@ -7,6 +7,8 @@
  * Used by js/botvow.mjs (Node) and js/botvow-browser.mjs (Web Crypto).
  */
 
+import { attachCodes } from "./errors.mjs";
+
 export const SPEC = "botvow/0.1";
 export const SPEC_V2 = "botvow/0.2";
 export const SPEC_V3 = "botvow/0.3";
@@ -210,7 +212,7 @@ export function finishVerify(log, errors, options) {
   const spec = Array.isArray(log) && log.length && isObj(log[0]) ? log[0].spec : null;
   const report = spec === SPEC_V3 ? collectReport(log) : { revocations: [], refs: [] };
   const cov = coverageOf(log);
-  return {
+  return attachCodes({
     ok: errors.length === 0,
     errors,
     head: cov.head_hash,
@@ -220,7 +222,7 @@ export function finishVerify(log, errors, options) {
     valid_through_seq: cov.valid_through_seq,
     as_of_ts: cov.as_of_ts,
     head_hash: cov.head_hash,
-  };
+  });
 }
 
 export function unique(items) {

@@ -70,11 +70,11 @@ All inputs are optional. Provide `files`, or both `mandate` and `result`, or bot
 |---|---|
 | `valid` | `"true"` if every checked receipt and mandate pair passed, otherwise `"false"`. |
 | `checked` | Integer count of verified receipt chains (`files` plus mandate/result chains). |
-| `summary` | Short single-line summary of the verification run. |
+| `summary` | Short single-line summary of the verification run. A rejected run includes the `[BV-…]` codes. |
 | `verified` | Count of checks whose result is OK. |
 | `rejected` | Count of checks whose result is REJECTED. |
 
-The step also writes a markdown table of file and `OK` / `REJECTED` to the job summary. The step fails if a receipt is invalid or a mandate is violated.
+The step also writes a markdown table of file, `OK` / `REJECTED`, and the `[BV-…]` code to the job summary. A rejected receipt keeps the original reason and adds the code, a one-line hint, and a link to [`docs/errors.md`](errors.md). The step fails if a receipt is invalid or a mandate is violated.
 
 ## Trusted keys and a mandate pair
 

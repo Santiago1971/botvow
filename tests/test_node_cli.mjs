@@ -55,6 +55,27 @@ test("verify and inspect a sample receipt", () => {
   assert.ok(report.parties[0].fingerprint.startsWith("sha256:"));
 });
 
+test("rejected verify prints BV code, hint and docs link", () => {
+  const rejected = runNode(["verify", "conformance/vectors/v01-tampered-prev-hash.json"]);
+  assert.equal(rejected.status, 1, rejected.stdout + rejected.stderr);
+  assert.match(rejected.stdout, /REJECTED/);
+  assert.match(rejected.stdout, /prev_hash does not match/);
+  assert.match(rejected.stdout, /\[BV-CHAIN-HASH\]/);
+  assert.match(rejected.stdout, /Hint:/);
+  assert.match(rejected.stdout, /https:\/\/github.com\/Santiago1971\/botvow\/blob\/main\/docs\/errors.md#bv-chain-hash/);
+  const jsonOut = runNode(["verify", "conformance/vectors/v01-tampered-prev-hash.json", "--json"]);
+  assert.equal(jsonOut.status, 1, jsonOut.stdout + jsonOut.stderr);
+  const payload = JSON.parse(jsonOut.stdout);
+  assert.equal(payload.ok, false);
+  assert.equal(payload.code, "BV-CHAIN-HASH");
+  assert.ok(payload.errors.some((err) => String(err).includes("prev_hash does not match")));
+  const valid = runNode(["verify", "conformance/vectors/v01-valid-sealed.json", "--json"]);
+  assert.equal(valid.status, 0, valid.stdout + valid.stderr);
+  const okPayload = JSON.parse(valid.stdout);
+  assert.equal(okPayload.ok, true);
+  assert.equal(okPayload.code, null);
+});
+
 test("demo signs, verifies and rejects a tamper", () => {
   const demo = runNode(["demo"]);
   assert.equal(demo.status, 0, demo.stdout + demo.stderr);

@@ -50,6 +50,12 @@ assert.match(strings, /nunca as uses para um recibo real/);
 assert.doesNotMatch(html, /<script\b[^>]*\bsrc\s*=\s*["']https?:\/\//i);
 assert.doesNotMatch(html, /cdn\.|unpkg\.com|jsdelivr|cdnjs|googleapis\.com\/ajax/i);
 assert.match(html, /id="flipByte"/);
+assert.match(strings, /'verify\.errorHint': 'Dica'/);
+assert.match(strings, /'verify\.errorHint': 'Hint'/);
+assert.match(strings, /'verify\.errorHint': 'Indication'/);
+const verifyJs = fs.readFileSync(path.join(ROOT, "docs", "verify", "verify.js"), "utf8");
+assert.match(verifyJs, /renderErrorList/);
+assert.match(verifyJs, /error-ui\.mjs/);
 assert.match(html, /id="tabVerify"/);
 assert.match(html, /id="tabPlay"/);
 assert.match(html, /id="playSign"/);
@@ -169,7 +175,7 @@ const flippedMandate = await checkMandate(ap2Mandate, JSON.parse(flippedResult.t
 assert.equal(flippedMandate.ok, false, "flipping 1 byte of a valid mandate result must fail check-mandate");
 assert.equal((await inspectReceipt(JSON.parse(flippedResult.text))).ok, false, "flipped mandate result must fail cryptographic verification");
 
-for (const name of ["botvow-browser.mjs", "botvow-shared.mjs", "botvow-sign-browser.mjs"]) {
+for (const name of ["botvow-browser.mjs", "botvow-shared.mjs", "botvow-sign-browser.mjs", "errors.mjs", "errors.json"]) {
   const a = fs.readFileSync(path.join(ROOT, "js", name));
   const b = fs.readFileSync(path.join(ROOT, "docs", "js", name));
   assert.equal(Buffer.compare(a, b), 0, `${name} docs copy differs from js/`);

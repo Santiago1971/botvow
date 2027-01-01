@@ -21,6 +21,10 @@ import type { VerifyOptions, VerifyResult } from "./botvow-shared.js";
 export interface CheckMandateResult {
   ok: boolean;
   errors: string[];
+  /** First BV-* code when `ok` is false. `null` when verification passed. */
+  code?: string | null;
+  /** BV-* code for every reason in `errors`. Empty when verification passed. */
+  codes?: string[];
 }
 
 /** Bytes accepted by Node `crypto` hashing and by `kidV2`. */

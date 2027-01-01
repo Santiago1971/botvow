@@ -25,6 +25,8 @@ js/botvow.d.ts
 js/botvow.mjs
 js/cli-verify.mjs
 js/cli.mjs
+js/errors.json
+js/errors.mjs
 js/mcp-middleware.d.ts
 js/mcp-middleware.mjs
 js/trust.mjs

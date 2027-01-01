@@ -4,6 +4,7 @@
 
 import { readFileSync } from "node:fs";
 import { verifyReceipt } from "./botvow.mjs";
+import { formatError } from "./errors.mjs";
 
 const file = process.argv[2];
 if (!file) {
@@ -13,7 +14,7 @@ if (!file) {
 const result = verifyReceipt(JSON.parse(readFileSync(file, "utf8")));
 if (!result.ok) {
   console.log("REJECTED");
-  for (const err of result.errors) console.log(" - " + err);
+  for (const err of result.errors) console.log(" - " + formatError(err));
   process.exit(1);
 }
 console.log("VERIFY OK");

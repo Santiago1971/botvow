@@ -18,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkMandate, verifyReceipt } from "../js/botvow.mjs";
+import { attachCodes, classify, formatError, primaryCode } from "../js/errors.mjs";
 import { applyTrustStore, loadTrustStore } from "../js/trust.mjs";
 
 let TRUST_STORE = null;
@@ -151,12 +152,12 @@ function verifyFile(filePath) {
     receipt = loadJson(filePath);
   } catch (err) {
     const reason = err && err.code === "ENOENT"
-      ? "file not found"
-      : `could not read JSON (${err && err.message ? err.message : err})`;
-    return { ok: false, label, kind: "receipt", errors: [reason] };
+      ? `${label}: not found`
+      : `malformed JSON (${err && err.message ? err.message : err})`;
+    return attachCodes({ ok: false, label, kind: "receipt", errors: [reason] });
   }
   const result = applyTrustStore(verifyReceipt(receipt), receipt, TRUST_STORE);
-  return {
+  return attachCodes({
     ok: result.ok,
     label,
     kind: "receipt",
@@ -164,7 +165,7 @@ function verifyFile(filePath) {
     spec: result.spec,
     head: result.head,
     error: result.error || undefined,
-  };
+  });
 }
 
 function checkPair(mandatePath, resultPath) {
@@ -176,22 +177,22 @@ function checkPair(mandatePath, resultPath) {
   try {
     mandate = loadJson(mandatePath);
   } catch (err) {
-    return {
+    return attachCodes({
       ok: false,
       label,
       kind: "mandate",
-      errors: [`mandate: could not read JSON (${err && err.message ? err.message : err})`],
-    };
+      errors: [`malformed JSON (${err && err.message ? err.message : err})`],
+    });
   }
   try {
     result = loadJson(resultPath);
   } catch (err) {
-    return {
+    return attachCodes({
       ok: false,
       label,
       kind: "mandate",
-      errors: [`result: could not read JSON (${err && err.message ? err.message : err})`],
-    };
+      errors: [`malformed JSON (${err && err.message ? err.message : err})`],
+    });
   }
   const mandateVerified = applyTrustStore(verifyReceipt(mandate), mandate, TRUST_STORE);
   const resultVerified = applyTrustStore(verifyReceipt(result), result, TRUST_STORE);
@@ -199,37 +200,64 @@ function checkPair(mandatePath, resultPath) {
   const errors = [...(checked.errors || [])];
   if (!mandateVerified.ok) errors.push(...(mandateVerified.errors || []).filter((err) => String(err).includes("untrusted_key")));
   if (!resultVerified.ok) errors.push(...(resultVerified.errors || []).filter((err) => String(err).includes("untrusted_key")));
-  return {
+  return attachCodes({
     ok: checked.ok && mandateVerified.ok && resultVerified.ok,
     label,
     kind: "mandate",
     errors,
     mandateLabel,
     resultLabel,
-  };
+  });
 }
 
-function summaryLine(valid, checked, failed, checks) {
+function formatReasons(errors) {
+  return (errors || []).map((err) => formatError(err)).join("; ") || "REJECTED";
+}
+
+function codesOf(row) {
+  if (row.ok) return [];
+  if (Array.isArray(row.codes) && row.codes.length) return row.codes;
+  return (row.errors || []).map((err) => classify(String(err)));
+}
+
+function summaryLine(valid, checked, failed, checks, rows) {
   if (checked === 0) return "BotVow: nothing checked";
   if (valid) {
     return checked === 1
       ? "BotVow: 1 receipt chain valid"
       : `BotVow: ${checked} receipt chains valid`;
   }
-  return `BotVow: ${failed} of ${checks} checks failed`;
+  const codes = [];
+  const seen = new Set();
+  for (const row of rows || []) {
+    const code = row.code || primaryCode(row.errors);
+    if (code && !seen.has(code)) {
+      seen.add(code);
+      codes.push(code);
+    }
+  }
+  const suffix = codes.length ? ` [${codes.join(", ")}]` : "";
+  return `BotVow: ${failed} of ${checks} checks failed${suffix}`;
 }
 
 function markdownTable(rows, valid, checked, summary, verified, rejected) {
   const lines = [
     "## BotVow verification",
     "",
-    "| File | Result |",
-    "| --- | --- |",
+    "| File | Result | Code |",
+    "| --- | --- | --- |",
   ];
   for (const row of rows) {
     const status = row.ok ? "OK" : "REJECTED";
     const file = row.kind === "mandate" ? `mandate check: \`${row.label}\`` : `\`${row.label}\``;
-    lines.push(`| ${file} | ${status} |`);
+    const codes = codesOf(row);
+    const codeCell = row.ok ? "—" : (codes[0] ? `\`${codes[0]}\`` : "`BV-REJECTED`");
+    lines.push(`| ${file} | ${status} | ${codeCell} |`);
+    if (!row.ok) {
+      for (const err of row.errors || []) {
+        lines.push(`| | ${formatError(err)} | \`${classify(String(err))}\` |`);
+      }
+    }
   }
   lines.push("");
   lines.push(`**verified:** ${verified} · **rejected:** ${rejected} · **valid:** ${valid ? "true" : "false"} · **checked:** ${checked}`);
@@ -252,12 +280,13 @@ function finish({ valid, checked, summary, rows, exitCode }) {
 }
 
 function failEarly(message, file) {
-  annotate("error", file, message);
+  const coded = attachCodes({ ok: false, errors: [message] });
+  annotate("error", file, formatError(message));
   finish({
     valid: false,
     checked: 0,
-    summary: `BotVow: ${message}`,
-    rows: [{ ok: false, label: file || "(inputs)", errors: [message] }],
+    summary: `BotVow: ${message} [${coded.code}]`,
+    rows: [{ ...coded, label: file || "(inputs)", kind: "receipt" }],
     exitCode: 1,
   });
 }
@@ -297,7 +326,7 @@ function main() {
     const hits = expandPattern(pattern);
     if (hits.length === 0) {
       if (!hasGlob(pattern)) {
-        failEarly(`file not found: ${pattern}`, pattern);
+        failEarly(`${pattern}: not found`, pattern);
         return;
       }
       continue;
@@ -325,7 +354,7 @@ function main() {
     if (row.ok) {
       process.stdout.write(`PASS ${row.label}\n`);
     } else {
-      const reason = row.errors.join("; ") || "REJECTED";
+      const reason = formatReasons(row.errors);
       annotate("error", row.label, reason);
       process.stdout.write(`FAIL ${row.label}: ${reason}\n`);
     }
@@ -335,11 +364,11 @@ function main() {
     const mandatePath = path.resolve(ROOT, mandateRaw);
     const resultPath = path.resolve(ROOT, resultRaw);
     if (!fs.existsSync(mandatePath)) {
-      failEarly(`mandate file not found: ${mandateRaw}`, mandateRaw);
+      failEarly(`${mandateRaw}: not found`, mandateRaw);
       return;
     }
     if (!fs.existsSync(resultPath)) {
-      failEarly(`result file not found: ${resultRaw}`, resultRaw);
+      failEarly(`${resultRaw}: not found`, resultRaw);
       return;
     }
     const row = checkPair(mandatePath, resultPath);
@@ -347,7 +376,7 @@ function main() {
     if (row.ok) {
       process.stdout.write(`PASS ${row.label}\n`);
     } else {
-      const reason = row.errors.join("; ") || "REJECTED";
+      const reason = formatReasons(row.errors);
       annotate("error", row.mandateLabel, reason);
       process.stdout.write(`FAIL ${row.label}: ${reason}\n`);
     }
@@ -356,7 +385,7 @@ function main() {
   const checked = matched.length + (hasMandate ? 2 : 0);
   const failed = rows.filter((row) => !row.ok).length;
   const valid = failed === 0 && rows.length > 0;
-  const summary = summaryLine(valid, checked, failed, rows.length);
+  const summary = summaryLine(valid, checked, failed, rows.length, rows);
   process.stdout.write(`${summary}\n`);
   finish({
     valid,
@@ -372,12 +401,14 @@ if (isDirect) {
   try {
     main();
   } catch (err) {
-    annotate("error", "", err && err.message ? err.message : String(err));
+    const message = err && err.message ? err.message : String(err);
+    const coded = attachCodes({ ok: false, errors: [message] });
+    annotate("error", "", formatError(message));
     finish({
       valid: false,
       checked: 0,
-      summary: "BotVow: verifier crashed",
-      rows: [{ ok: false, label: "(verifier)", errors: [String(err && err.message || err)] }],
+      summary: `BotVow: verifier crashed [${coded.code}]`,
+      rows: [{ ...coded, label: "(verifier)", kind: "receipt" }],
       exitCode: 1,
     });
   }

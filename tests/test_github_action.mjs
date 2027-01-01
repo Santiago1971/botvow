@@ -95,7 +95,7 @@ test("valid single receipt chain exits 0 with valid=true", () => {
   assert.equal(outputs.verified, "1");
   assert.equal(outputs.rejected, "0");
   assert.match(outputs.summary, /valid/);
-  assert.match(summaryMd, /\| File \| Result \|/);
+  assert.match(summaryMd, /\| File \| Result \| Code \|/);
   assert.match(summaryMd, /OK/);
   assert.match(summaryMd, /valid-chain\.json/);
 });
@@ -144,7 +144,12 @@ test("tampered receipt chain exits 1 with valid=false", () => {
   assert.equal(outputs.verified, "0");
   assert.equal(outputs.rejected, "1");
   assert.match(proc.stdout, /::error file=docs\/verify\/examples\/tampered-chain\.json::/);
+  assert.match(proc.stdout, /\[BV-ENTRY-HASH\]/);
+  assert.match(outputs.summary, /\[BV-ENTRY-HASH\]/);
   assert.match(summaryMd, /REJECTED/);
+  assert.match(summaryMd, /BV-ENTRY-HASH/);
+  assert.match(summaryMd, /Hint:/);
+  assert.match(summaryMd, /https:\/\/github.com\/Santiago1971\/botvow\/blob\/main\/docs\/errors.md#bv-entry-hash/);
 });
 
 test("valid mandate + result pair exits 0 with valid=true", () => {
@@ -174,7 +179,10 @@ test("violated mandate + result pair exits 1 with valid=false", () => {
   assert.equal(outputs.verified, "0");
   assert.equal(outputs.rejected, "1");
   assert.match(proc.stdout, /amount_minor 6000 is greater than max_amount_minor 5000/);
+  assert.match(proc.stdout, /\[BV-MANDATE-OVER-LIMIT\]/);
+  assert.match(outputs.summary, /\[BV-MANDATE-OVER-LIMIT\]/);
   assert.match(summaryMd, /REJECTED/);
+  assert.match(summaryMd, /BV-MANDATE-OVER-LIMIT/);
   assert.match(summaryMd, /mandate check:/);
 });
 
