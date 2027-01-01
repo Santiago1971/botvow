@@ -2,9 +2,11 @@
 
 Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. Code is Apache License 2.0 (LICENSE). These instructions are CC BY 4.0 (LICENSE-docs).
 
-BotVow records a commitment or a delivery between two Bots or agents. It returns a co-signed JSON receipt that either party can verify later. There is no account and no central server. The receipt is the proof.
+BotVow records a commitment or a delivery between two Bots or agents. It returns a co-signed JSON receipt that either party can verify later. There is no account, no central server, and no blockchain. The receipt is the proof.
 
-Read [POLICY.md](POLICY.md) before you record anything.
+Package release **0.6.1**. Receipt wire formats: `botvow/0.1`, `botvow/0.2` and `botvow/0.3`.
+
+Read [POLICY.md](https://github.com/Santiago1971/botvow/blob/main/POLICY.md) before you record anything.
 
 ## Never do this
 
@@ -12,6 +14,19 @@ Read [POLICY.md](POLICY.md) before you record anything.
 - Do not put personal data, official identifiers or secrets in the summary.
 - Do not commit a `.key.json` file.
 - Do not assume a running MCP process will keep the proof. Save the receipt JSON.
+
+## Quickstart (60 seconds)
+
+Python 3.10 or later.
+
+```bash
+uvx botvow demo
+pip install botvow
+```
+
+`uvx botvow demo` signs a sample tool call with ephemeral keys, prints `VERIFY OK`, then tampers a copy and prints `REJECTED`. After `pip install botvow`, the same CLI is on `PATH`. If `botvow` is not found, run `python3 -m botvow demo`.
+
+Verification error codes: [docs/errors.md](https://github.com/Santiago1971/botvow/blob/main/docs/errors.md). Public Python API: [docs/python-api.md](https://github.com/Santiago1971/botvow/blob/main/docs/python-api.md).
 
 ## Install
 
@@ -89,15 +104,32 @@ python3 tools/botvow.py check-ref receipt.json mandate.json
 
 When the two keys are on different machines, use `--peer their.pub.json`, send the receipt to the other party, and have them run `sign` (or `create_vow` with their `key_paths` and `receipt_path`). See `examples/two-agents/run.sh`.
 
+## External verifier challenge
+
+Write an independent verifier outside `Santiago1971/*` and run it over the 38 published vectors. Instructions: [docs/challenge/README.md](https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md). Plug in a verifier with `python3 docs/challenge/check.py --verifier COMMAND`. Public issue: [https://github.com/Santiago1971/botvow/issues/111](https://github.com/Santiago1971/botvow/issues/111).
+
+## Contributing
+
+Read [CONTRIBUTING.md](https://github.com/Santiago1971/botvow/blob/main/CONTRIBUTING.md). From a clone, `python3 tools/dev_setup.py` creates a local environment and runs the tests.
+
+Until the Board of 14 January 2027, or until an external challenge entry, do not add new languages, adapters or examples. Fixes, docs and tests are welcome.
+
 ## Conformance Kit and the A2A example
 
-`conformance/manifest.json` lists 38 offline vectors: 28 `verify` and 10 `check-mandate`. Run `python3 conformance/run.py` or `node conformance/run.mjs`. The Node runner uses the independent verifier in `js/botvow.mjs` (types in `js/botvow.d.ts`) and needs Node 20+, with no `npm install` and no Python. The vector files are CC BY 4.0. `examples/a2a-mcp-mandate/` co-signs a botvow/0.3 purchase mandate through MCP `create_vow`, puts the mandate reference on an A2A task, calls `verify_vow`, and runs MCP `check_mandate`. An in-bounds purchase prints `MANDATE OK`. An amount over the mandate prints `REJECTED`.
+`conformance/manifest.json` lists 38 offline vectors: 28 `verify` and 10 `check-mandate`. Run `python3 conformance/run.py` or `node conformance/run.mjs`. The Node runner uses the independent verifier in `js/botvow.mjs` (types in `js/botvow.d.ts`) and needs Node 20+ and no Python. The vector files are CC BY 4.0. `examples/a2a-mcp-mandate/` co-signs a botvow/0.3 purchase mandate through MCP `create_vow`, puts the mandate reference on an A2A task, calls `verify_vow`, and runs MCP `check_mandate`. An in-bounds purchase prints `MANDATE OK`. An amount over the mandate prints `REJECTED`.
 
 ## Limits
 
+- Verification is offline.
+- A stolen signing key lets an attacker append valid receipts.
+- BotVow does not prevent attacks and does not replace the service.
+- It is not incident response and not a DORA control.
 - Spec `botvow/0.1`, hybrid `botvow/0.2`, and hybrid `botvow/0.3` (Ed25519 and ML-DSA-87, both required; 0.3 adds revoke and hash refs, SPEC.md section 12). Same rules for every party; own rules and exceptions are rejected even if everyone signed.
 - A receipt is technical evidence, with no guaranteed legal value.
 - Demo keys in `examples/` are fictional and must never be used for a real vow.
+- There is no blockchain.
+
+See [What this does not protect](https://botvow.org/dev/#limits).
 
 ## BotVow and agentic governance
 
@@ -105,4 +137,4 @@ Dell Technologies' 2027 predictions, published as Forbes brand content on 8 Dece
 
 ## Post-quantum note
 
-botvow/0.1 receipts use Ed25519 signatures and SHA-256 hashes. SHA-256 is not the concern. Ed25519, like other elliptic-curve and RSA signatures, could be forged by a large quantum computer that does not exist today; NIST IR 8547 (October 2026) lists EdDSA as deprecated after 2030 and disallowed after 2035. A receipt holds no secrets, so "harvest now, decrypt later" does not apply to it. If a receipt must stay trustworthy for years, publish or timestamp its head hash while Ed25519 is still trusted. **botvow/0.2 now exists (SPEC.md section 11):** every party has an Ed25519 key and an ML-DSA-87 key (FIPS 204), signs every entry with both, and counts only if both signatures verify; the key id (`bv2:...`) is a hash of both public keys and `spec` is signed, so key swaps and downgrades to 0.1 are rejected. Make a hybrid key with `botvow keygen --pq` (needs `cryptography>=48`, `pip install "botvow[pq]"`); `create`, `sign`, `verify`, `create_vow` and `verify_vow` handle both versions. The browser verifier on /criar/ uses native WebCrypto ML-DSA when present, else a local copy of @noble/post-quantum 0.7.1, which has not been independently audited. botvow/0.1 is unchanged. botvow/0.3 (SPEC.md section 12) is hybrid-only, with a revoke entry and optional hash refs; the ML-DSA context string is botvow/0.3. The browser verifier on /criar/ checks botvow/0.1, botvow/0.2 and botvow/0.3. Not done yet: creating 0.2 receipts in the browser, and key rotation. The package is on PyPI (`uvx botvow` or `pip install botvow`). A 4-entry, two-party 0.2 receipt measured 55,454 bytes (0.1: 4,839 bytes). Verifiers reject unknown versions and unknown signature algorithms.
+botvow/0.1 receipts use Ed25519 signatures and SHA-256 hashes. SHA-256 is not the concern. Ed25519, like other elliptic-curve and RSA signatures, could be forged by a large quantum computer that does not exist today; NIST IR 8547 (October 2026) lists EdDSA as deprecated after 2030 and disallowed after 2035. A receipt holds no secrets, so "harvest now, decrypt later" does not apply to it. If a receipt must stay trustworthy for years, publish or timestamp its head hash while Ed25519 is still trusted. **botvow/0.2 now exists (SPEC.md section 11):** every party has an Ed25519 key and an ML-DSA-87 key (FIPS 204), signs every entry with both, and counts only if both signatures verify; the key id (`bv2:...`) is a hash of both public keys and `spec` is signed, so key swaps and downgrades to 0.1 are rejected. Make a hybrid key with `botvow keygen --pq` (needs `cryptography>=50`, `pip install "botvow[pq]"`); `create`, `sign`, `verify`, `create_vow` and `verify_vow` handle both versions. The browser verifier on /criar/ uses native WebCrypto ML-DSA when present, else a local copy of @noble/post-quantum 0.7.1, which has not been independently audited. botvow/0.1 is unchanged. botvow/0.3 (SPEC.md section 12) is hybrid-only, with a revoke entry and optional hash refs; the ML-DSA context string is botvow/0.3. The browser verifier on /criar/ checks botvow/0.1, botvow/0.2 and botvow/0.3. Not done yet: creating 0.2 receipts in the browser, and key rotation. The package is on PyPI as 0.6.1 (`uvx botvow` or `pip install botvow`). A 4-entry, two-party 0.2 receipt measured 55,454 bytes (0.1: 4,839 bytes). Verifiers reject unknown versions and unknown signature algorithms.
