@@ -112,7 +112,7 @@ Integration notes (design note, no code yet): [docs/integrations/aws-bedrock-man
 
 ## External verifier challenge
 
-Write an independent verifier outside `Santiago1971/*` and run it over the 38 published vectors. Instructions: [docs/challenge/README.md](https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md). Implementer's guide (INFORMATIVE; SPEC.md wins): [docs/implementers-guide.md](https://github.com/Santiago1971/botvow/blob/main/docs/implementers-guide.md). Plug in a verifier with `python3 docs/challenge/check.py --verifier COMMAND`. Public issue: [https://github.com/Santiago1971/botvow/issues/111](https://github.com/Santiago1971/botvow/issues/111).
+Write an independent verifier outside `Santiago1971/*` and run it over the 38 published vectors. Instructions: [docs/challenge/README.md](https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md). Implementer's guide (INFORMATIVE; SPEC.md wins): [docs/implementers-guide.md](https://github.com/Santiago1971/botvow/blob/main/docs/implementers-guide.md). Plug in a verifier with `python3 docs/challenge/check.py --verifier COMMAND`. Public issue: [https://github.com/Santiago1971/botvow/issues/111](https://github.com/Santiago1971/botvow/issues/111). BotVow's own verifiers can be compared on those 38 vectors with `python3 tools/interop_matrix.py` ([docs/interop-matrix.md](https://github.com/Santiago1971/botvow/blob/main/docs/interop-matrix.md)).
 
 ## Contributing
 
