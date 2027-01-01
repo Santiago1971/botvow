@@ -2,11 +2,12 @@
 # Copyright (c) 2026 Helder Manuel Viana and BotVow contributors
 # SPDX-License-Identifier: Apache-2.0
 
-"""Generate the JS error-code table from tools/botvow/errors.py.
+"""Generate the error-code table from tools/botvow/errors.py.
 
-Writes js/errors.json and the identical GitHub Pages copy docs/js/errors.json.
-The Node verifier, CLI, browser UI and GitHub Action load that table.
-Receipt wire formats and VALID/REJECTED outcomes are unchanged.
+Writes js/errors.json, the identical GitHub Pages copy docs/js/errors.json,
+and module-local copies go/botvow/errors.json and rust/botvow/errors.json.
+The Node verifier, CLI, browser UI, GitHub Action, Go module and Rust crate
+load that table. Receipt wire formats and VALID/REJECTED outcomes are unchanged.
 
   python3 tools/gen_errors_json.py
   python3 tools/gen_errors_json.py --check
@@ -27,6 +28,9 @@ from botvow.errors import CODES, DOC_PATH, _RULES  # noqa: E402
 
 OUT_JS = os.path.join(ROOT, "js", "errors.json")
 OUT_DOCS = os.path.join(ROOT, "docs", "js", "errors.json")
+OUT_GO = os.path.join(ROOT, "go", "botvow", "errors.json")
+OUT_RUST = os.path.join(ROOT, "rust", "botvow", "errors.json")
+OUT_PATHS = (OUT_JS, OUT_DOCS, OUT_GO, OUT_RUST)
 DOC_URL = "https://github.com/Santiago1971/botvow/blob/main/docs/errors.md"
 SITE_DOC_PATH = "/errors.md"
 
@@ -74,7 +78,7 @@ def render(table: dict) -> str:
 
 
 def write_outputs(text: str) -> None:
-    for path in (OUT_JS, OUT_DOCS):
+    for path in OUT_PATHS:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
@@ -82,7 +86,7 @@ def write_outputs(text: str) -> None:
 
 def check_outputs(text: str) -> int:
     stale = []
-    for path in (OUT_JS, OUT_DOCS):
+    for path in OUT_PATHS:
         if not os.path.isfile(path):
             stale.append(path + " (missing)")
             continue
@@ -102,13 +106,13 @@ def check_outputs(text: str) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="fail if js/errors.json is stale")
+    parser.add_argument("--check", action="store_true", help="fail if a generated errors.json copy is stale")
     args = parser.parse_args(argv)
     text = render(build_table())
     if args.check:
         return check_outputs(text)
     write_outputs(text)
-    print("wrote js/errors.json and docs/js/errors.json")
+    print("wrote js/errors.json, docs/js/errors.json, go/botvow/errors.json and rust/botvow/errors.json")
     return 0
 
 

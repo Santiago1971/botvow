@@ -85,6 +85,15 @@ func TestJCSRejectFloatsNanInfinity(t *testing.T) {
 	}
 }
 
+func TestParseJSONRejectsTrailingAfterNull(t *testing.T) {
+	if _, err := parseJSON([]byte("null")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := parseJSON([]byte("null ]")); err == nil {
+		t.Fatal("expected trailing JSON data after null")
+	}
+}
+
 func TestJCSDuplicateKeysKeepLast(t *testing.T) {
 	value, err := parseJSON([]byte(`{"a":1,"a":2}`))
 	if err != nil {

@@ -6,6 +6,7 @@
 //! purchase-mandate checks, and an additive trust-store policy.
 
 mod chain;
+mod errors;
 mod jcs;
 mod json;
 mod mandate;
@@ -16,6 +17,9 @@ mod verify;
 pub use chain::{
     audit_chain, collect_receipt_paths, verify_chain_files, verify_chain_files_with_trust_store,
     ChainReceipt, ChainReport,
+};
+pub use errors::{
+    classify, codes_for, error_codes, format_error, hint_for, meaning_for, primary_code,
 };
 pub use jcs::{canonicalize_json, has_float};
 pub use json::parse_json;

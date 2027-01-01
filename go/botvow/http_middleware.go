@@ -281,6 +281,12 @@ func writeJSONError(w http.ResponseWriter, status int, code string, errors []str
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	payload := map[string]any{"ok": false, "error": code, "errors": errors}
+	if bv := PrimaryCode(errors); bv != "" {
+		payload["code"] = bv
+		payload["codes"] = CodesFor(errors)
+	} else if code != "" {
+		payload["code"] = Classify(code)
+	}
 	_ = json.NewEncoder(w).Encode(payload)
 }
 

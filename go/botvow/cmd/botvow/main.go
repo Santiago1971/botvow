@@ -142,11 +142,17 @@ func cmdVerifyOne(path string, jsonOut bool, store *botvow.TrustStore) int {
 		payload := map[string]any{
 			"ok":                result.OK,
 			"errors":            result.Errors,
+			"code":              result.Code,
+			"codes":             result.Codes,
 			"head":              result.Head,
 			"head_hash":         result.HeadHash,
 			"valid_through_seq": result.ValidThroughSeq,
 			"as_of_ts":          result.AsOfTS,
 			"spec":              result.Spec,
+		}
+		if result.OK {
+			payload["code"] = nil
+			payload["codes"] = []string{}
 		}
 		if trustError != "" {
 			payload["error"] = trustError
@@ -166,7 +172,7 @@ func cmdVerifyOne(path string, jsonOut bool, store *botvow.TrustStore) int {
 			fmt.Println(trustError)
 		}
 		for _, e := range result.Errors {
-			fmt.Println(" - " + e)
+			fmt.Println(" - " + botvow.FormatError(e))
 		}
 		return 1
 	}
@@ -277,7 +283,7 @@ func cmdVerifyBatch(inputs []string, jsonOut bool, store *botvow.TrustStore) int
 			}
 			fmt.Printf("REJECTED   %s\n", row.File)
 			for _, e := range row.Errors {
-				fmt.Println(" - " + e)
+				fmt.Println(" - " + botvow.FormatError(e))
 			}
 		}
 	}
@@ -322,7 +328,7 @@ func cmdChain(args []string) int {
 			fmt.Printf("  %s  %s  entries=%d  head=%s  previous_head=%s\n", row.File, row.Spec, row.Entries, row.Head, link)
 		}
 		for _, err := range report.Errors {
-			fmt.Println(" - " + err)
+			fmt.Println(" - " + botvow.FormatError(err))
 		}
 	} else {
 		enc := json.NewEncoder(os.Stdout)
@@ -430,7 +436,7 @@ func cmdInspect(args []string) int {
 	fmt.Println(report.Status)
 	fmt.Printf("valid %v\n", report.Valid)
 	for _, err := range report.Errors {
-		fmt.Println(" - " + err)
+		fmt.Println(" - " + botvow.FormatError(err))
 	}
 	if trustError != "" {
 		fmt.Println(trustError)
