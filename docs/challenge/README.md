@@ -4,6 +4,8 @@ Write an independent BotVow verifier in a repository that is **not** `Santiago19
 
 This challenge does not change the receipt wire formats. Verification is offline.
 
+A language-neutral reading aid for writing that verifier is [`docs/implementers-guide.md`](../implementers-guide.md). It is **INFORMATIVE**. [SPEC.md](../../SPEC.md) stays the normative source; where they differ, SPEC.md wins.
+
 ## Vectors
 
 The 38 vectors are the same set used by the repository benchmarks and the Conformance Kit:
