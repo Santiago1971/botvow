@@ -8,8 +8,8 @@ Commands are taken only from fenced blocks preceded by an HTML comment
 marker such as ``<!-- doc-test -->``. Unmarked blocks are ignored.
 
 Internal relative links and anchors in README.md, CONTRIBUTING.md,
-docs/**/*.md and the site HTML under docs/ must resolve. External http(s)
-links are a separate check.
+AGENTS.md, llms.txt, docs/**/*.md, docs/llms.txt and the site HTML under
+docs/ must resolve. External http(s) links are a separate check.
 
 Usage:
   python3 tools/check_docs.py commands
@@ -607,7 +607,13 @@ def is_skipped_url(url):
 
 
 def docs_files(root=ROOT):
-    files = [os.path.join(root, "README.md"), os.path.join(root, "CONTRIBUTING.md")]
+    files = [
+        os.path.join(root, "README.md"),
+        os.path.join(root, "CONTRIBUTING.md"),
+        os.path.join(root, "AGENTS.md"),
+        os.path.join(root, "llms.txt"),
+        os.path.join(root, "docs", "llms.txt"),
+    ]
     docs = os.path.join(root, "docs")
     for dirpath, dirnames, filenames in os.walk(docs):
         dirnames[:] = [name for name in dirnames if name not in {".git", "__pycache__"}]

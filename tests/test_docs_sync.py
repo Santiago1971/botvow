@@ -30,6 +30,48 @@ IDENTICAL_COPIES = (
     ("schemas/purchase-mandate.schema.json", "docs/schemas/purchase-mandate.schema.json"),
 )
 
+AGENT_DOCS = ("AGENTS.md", "docs/AGENTS.md", "llms.txt", "docs/llms.txt")
+REQUIRED_AGENT_SNIPPETS = (
+    "uvx botvow demo",
+    "pip install botvow",
+    "python3 -m botvow demo",
+    "Python 3.10",
+    "docs/challenge/README.md",
+    "python3 docs/challenge/check.py --verifier",
+    "https://github.com/Santiago1971/botvow/issues/111",
+    "CONTRIBUTING.md",
+    "python3 tools/dev_setup.py",
+    "14 January 2027",
+    "docs/errors.md",
+    "docs/python-api.md",
+    "0.6.1",
+    "botvow/0.1",
+    "botvow/0.2",
+    "botvow/0.3",
+    "Verification is offline",
+    "stolen signing key",
+    "does not prevent attacks",
+    "does not replace the service",
+    "not incident response",
+    "DORA",
+    "https://botvow.org/dev/#limits",
+    "no blockchain",
+)
+BANNED_AGENT_PHRASES = (
+    "npm install",
+    "npx",
+    "sem cripto",
+    "no crypto",
+)
+LLMS_FULL_URLS = (
+    "https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md",
+    "https://github.com/Santiago1971/botvow/blob/main/docs/errors.md",
+    "https://github.com/Santiago1971/botvow/blob/main/docs/python-api.md",
+    "https://github.com/Santiago1971/botvow/blob/main/CONTRIBUTING.md",
+    "https://github.com/Santiago1971/botvow/issues/111",
+    "https://botvow.org/dev/#limits",
+)
+
 def read(path):
     with open(path, encoding="utf-8") as fh:
         return fh.read()
@@ -56,6 +98,19 @@ class DocsSyncTests(unittest.TestCase):
     def test_root_and_docs_copies_are_identical(self):
         pairs = [(os.path.join(ROOT, a), os.path.join(ROOT, b)) for a, b in IDENTICAL_COPIES]
         assert_identical(self, pairs)
+
+    def test_agent_docs_describe_the_outside_developer_path(self):
+        for rel in AGENT_DOCS:
+            text = read(os.path.join(ROOT, rel))
+            lowered = text.lower()
+            for snippet in REQUIRED_AGENT_SNIPPETS:
+                self.assertIn(snippet, text, f"{rel} missing {snippet!r}")
+            for phrase in BANNED_AGENT_PHRASES:
+                self.assertNotIn(phrase, lowered, f"{rel} contains {phrase!r}")
+        for rel in ("llms.txt", "docs/llms.txt"):
+            text = read(os.path.join(ROOT, rel))
+            for url in LLMS_FULL_URLS:
+                self.assertIn(url, text, f"{rel} missing {url}")
 
     def test_difference_between_copies_fails(self):
         def fake_read(path):

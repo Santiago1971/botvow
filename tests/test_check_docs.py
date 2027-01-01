@@ -139,6 +139,11 @@ class LinkCheckerTests(unittest.TestCase):
     def test_repo_internal_links_resolve(self):
         checked = check_docs.check_internal_links(ROOT)
         self.assertGreater(checked, 20)
+        sources = {check_docs.relpath(path) for path in check_docs.docs_files(ROOT)}
+        self.assertIn("AGENTS.md", sources)
+        self.assertIn("llms.txt", sources)
+        self.assertIn("docs/AGENTS.md", sources)
+        self.assertIn("docs/llms.txt", sources)
 
     def test_external_allowlist(self):
         self.assertTrue(check_docs.host_allowed("https://www.mastercard.com/us/en/news-and-trends/stories/2026/verifiable-intent.html"))
