@@ -20,17 +20,18 @@ comments there say the keys must never be used for a real vow. This check does n
 read or special-case those functions.
 
 There is no path whitelist. examples/ and tests/ are scanned like every other
-directory. .git (version-control metadata), __pycache__, and target (Cargo build
-output) are not walked; a key that is part of the tree is still seen in the
-working files. Public keys and signatures inside receipts are not private key
-fields and are not exceptions.
+directory. .git (version-control metadata), __pycache__, target (Cargo build
+output), .venv (local virtualenv) and node_modules (local Node install) are not
+walked; a key that is part of the tree is still seen in the working files.
+Public keys and signatures inside receipts are not private key fields and are
+not exceptions.
 
 Usage: python3 tools/scan_private_keys.py [ROOT]
 Exit 0 when nothing is found, 1 when something is.
 """
 import json, os, sys
 
-SKIP_DIR_NAMES = {".git", "__pycache__", "target"}
+SKIP_DIR_NAMES = {".git", "__pycache__", "target", ".venv", "node_modules"}
 PRIVATE_KEY_FIELDS = {"privkey", "pq_privkey"}
 
 def _pem_private_banners():

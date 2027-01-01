@@ -8,6 +8,39 @@ body:
       value: |
         Do not report an unfixed security problem in a public issue.
         Follow SECURITY.md instead.
+        Do not paste private keys, passwords, or tokens.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Package version or commit SHA. For example v0.6.1 or e4481c71.
+      placeholder: v0.6.1
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      description: The exact command that failed.
+      placeholder: python3 tools/botvow.py verify receipt.json
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Full output
+      description: Paste the full command output, including any [BV-…] error code.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS
+      description: Operating system and version. For example Ubuntu 24.04 or macOS 15.
+      placeholder: Ubuntu 24.04
+    validations:
+      required: true
   - type: textarea
     id: summary
     attributes:
@@ -16,42 +49,8 @@ body:
     validations:
       required: true
   - type: textarea
-    id: reproduce
-    attributes:
-      label: Steps to reproduce
-      description: Commands, inputs, and the receipt or file names involved. Do not paste private keys.
-    validations:
-      required: true
-  - type: textarea
     id: expected
     attributes:
       label: Expected result
-    validations:
-      required: true
-  - type: textarea
-    id: actual
-    attributes:
-      label: Actual result
-    validations:
-      required: true
-  - type: input
-    id: version
-    attributes:
-      label: Package or commit
-      description: For example v0.6.1 or a commit SHA.
-    validations:
-      required: true
-  - type: dropdown
-    id: implementation
-    attributes:
-      label: Implementation
-      options:
-        - Python
-        - Go
-        - Rust
-        - Node / Browser
-        - WASM
-        - GitHub Action
-        - Other
     validations:
       required: true
