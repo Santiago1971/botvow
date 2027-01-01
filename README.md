@@ -256,7 +256,7 @@ Anyone can also check a receipt or a purchase mandate in the browser at [https:/
 Fuzz and adversarial checks: [`SECURITY.md`](SECURITY.md). Go: `go test -fuzz=FuzzVerify` and `go test -fuzz=FuzzCanonicalize` in [`go/botvow`](go/botvow/). Python and Node: `python3 -m pytest tests/test_adversarial.py` and `node --test tests/test_adversarial.mjs`.
 
 ### Verify receipts in GitHub Actions
-Any repository can verify BotVow receipt chains and a `purchase_mandate` + `purchase_result` pair in one workflow step. The root composite action [`action.yml`](action.yml) runs the offline Node.js verifier in [`js/botvow.mjs`](js/botvow.mjs) and needs Node 20+ on the runner. No extra Node packages, no Python install, no network call, no central server. Pin the action to a full commit SHA.
+Any repository can verify BotVow receipt chains and a `purchase_mandate` + `purchase_result` pair in one workflow step. The root composite action [`action.yml`](action.yml) runs the offline Node.js verifier in [`js/botvow.mjs`](js/botvow.mjs) and needs Node 20+ on the runner. No extra Node packages, no Python install, no network call, no central server. Pin the action to a full commit SHA. Inputs, outputs, and a copy-paste workflow: [`docs/github-action.md`](docs/github-action.md).
 
 ```yaml
 - uses: Santiago1971/botvow@<full-commit-sha>  # v0.6.x

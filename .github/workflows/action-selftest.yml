@@ -1,5 +1,7 @@
 # Self-test of the root composite action against committed sample receipts.
 # Does not rename or replace the required jobs in test.yml.
+# The documented snippet lives in docs/github-action.md. This job runs the
+# same inputs and reads the same outputs, with uses: ./ on this checkout.
 name: Action self-test
 
 on:
@@ -20,6 +22,33 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Documented snippet matches action.yml
+        run: python3 -m unittest tests.test_github_action_docs
+      - name: Documented snippet
+        id: documented
+        uses: ./
+        with:
+          files: examples/action/valid.json
+          strict: "true"
+      - name: Read documented snippet outputs
+        env:
+          VALID: ${{ steps.documented.outputs.valid }}
+          CHECKED: ${{ steps.documented.outputs.checked }}
+          SUMMARY: ${{ steps.documented.outputs.summary }}
+          VERIFIED: ${{ steps.documented.outputs.verified }}
+          REJECTED: ${{ steps.documented.outputs.rejected }}
+        run: |
+          set -euo pipefail
+          echo "valid=${VALID} checked=${CHECKED} verified=${VERIFIED} rejected=${REJECTED}"
+          echo "${SUMMARY}"
+          if [ "${VALID}" != "true" ] || [ "${CHECKED}" != "1" ] || [ "${VERIFIED}" != "1" ] || [ "${REJECTED}" != "0" ]; then
+            echo "documented snippet outputs did not match a valid receipt"
+            exit 1
+          fi
+          test -n "${SUMMARY}"
       - name: Verify valid sample receipt
         id: valid
         uses: ./
@@ -56,3 +85,32 @@ jobs:
             exit 1
           fi
           echo "tampered receipt failed as expected"
+      - name: Documented trusted-keys example
+        id: documented_trust
+        uses: ./
+        with:
+          files: examples/action/valid.json
+          trusted-keys: examples/action
+          strict: "true"
+      - name: Documented mandate example
+        id: documented_mandate
+        uses: ./
+        with:
+          mandate: docs/verify/examples/mandate-valid.json
+          result: docs/verify/examples/mandate-result-valid.json
+          strict: "true"
+      - name: Read mandate example outputs
+        env:
+          TRUST_VALID: ${{ steps.documented_trust.outputs.valid }}
+          VALID: ${{ steps.documented_mandate.outputs.valid }}
+          REJECTED: ${{ steps.documented_mandate.outputs.rejected }}
+        run: |
+          set -euo pipefail
+          if [ "${TRUST_VALID}" != "true" ]; then
+            echo "expected the documented trusted-keys example to pass"
+            exit 1
+          fi
+          if [ "${VALID}" != "true" ] || [ "${REJECTED}" != "0" ]; then
+            echo "expected the documented mandate pair to pass"
+            exit 1
+          fi

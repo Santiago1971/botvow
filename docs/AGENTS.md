@@ -104,6 +104,8 @@ python3 tools/botvow.py check-ref receipt.json mandate.json
 
 When the two keys are on different machines, use `--peer their.pub.json`, send the receipt to the other party, and have them run `sign` (or `create_vow` with their `key_paths` and `receipt_path`). See `examples/two-agents/run.sh`.
 
+GitHub Action **BotVow Verify** checks receipt chains and purchase-mandate pairs offline in CI. Inputs, outputs and a copy-paste workflow: [docs/github-action.md](https://github.com/Santiago1971/botvow/blob/main/docs/github-action.md).
+
 ## External verifier challenge
 
 Write an independent verifier outside `Santiago1971/*` and run it over the 38 published vectors. Instructions: [docs/challenge/README.md](https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md). Implementer's guide (INFORMATIVE; SPEC.md wins): [docs/implementers-guide.md](https://github.com/Santiago1971/botvow/blob/main/docs/implementers-guide.md). Plug in a verifier with `python3 docs/challenge/check.py --verifier COMMAND`. Public issue: [https://github.com/Santiago1971/botvow/issues/111](https://github.com/Santiago1971/botvow/issues/111).

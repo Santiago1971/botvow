@@ -2,7 +2,7 @@
 
 Copyright (c) 2026 Helder Manuel Viana and BotVow contributors. This note is CC BY 4.0 (LICENSE-docs).
 
-This page is the maintainer checklist for publishing the Node package `botvow`. It does **not** publish anything. Do not run `npm publish` from a laptop as part of this checklist unless the GitHub Actions path below cannot run. Do not create tokens in this repository.
+This page is the maintainer checklist for publishing the Node package `botvow`. It does **not** publish anything. The first publish of `botvow` 0.6.1 is a local step on the maintainer's Mac. Later publishes go through GitHub Actions with npm Trusted Publishing (OIDC). Do not create or store an npm token in GitHub.
 
 Package version: **0.6.1**, kept in sync with [`pyproject.toml`](../../pyproject.toml). Receipt wire formats botvow/0.1, botvow/0.2 and botvow/0.3 are unchanged.
 
@@ -15,37 +15,41 @@ As of 1 January 2027, [https://registry.npmjs.org/botvow](https://registry.npmjs
 - CLI bins: [`js/cli.mjs`](../../js/cli.mjs) (`botvow verify`, `inspect`, `demo`) and [`js/cli-verify.mjs`](../../js/cli-verify.mjs).
 - Tarball allowlist: [`js/npm-pack-allowlist.txt`](../../js/npm-pack-allowlist.txt). The pack includes the vendored `@noble/post-quantum` 0.7.1 copy and its MIT LICENSE files. [`NOTICE`](../../NOTICE) records that attribution.
 - Dry-run CI: [`.github/workflows/npm-pack.yml`](../../.github/workflows/npm-pack.yml).
-- Publish workflow: [`.github/workflows/npm-publish.yml`](../../.github/workflows/npm-publish.yml). It runs only on `workflow_dispatch`. A GitHub Release trigger is present and commented out.
+- Publish workflow: [`.github/workflows/npm-publish.yml`](../../.github/workflows/npm-publish.yml). It runs only on `workflow_dispatch`, uses npm Trusted Publishing (OIDC) only, and is for publishes **after** the package exists. A GitHub Release trigger is present and commented out.
 
 Local dry-run, from a clone, with Node 20+:
 
 ```bash
 node tools/check_npm_pack.mjs
+npm pack --dry-run
 ```
 
-That command packs the tarball, checks the allowlist, installs the tarball in a temp directory, and runs `npx --no-install botvow verify` on three conformance receipts. It does not publish.
+That pack check packs the tarball, checks the allowlist, installs the tarball in a temp directory, and runs `npx --no-install botvow verify` on three conformance receipts. It does not publish.
 
 ## When to publish
 
-After **02/01/2027 19:30**, a maintainer can publish in one GitHub Actions run. Do this only after `main` contains this checklist and the publish workflow.
+After **02/01/2027 19:30 Lisbon**, the maintainer can publish `botvow` 0.6.1 locally. Do this only after `main` contains this checklist and the publish workflow, and after that merged `main` SHA is green.
 
-## Two authentication paths
+## Authentication plan
 
-Preferred path: **npm Trusted Publishing (OIDC)**. The workflow job has `id-token: write`. No long-lived token is stored in the repository.
+1. **First publish (0.6.1):** local, on the maintainer's Mac, from a clean checkout in `~/BotVow-npm`. Log in with `npm login --auth-type=web` (browser + Touch ID / passkey), then `npm publish --access public`.
+2. **After the package exists:** configure npm Trusted Publishing (OIDC) for `Santiago1971/botvow` and workflow `npm-publish.yml`.
+3. **Later publishes:** run that workflow. It uses OIDC and attaches provenance.
 
-Fallback path: GitHub Actions secret `NPM_TOKEN`. The workflow reads that secret if it is present.
+A local publish cannot attach npm provenance. Provenance needs a CI OIDC identity. Say so on the first package page if asked: 0.6.1 will not show a provenance badge. Later versions published by `npm-publish.yml` will.
 
-npm Trusted Publishing is configured on an existing package page. npm has no pending-publisher step for a name that still returns 404, so the **first** publish of `botvow` may need `NPM_TOKEN`. Later publishes can use OIDC only.
+`package.json` sets `publishConfig.provenance` to `true` for those later CI publishes. If the local `npm publish --access public` refuses because npm cannot generate provenance on this Mac, run `npm publish --access public --provenance=false` once for 0.6.1.
 
 Trusted Publishing needs npm CLI 11.5.1 or later and Node 22.14.0 or later. The publish workflow installs `npm@11.21.3` on Node 24.
 
 New trusted-publisher configs created after 3 September 2026 default to `npm stage publish` only. Enable the allowed action **npm publish** or the workflow will fail.
 
-A new trusted-publisher config expires if its first successful publish does not happen within 2 days.
+A new trusted-publisher config expires if its first successful publish does not happen within 2 days. Configure it after 0.6.1 is on the registry, then run the workflow for the next version when that version is ready.
 
-## Tomorrow: first publish
+## First publish: local, on the maintainer's Mac
 
 1. Confirm `main` is green, including `npm pack dry-run`, Docs commands, CodeQL, and the five required jobs.
+
 2. Confirm versions match:
 
    ```bash
@@ -62,44 +66,102 @@ A new trusted-publisher config expires if its first successful publish does not 
 
    A 404 is expected before the first publish. If a version already exists, stop.
 
-4. Log in to [https://www.npmjs.com](https://www.npmjs.com) as the maintainer who owns the `botvow` name. This repository does not create the account.
+4. Record the merged `main` SHA and make a clean checkout in `~/BotVow-npm`:
 
-5. First-publish authentication, pick one:
-   - **Token fallback (likely needed while the name is unpublished):** create a granular npm token with publish rights for `botvow`. In GitHub, open Santiago1971/botvow → Settings → Secrets and variables → Actions, and add secret `NPM_TOKEN`. Do not paste the token into a commit, issue, or chat.
-   - **Trusted Publishing:** if npmjs.com already lets you attach a publisher to the unpublished name, use step 6 now. Otherwise publish once with the token, then do step 6 for later versions.
+   ```bash
+   MERGED_SHA=$(git ls-remote https://github.com/Santiago1971/botvow.git refs/heads/main | awk '{print $1}')
+   echo "${MERGED_SHA}"
+   git clone https://github.com/Santiago1971/botvow.git ~/BotVow-npm
+   cd ~/BotVow-npm
+   git checkout "${MERGED_SHA}"
+   git status
+   git rev-parse HEAD
+   ```
 
-6. After the package exists, open the `botvow` package on npmjs.com → Settings → Trusted Publisher → GitHub Actions:
+   `HEAD` must equal the merged `main` SHA. The working tree must be clean.
+
+5. Use Node 20 or later. Install lockfile packages only if `node_modules` is missing:
+
+   ```bash
+   node -v
+   npm -v
+   npm ci
+   ```
+
+   `npm ci` is needed only when the checkout has no `node_modules`. The pack check itself has no runtime dependencies.
+
+6. Dry-run the tarball:
+
+   ```bash
+   node tools/check_npm_pack.mjs
+   npm pack --dry-run
+   ```
+
+   The pack check must print `NPM PACK CHECK OK`, `VERIFY OK` and `REJECTED`.
+
+7. Log in to npm from this Mac. Use the browser login (Touch ID / passkey). This repository does not create the npm account.
+
+   ```bash
+   npm login --auth-type=web
+   npm whoami
+   ```
+
+   `npm whoami` must print the maintainer account that will own `botvow`.
+
+8. Publish 0.6.1 from that clean checkout:
+
+   ```bash
+   npm publish --access public
+   ```
+
+   This local publish has no provenance.
+
+9. Verify the published package:
+
+   ```bash
+   npm view botvow
+   npm view botvow name version license dist.tarball
+   ```
+
+   Version 0.6.1 must be listed. A missing provenance badge is expected for this first local publish.
+
+10. Verify the CLI from a clean directory, outside this clone:
+
+    ```bash
+    mkdir /tmp/botvow-npm-smoke && cd /tmp/botvow-npm-smoke
+    npm init -y
+    npm install botvow@0.6.1
+    npx --no-install botvow verify /path/to/BotVow-npm/conformance/vectors/v01-valid-sealed.json
+    npx --no-install botvow verify /path/to/BotVow-npm/conformance/vectors/v03-valid-sealed-refs.json
+    npx --no-install botvow demo
+    ```
+
+    The valid receipts must print `VERIFY OK`. `demo` must print `VERIFY OK` and then `REJECTED`.
+
+## After the package exists: Trusted Publishing
+
+Do this only after `npm view botvow` shows 0.6.1.
+
+1. Open the `botvow` package on [https://www.npmjs.com](https://www.npmjs.com) → Settings → Trusted Publisher → GitHub Actions:
    - Organization or user: `Santiago1971`
    - Repository: `botvow`
    - Workflow filename: `npm-publish.yml`
    - Environment name: leave empty
    - Allowed actions: enable **npm publish**
 
-7. In GitHub, open Actions → **Publish to npm** → Run workflow. Set `confirm` to `0.6.1`. The workflow refuses to run if `confirm` does not match `package.json`, or if `botvow@0.6.1` is already on the registry.
+2. Later versions: in GitHub, open Actions → **Publish to npm** → Run workflow. Set `confirm` to the `package.json` version. The workflow refuses to run if `confirm` does not match `package.json`, or if that version is already on the registry. It publishes with `npm publish --provenance --access public` using OIDC only.
 
-8. Verify the published package:
-
-   ```bash
-   npm view botvow name version license dist.tarball
-   npm view botvow@0.6.1 dist.attestations.provenance.predicateType
-   ```
-
-   The provenance predicate should be `https://slsa.dev/provenance/v1`. On the npm package page, version 0.6.1 should show the provenance badge.
-
-9. Verify the CLI from a clean directory, outside this clone:
+3. After a workflow publish, check provenance:
 
    ```bash
-   mkdir /tmp/botvow-npm-smoke && cd /tmp/botvow-npm-smoke
-   npm init -y
-   npm install botvow@0.6.1
-   npx --no-install botvow verify /path/to/botvow/conformance/vectors/v01-valid-sealed.json
-   npx --no-install botvow verify /path/to/botvow/conformance/vectors/v03-valid-sealed-refs.json
-   npx --no-install botvow demo
+   npm view botvow@VERSION dist.attestations.provenance.predicateType
    ```
 
-   The valid receipts must print `VERIFY OK`. `demo` must print `VERIFY OK` and then `REJECTED`.
+   The provenance predicate should be `https://slsa.dev/provenance/v1`. On the npm package page, that later version should show the provenance badge.
 
-10. After provenance is visible, remove `NPM_TOKEN` from GitHub secrets if Trusted Publishing works. On npmjs.com, prefer "Require two-factor authentication and disallow tokens" once OIDC publishes succeed.
+4. On npmjs.com, prefer "Require two-factor authentication and disallow tokens" once OIDC publishes succeed.
+
+Do not create or store an npm token in GitHub. Do not add a GitHub Actions secret for npm publish.
 
 ## Follow-up PR: enable visible npm lines
 
@@ -190,7 +252,7 @@ Do not relax those tests in the publish-readiness PR.
 
 ## Later: publish on GitHub Release tags
 
-After the first npm publish succeeds, a later change can uncomment the `release: published` trigger in [`.github/workflows/npm-publish.yml`](../../.github/workflows/npm-publish.yml). The workflow already refuses a `v*` tag whose version does not match `package.json`, and it already refuses a version that is already on npm. Keep `workflow_dispatch` as the manual path.
+After Trusted Publishing works, a later change can uncomment the `release: published` trigger in [`.github/workflows/npm-publish.yml`](../../.github/workflows/npm-publish.yml). The workflow already refuses a `v*` tag whose version does not match `package.json`, and it already refuses a version that is already on npm. Keep `workflow_dispatch` as the manual path.
 
 ## Limits
 

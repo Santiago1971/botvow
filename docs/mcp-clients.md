@@ -107,4 +107,4 @@ From a clone:
 }
 ```
 
-Policy: [POLICY.md](../POLICY.md). Tool arguments: [AGENTS.md](../AGENTS.md).
+Policy: [POLICY.md](../POLICY.md). Tool arguments: [AGENTS.md](../AGENTS.md). Verify a saved receipt in CI with the BotVow Verify action: [docs/github-action.md](github-action.md).

@@ -72,6 +72,12 @@ test("action.yml is a composite action that runs action/verify.mjs via env input
   assert.match(yml, /INPUT_STRICT:\s*\$\{\{ inputs\.strict \}\}/);
   assert.match(yml, /INPUT_TRUSTED_KEYS:\s*\$\{\{ inputs\.trusted-keys \}\}/);
   assert.match(yml, /trusted-keys:/);
+  assert.match(yml, /icon:\s*check-circle/);
+  assert.match(yml, /color:\s*green/);
+  assert.match(yml, /^name:\s*BotVow Verify$/m);
+  const description = /^description:\s*(.+)$/m.exec(yml);
+  assert.ok(description, "action.yml needs a description");
+  assert.ok(description[1].trim().length < 125, "Marketplace description must be under 125 characters");
   assert.doesNotMatch(yml, /run:.*\$\{\{\s*inputs\./);
   const script = fs.readFileSync(SCRIPT, "utf8");
   assert.match(script, /verifyReceipt/);
