@@ -4,6 +4,8 @@
 
 <!-- mcp-name: io.github.Santiago1971/botvow -->
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-santiago1971-botvow-547eea00/badge.svg)](https://www.tensorblock.co/mcp/servers/github-santiago1971-botvow-547eea00)
+
 [![Santiago1971/botvow MCP server](https://glama.ai/mcp/servers/Santiago1971/botvow/badges/score.svg)](https://glama.ai/mcp/servers/Santiago1971/botvow)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Santiago1971/botvow/badge)](https://scorecard.dev/viewer/?uri=github.com/Santiago1971/botvow)
 
