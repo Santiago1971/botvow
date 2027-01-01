@@ -111,6 +111,8 @@ jobs:
         run: node tests/test_playground_interop.mjs
       - name: GitHub Action CLI tests
         run: node tests/test_github_action.mjs
+      - name: Generated BV error table is current
+        run: python3 tools/gen_errors_json.py --check && python3 -m unittest tests.test_error_codes_json tests.test_error_codes_cross
       - name: Node CLI tests
         run: node tests/test_node_cli.mjs
       - name: Shared trust-store lifecycle vectors (Python and Node)

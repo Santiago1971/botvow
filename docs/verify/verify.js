@@ -5,6 +5,7 @@
 import { initLang } from "/js/i18n.js?v=20261229d";
 import { STRINGS } from "/js/strings.js?v=20261230b";
 import { checkMandate, inspectReceipt, webCryptoSupport } from "/js/botvow-browser.mjs";
+import { renderErrorList } from "/js/error-ui.mjs";
 import { flipJsonText } from "/verify/tamper.mjs";
 import { bindPlayground, initPlayground } from "/verify/playground.mjs?v=20261229d";
 import { loadWasmEngine } from "/verify/wasm-engine.mjs";
@@ -142,9 +143,7 @@ function renderReceipt(report, title) {
     }));
   }
   if (report.errors && report.errors.length) {
-    const ul = el("ul", { class: "errors" });
-    for (const err of report.errors) ul.append(el("li", { text: err }));
-    box.append(ul);
+    box.append(renderErrorList(report.errors, L));
   }
   if (report.parties && report.parties.length) {
     box.append(el("h3", { text: L.tr("verify.parties") }));
@@ -205,9 +204,7 @@ function renderMandate(checked, mandateReport, resultReport) {
     el("span", { class: "badge " + (checked.ok ? "pass" : "fail"), text: checked.ok ? "PASS" : "FAIL" }),
   ]));
   if (checked.errors && checked.errors.length) {
-    const ul = el("ul", { class: "errors" });
-    for (const err of checked.errors) ul.append(el("li", { text: err }));
-    box.append(ul);
+    box.append(renderErrorList(checked.errors, L));
   }
   const details = checked.mandate || { mandates: [], results: [] };
   if (details.mandates.length || details.results.length) {
@@ -406,6 +403,13 @@ $("resultFile").addEventListener("change", async () => {
 });
 document.querySelectorAll("[data-example]").forEach((btn) => {
   btn.addEventListener("click", () => loadExample(btn.dataset.example));
+});
+document.querySelectorAll(".langs a[data-lang]").forEach((a) => {
+  a.addEventListener("click", () => {
+    setTimeout(() => {
+      if (!$("resultado").hidden) runVerify();
+    }, 0);
+  });
 });
 
 bindPlayground();

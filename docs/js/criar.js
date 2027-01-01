@@ -6,6 +6,8 @@
 import { initLang } from './i18n.js?v=20261229c';
 import { STRINGS } from './strings.js?v=20261230a';
 import { verifyReceipt } from './verify.js?v=20261208c';
+import { inspectReceipt } from './botvow-browser.mjs';
+import { renderErrorList } from './error-ui.mjs';
 
 const L = initLang({ storageKey: 'botvow-lang', origin: 'https://botvow.org', path: '/criar/', strings: STRINGS });
 const $ = (id) => document.getElementById(id);
@@ -82,20 +84,48 @@ async function create() {
 
 async function verifyJson() {
   let log;
-  try { log = JSON.parse($('json').value); } catch { return show(false, L.tr('criar.jsonInvalido')); }
+  try { log = JSON.parse($('json').value); } catch {
+    clearVerifyErrors();
+    const box = $('verifyErrors');
+    if (box) box.append(renderErrorList(['malformed JSON'], L));
+    return show(false, L.tr('criar.jsonInvalido'));
+  }
   const r = await verifyReceipt(log);
   lastResult = r;
   renderV03(r);
-  if (r.ok && Array.isArray(r.revocations)) return show(true, L.tr('criar.okV3', { impl: implText(r.pq) }));
-  if (r.ok && r.pq) return show(true, L.tr('criar.okV2', { impl: implText(r.pq) }));
-  if (r.ok) return show(true, L.tr('criar.ok'));
-  if (r.code === 'unknown_spec') return show(false, L.tr('criar.specDesconhecida', { v: r.detail }));
-  if (r.code === 'unknown_alg') return show(false, L.tr('criar.algDesconhecido', { v: r.detail }));
-  if (r.code === 'downgrade') return show(false, L.tr('criar.downgrade'));
-  if (r.code === 'mixed_spec') return show(false, L.tr('criar.misturado', { v: r.detail }));
-  if (r.code === 'hybrid_incomplete') return show(false, L.tr('criar.hibridoIncompleto', { v: r.detail }));
-  if (r.code === 'pq_unavailable') return show(false, L.tr('criar.pqIndisponivel'));
-  show(false, L.tr('criar.falhou'));
+  if (r.ok && Array.isArray(r.revocations)) { clearVerifyErrors(); return show(true, L.tr('criar.okV3', { impl: implText(r.pq) })); }
+  if (r.ok && r.pq) { clearVerifyErrors(); return show(true, L.tr('criar.okV2', { impl: implText(r.pq) })); }
+  if (r.ok) {
+    clearVerifyErrors();
+    return show(true, L.tr('criar.ok'));
+  }
+  if (r.code === 'unknown_spec') show(false, L.tr('criar.specDesconhecida', { v: r.detail }));
+  else if (r.code === 'unknown_alg') show(false, L.tr('criar.algDesconhecido', { v: r.detail }));
+  else if (r.code === 'downgrade') show(false, L.tr('criar.downgrade'));
+  else if (r.code === 'mixed_spec') show(false, L.tr('criar.misturado', { v: r.detail }));
+  else if (r.code === 'hybrid_incomplete') show(false, L.tr('criar.hibridoIncompleto', { v: r.detail }));
+  else if (r.code === 'pq_unavailable') show(false, L.tr('criar.pqIndisponivel'));
+  else show(false, L.tr('criar.falhou'));
+  await showVerifyErrors(log);
+}
+
+function clearVerifyErrors() {
+  const box = $('verifyErrors');
+  if (box) box.replaceChildren();
+}
+
+async function showVerifyErrors(log) {
+  const box = $('verifyErrors');
+  if (!box) return;
+  box.replaceChildren();
+  try {
+    const report = await inspectReceipt(log);
+    if (!report.ok && report.errors && report.errors.length) {
+      box.append(renderErrorList(report.errors, L));
+    }
+  } catch {
+    /* keep the existing criar status line if the shared verifier cannot run */
+  }
 }
 
 let lastResult = null;
@@ -179,7 +209,12 @@ $('v03file').addEventListener('change', async () => {
     : L.tr('criar.refsMiss');
 });
 document.querySelectorAll('.langs a[data-lang]').forEach((a) => {
-  a.addEventListener('click', () => setTimeout(() => renderV03(lastResult), 0));
+  a.addEventListener('click', () => setTimeout(() => {
+    renderV03(lastResult);
+    if (lastResult && !lastResult.ok) {
+      try { showVerifyErrors(JSON.parse($('json').value)); } catch { /* keep the current error list */ }
+    }
+  }, 0));
 });
 // Shortcuts: /criar/?demo (0.1), /criar/?demo=v02 (0.2), /criar/?demo=v03 (0.3).
 const demo = new URLSearchParams(location.search).get('demo');

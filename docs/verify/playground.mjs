@@ -10,6 +10,7 @@ import {
   payloadSha256,
 } from "/js/botvow-sign-browser.mjs?v=20261229d";
 import { inspectReceipt } from "/js/botvow-browser.mjs?v=20261229d";
+import { appendErrorItem } from "/js/error-ui.mjs";
 import { loadWasmEngine } from "/verify/wasm-engine.mjs";
 import { flipJsonText } from "/verify/tamper.mjs";
 
@@ -89,11 +90,7 @@ function paintReport(report) {
   if (report.errors && report.errors.length) {
     const ul = document.createElement("ul");
     ul.className = "errors";
-    for (const err of report.errors) {
-      const li = document.createElement("li");
-      li.textContent = err;
-      ul.append(li);
-    }
+    for (const err of report.errors) appendErrorItem(ul, err, L);
     box.append(ul);
   }
 }

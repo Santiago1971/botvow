@@ -64,6 +64,7 @@ import {
   utf8,
   withoutHash,
 } from "./botvow-shared.mjs";
+import { attachCodes } from "./errors.mjs";
 
 export {
   KNOWN_SPECS,
@@ -585,7 +586,7 @@ export async function checkMandate(mandateReceipt, resultReceipt, options = {}, 
     resultReceipt = undefined;
   }
   const logs = coerceLogs(mandateReceipt, resultReceipt);
-  if (!logs.length) return { ok: false, errors: ["no receipt"] };
+  if (!logs.length) return attachCodes({ ok: false, errors: ["no receipt"] });
   const errors = [];
   const multi = logs.length > 1;
   const verified = [];
@@ -597,7 +598,7 @@ export async function checkMandate(mandateReceipt, resultReceipt, options = {}, 
   }
   errors.push(...mandateRuleErrors(logs));
   const uniq = unique(errors);
-  return { ok: uniq.length === 0, errors: uniq, receipts: verified, mandate: mandateDetails(logs) };
+  return attachCodes({ ok: uniq.length === 0, errors: uniq, receipts: verified, mandate: mandateDetails(logs) });
 }
 
 async function fingerprint(raw, subtle) {

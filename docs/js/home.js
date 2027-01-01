@@ -5,6 +5,7 @@
 import { initLang } from './i18n.js?v=20261229c';
 import { STRINGS } from './strings.js?v=20270101a';
 import { inspectReceipt, webCryptoSupport } from './botvow-browser.mjs';
+import { appendErrorItem } from './error-ui.mjs';
 import { flipJsonText } from '../verify/tamper.mjs';
 
 const L = initLang({
@@ -43,11 +44,7 @@ async function verifyCurrent() {
     if (!report.ok && report.errors && report.errors.length) {
       const ul = document.createElement('ul');
       ul.className = 'errors';
-      for (const err of report.errors) {
-        const li = document.createElement('li');
-        li.textContent = err;
-        ul.append(li);
-      }
+      for (const err of report.errors) appendErrorItem(ul, err, L);
       $('demoErrors').append(ul);
     }
   } catch (err) {
@@ -91,6 +88,9 @@ async function resetAndVerify() {
   await verifyCurrent();
 }
 
+document.querySelectorAll('.langs a[data-lang]').forEach((a) => {
+  a.addEventListener('click', () => setTimeout(() => { if (currentText) verifyCurrent(); }, 0));
+});
 $('demoFlip').addEventListener('click', () => flipAndVerify());
 $('demoReset').addEventListener('click', () => resetAndVerify());
 $('demoJson').addEventListener('input', async () => {

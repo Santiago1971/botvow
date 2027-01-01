@@ -12,6 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { verifyReceipt } from "./botvow.mjs";
+import { attachCodes, formatError } from "./errors.mjs";
 import { createSealedReceipt, generateParty } from "./botvow-sign.mjs";
 import { applyTrustStore, isTrustPolicyError, loadTrustStore, publicKeyFingerprint } from "./trust.mjs";
 
@@ -81,13 +82,17 @@ function verifyOne(filePath, store) {
   try {
     receipt = loadJson(filePath);
   } catch (err) {
-    return {
+    const raw = String(err && err.message ? err.message : err);
+    const reason = /ENOENT|no such file/i.test(raw)
+      ? `${filePath}: not found`
+      : `malformed JSON (${raw})`;
+    return attachCodes({
       file: filePath,
       ok: false,
-      errors: [String(err && err.message ? err.message : err)],
+      errors: [reason],
       head: null,
       spec: null,
-    };
+    });
   }
   const result = applyTrustStore(verifyReceipt(receipt), receipt, store);
   return { file: filePath, receipt, ...result };
@@ -95,15 +100,18 @@ function verifyOne(filePath, store) {
 
 function printVerify(result, jsonOut) {
   if (jsonOut) {
+    const coded = attachCodes(result);
     const payload = {
-      ok: Boolean(result.ok),
-      errors: result.errors || [],
-      head: result.head || null,
-      spec: result.spec || null,
+      ok: Boolean(coded.ok),
+      errors: coded.errors || [],
+      head: coded.head || null,
+      spec: coded.spec || null,
+      code: coded.ok ? null : (coded.code || null),
+      codes: coded.ok ? [] : (coded.codes || []),
     };
-    if (result.error) {
-      payload.error = result.error;
-      payload.reason = result.reason || result.error;
+    if (coded.error) {
+      payload.error = coded.error;
+      payload.reason = coded.reason || coded.error;
     }
     process.stdout.write(JSON.stringify(payload, null, 2) + "\n");
     return result.ok ? 0 : 1;
@@ -111,7 +119,7 @@ function printVerify(result, jsonOut) {
   if (!result.ok) {
     process.stdout.write("REJECTED\n");
     if (isTrustPolicyError(result.error)) process.stdout.write(result.error + "\n");
-    for (const err of result.errors || []) process.stdout.write(" - " + err + "\n");
+    for (const err of result.errors || []) process.stdout.write(" - " + formatError(err) + "\n");
     return 1;
   }
   process.stdout.write("VERIFY OK\n");
@@ -143,14 +151,19 @@ function cmdVerify(args) {
       total: results.length,
       valid,
       rejected: results.length - valid,
-      results: results.map((row) => ({
-        file: row.file,
-        ok: Boolean(row.ok),
-        errors: row.errors || [],
-        head: row.head || null,
-        spec: row.spec || null,
-        error: row.error || undefined,
-      })),
+      results: results.map((row) => {
+        const coded = attachCodes(row);
+        return {
+          file: coded.file,
+          ok: Boolean(coded.ok),
+          errors: coded.errors || [],
+          head: coded.head || null,
+          spec: coded.spec || null,
+          error: coded.error || undefined,
+          code: coded.ok ? null : (coded.code || null),
+          codes: coded.ok ? [] : (coded.codes || []),
+        };
+      }),
     }, null, 2) + "\n");
   } else {
     process.stdout.write(`BATCH ${results.length} files: ${valid} valid, ${results.length - valid} rejected\n`);
@@ -159,7 +172,7 @@ function cmdVerify(args) {
       else {
         process.stdout.write(`REJECTED   ${row.file}\n`);
         if (isTrustPolicyError(row.error)) process.stdout.write(row.error + "\n");
-        for (const err of row.errors || []) process.stdout.write(" - " + err + "\n");
+        for (const err of row.errors || []) process.stdout.write(" - " + formatError(err) + "\n");
       }
     }
   }
@@ -195,6 +208,8 @@ function inspectReceipt(filePath, store) {
     errors: verified.errors || [],
     error: verified.error || undefined,
     reason: verified.reason || undefined,
+    code: verified.ok ? null : (verified.code || null),
+    codes: verified.ok ? [] : (verified.codes || []),
   };
 }
 
@@ -205,7 +220,7 @@ function cmdInspect(args) {
   }
   const filePath = args._[0];
   if (!fs.existsSync(filePath)) {
-    process.stderr.write(`error: ${filePath}: not found\n`);
+    process.stderr.write(formatError(`${filePath}: not found`) + "\n");
     return 1;
   }
   let report;
@@ -233,7 +248,7 @@ function cmdInspect(args) {
     }
     process.stdout.write(report.status + "\n");
     process.stdout.write(`valid ${report.valid}\n`);
-    for (const err of report.errors) process.stdout.write(" - " + err + "\n");
+    for (const err of report.errors) process.stdout.write(" - " + formatError(err) + "\n");
     if (isTrustPolicyError(report.error)) process.stdout.write(report.error + "\n");
   }
   if (args.trustedKeys && isTrustPolicyError(report.error)) return 1;

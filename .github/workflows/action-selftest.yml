@@ -74,6 +74,7 @@ jobs:
         env:
           TAMPERED_OUTCOME: ${{ steps.tampered.outcome }}
           TAMPERED_REJECTED: ${{ steps.tampered.outputs.rejected }}
+          TAMPERED_SUMMARY: ${{ steps.tampered.outputs.summary }}
         run: |
           set -euo pipefail
           if [ "${TAMPERED_OUTCOME}" != "failure" ]; then
@@ -82,6 +83,11 @@ jobs:
           fi
           if [ "${TAMPERED_REJECTED}" != "1" ]; then
             echo "expected rejected=1 for the tampered receipt, got ${TAMPERED_REJECTED}"
+            exit 1
+          fi
+          echo "${TAMPERED_SUMMARY}"
+          if [[ "${TAMPERED_SUMMARY}" != *"[BV-ENTRY-HASH]"* ]]; then
+            echo "expected the tampered receipt summary to include [BV-ENTRY-HASH]"
             exit 1
           fi
           echo "tampered receipt failed as expected"

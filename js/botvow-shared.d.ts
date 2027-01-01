@@ -52,6 +52,10 @@ export interface VerifyResult {
   as_of_ts: string | null;
   /** entry_hash of the last verified entry in this copy. Same value as `head`. */
   head_hash: string | null;
+  /** First BV-* code when `ok` is false. `null` when verification passed. */
+  code?: string | null;
+  /** BV-* code for every reason in `errors`. Empty when verification passed. */
+  codes?: string[];
 }
 
 export interface CoverageBound {

@@ -18,6 +18,8 @@ IDENTICAL_COPIES = (
     ("js/botvow-shared.mjs", "docs/js/botvow-shared.mjs"),
     ("js/botvow-browser.mjs", "docs/js/botvow-browser.mjs"),
     ("js/botvow-sign-browser.mjs", "docs/js/botvow-sign-browser.mjs"),
+    ("js/errors.mjs", "docs/js/errors.mjs"),
+    ("js/errors.json", "docs/js/errors.json"),
     ("conformance/vectors/v01-valid-sealed.json", "docs/verify/examples/valid-chain.json"),
     ("conformance/vectors/v01-tampered-content.json", "docs/verify/examples/tampered-chain.json"),
     ("conformance/vectors/mandate-valid.json", "docs/verify/examples/mandate-valid.json"),
