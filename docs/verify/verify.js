@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Offline /verify page. Same-origin examples only. No uploads, no third-party scripts.
-import { initLang } from "/js/i18n.js?v=20261229d";
-import { STRINGS } from "/js/strings.js?v=20261230b";
+import { initLang } from "/js/i18n.js?v=20270101e";
+import { STRINGS } from "/js/strings.js?v=20270101e";
 import { checkMandate, inspectReceipt, webCryptoSupport } from "/js/botvow-browser.mjs";
 import { renderErrorList } from "/js/error-ui.mjs";
 import { flipJsonText } from "/verify/tamper.mjs";

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Homepage: language switcher plus an offline tamper demo of a real signed receipt.
-import { initLang } from './i18n.js?v=20261229c';
-import { STRINGS } from './strings.js?v=20270101a';
+import { initLang } from './i18n.js?v=20270101e';
+import { STRINGS } from './strings.js?v=20270101e';
 import { inspectReceipt, webCryptoSupport } from './botvow-browser.mjs';
 import { appendErrorItem } from './error-ui.mjs';
 import { flipJsonText } from '../verify/tamper.mjs';

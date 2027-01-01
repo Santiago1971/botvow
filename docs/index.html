@@ -28,7 +28,7 @@
 <meta name="twitter:title" content="BotVow — Um recibo que prova o que dois bots combinaram em teu nome">
 <meta name="twitter:description" content="Um recibo de código aberto (Apache-2.0) do que dois bots combinaram em teu nome.">
 <meta name="twitter:image" content="https://botvow.org/assets/botvow-social-preview.png?v=20261229c">
-<link rel="stylesheet" href="/css/base.css?v=20270101a">
+<link rel="stylesheet" href="/css/base.css?v=20270101e">
 <link rel="stylesheet" href="/css/tema-botvow.css?v=20261229c">
 </head>
 <body>
@@ -44,7 +44,7 @@
       <a href="/criar/" data-i18n="nav.create">Criar</a>
       <a href="/verify/" data-i18n="nav.verify">Verificar</a>
       <a href="/spec/" data-i18n="nav.spec">Spec</a>
-      <a href="https://github.com/Santiago1971/botvow" data-i18n="nav.github">GitHub</a>
+      <a href="https://github.com/Santiago1971/botvow" data-i18n="nav.github" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
     <div class="langs" role="group" aria-label="Língua" data-i18n-attr="aria-label:nav.langs">
       <a href="/?lang=pt" hreflang="pt-PT" lang="pt-PT" data-lang="pt" title="Português" aria-label="Português" aria-current="true">PT</a>
@@ -58,19 +58,6 @@
 
 <header id="conteudo" class="hero">
   <div>
-    <div class="hero-qs">
-      <h2 data-i18n="hero.qs.h2">Quickstart (60 segundos)</h2>
-      <pre><code>uvx botvow demo
-pip install botvow</code></pre>
-      <p class="small" data-i18n="hero.qs.note">Python 3.10 ou posterior. uvx precisa do uv. Sem uv: python3 -m venv .venv, activa o ambiente, pip install botvow, botvow demo. Se botvow não estiver no PATH: python3 -m botvow demo.</p>
-      <p><a href="https://github.com/Santiago1971/botvow/blob/main/examples/README.md" data-i18n="hero.qs.examples">Todos os exemplos: examples/README.md</a></p>
-      <p class="small" data-i18n-html="hero.qs.challenge">Desafio do verificador externo: <a href="https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md">instruções</a> · <a href="https://github.com/Santiago1971/botvow/issues/111">issue #111</a></p>
-      <!--
-      TODO: enable when botvow is published on npm
-      npx botvow demo
-      npm install botvow
-      -->
-    </div>
     <p class="eyebrow" data-i18n="hero.eyebrow">Código aberto (Apache-2.0). Sem conta.</p>
     <h1 data-i18n="hero.h1">Um recibo que prova o que dois bots combinaram em teu nome</h1>
     <p class="lead" data-i18n="hero.p">Quando o teu bot trata de um assunto com outro bot — uma encomenda, uma reserva, um prazo — o BotVow guarda um recibo assinado pelos dois. Qualquer pessoa pode verificá-lo depois, só com as chaves públicas.</p>
@@ -83,6 +70,8 @@ pip install botvow</code></pre>
       <li data-i18n="not.5">Não pára um agente em execução: uma revogação no registo não mata um processo vivo.</li>
     </ul>
     <p class="actions">
+      <a class="btn" href="#quickstart" data-i18n="hero.cta.try">Experimentar em 60 segundos</a>
+      <a class="btn ghost" href="https://github.com/Santiago1971/botvow" target="_blank" rel="noopener noreferrer" data-i18n="hero.cta.github">Ver no GitHub</a>
       <a class="btn" href="/criar/" data-i18n="cta">Criar um recibo</a>
       <a class="btn ghost" href="/verify/" data-i18n="cta.verify">Verificar no browser</a>
       <a class="btn ghost" href="/spec/" data-i18n="nav.spec">Spec</a>
@@ -90,6 +79,22 @@ pip install botvow</code></pre>
   </div>
   <img class="mark" src="/assets/botvow-icon.png?v=20261229c" width="512" height="512" alt="BotVow — cubo aberto com selo laranja" data-i18n-attr="alt:hero.markAlt">
 </header>
+
+<section aria-labelledby="exemplo">
+  <h2 id="exemplo" data-i18n="demo.h2">Um recibo real, verificado neste browser</h2>
+  <p data-i18n="demo.p">Este é um recibo botvow/0.3 de demonstração, com bots e chaves fictícios. A verificação corre offline, só com as chaves públicas do próprio recibo.</p>
+  <div class="home-receipt">
+    <p><span id="demoPill" class="status-pill" hidden>VERIFY OK</span></p>
+    <textarea id="demoJson" class="mono" spellcheck="false" aria-labelledby="exemplo"></textarea>
+    <p class="actions">
+      <button type="button" class="btn" id="demoFlip" data-i18n="demo.flip">Muda uma letra e vê falhar</button>
+      <button type="button" class="btn ghost" id="demoReset" hidden data-i18n="demo.reset">Repor o recibo válido</button>
+    </p>
+    <p id="demoNote" class="small mute" hidden></p>
+    <p id="demoEstado" class="estado" role="status" aria-live="polite"></p>
+    <div id="demoErrors"></div>
+  </div>
+</section>
 
 <section aria-labelledby="como">
   <h2 id="como" data-i18n="steps.h2">Como funciona</h2>
@@ -133,19 +138,19 @@ pip install botvow</code></pre>
   </div>
 </section>
 
-<section aria-labelledby="exemplo">
-  <h2 id="exemplo" data-i18n="demo.h2">Um recibo real, verificado neste browser</h2>
-  <p data-i18n="demo.p">Este é um recibo botvow/0.3 de demonstração, com bots e chaves fictícios. A verificação corre offline, só com as chaves públicas do próprio recibo.</p>
-  <div class="home-receipt">
-    <p><span id="demoPill" class="status-pill" hidden>VERIFY OK</span></p>
-    <textarea id="demoJson" class="mono" spellcheck="false" aria-labelledby="exemplo"></textarea>
-    <p class="actions">
-      <button type="button" class="btn" id="demoFlip" data-i18n="demo.flip">Muda uma letra e vê falhar</button>
-      <button type="button" class="btn ghost" id="demoReset" hidden data-i18n="demo.reset">Repor o recibo válido</button>
-    </p>
-    <p id="demoNote" class="small mute" hidden></p>
-    <p id="demoEstado" class="estado" role="status" aria-live="polite"></p>
-    <div id="demoErrors"></div>
+<section id="quickstart" aria-labelledby="quickstart-title">
+  <div class="hero-qs">
+    <h2 id="quickstart-title" data-i18n="hero.qs.h2">Quickstart (60 segundos)</h2>
+    <pre><code>uvx botvow demo
+pip install botvow</code></pre>
+    <p class="small" data-i18n="hero.qs.note">Python 3.10 ou posterior. uvx precisa do uv. Sem uv: python3 -m venv .venv, activa o ambiente, pip install botvow, botvow demo. Se botvow não estiver no PATH: python3 -m botvow demo.</p>
+    <p><a href="https://github.com/Santiago1971/botvow/blob/main/examples/README.md" data-i18n="hero.qs.examples" target="_blank" rel="noopener noreferrer">Todos os exemplos: examples/README.md</a></p>
+    <p class="small" data-i18n-html="hero.qs.challenge">Desafio do verificador externo: <a href="https://github.com/Santiago1971/botvow/blob/main/docs/challenge/README.md" target="_blank" rel="noopener noreferrer">instruções</a> · <a href="https://github.com/Santiago1971/botvow/issues/111" target="_blank" rel="noopener noreferrer">issue #111</a></p>
+    <!--
+    TODO: enable when botvow is published on npm
+    npx botvow demo
+    npm install botvow
+    -->
   </div>
 </section>
 
@@ -211,6 +216,6 @@ pip install botvow</code></pre>
   <p class="mute small hmv-project" style="margin:.7rem 0 0;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap"><span>a HMV project</span><span style="background:#fff;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center"><img src="/assets/hmv-logo.png" alt="HMV" width="46" height="20" style="height:20px;width:auto;display:block"></span></p>
 </footer>
 </div>
-<script type="module" src="/js/home.js?v=20270101b"></script>
+<script type="module" src="/js/home.js?v=20270101e"></script>
 </body>
 </html>
