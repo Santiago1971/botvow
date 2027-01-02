@@ -62,6 +62,17 @@ function setEstado(text, kind) {
   el.className = "estado" + (kind ? " " + kind : "");
 }
 
+function revealStatus() {
+  const el = $("estado");
+  if (!el) return;
+  el.setAttribute("tabindex", "-1");
+  el.setAttribute("role", "status");
+  el.setAttribute("aria-live", "polite");
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  try { el.focus({ preventScroll: true }); } catch { el.focus(); }
+}
+
 function hideFlipUi() {
   $("flipNote").hidden = true;
   $("flipNote").textContent = "";
@@ -290,8 +301,10 @@ async function runVerify() {
       setEstado(checked.ok ? L.tr("verify.mandateOk") : L.tr("verify.mandateFail"), checked.ok ? "ok" : "bad");
     }
     $("resultado").hidden = false;
+    revealStatus();
   } catch (err) {
     setEstado(String(err && err.message || err), "bad");
+    revealStatus();
   }
 }
 
@@ -323,6 +336,7 @@ async function loadExample(id) {
     await runVerify();
   } catch (err) {
     setEstado(String(err && err.message || err), "bad");
+    revealStatus();
   }
 }
 
@@ -361,6 +375,7 @@ async function flipAndVerify() {
     await runVerify();
   } catch (err) {
     setEstado(String(err && err.message || err), "bad");
+    revealStatus();
   }
 }
 
