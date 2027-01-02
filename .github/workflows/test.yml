@@ -412,5 +412,5 @@ jobs:
           node-version: "22"
       - name: Click /criar/ example buttons in PT, EN and FR
         run: node tests/criar_page_browser.mjs
-      - name: Check home, /verify/ and /dev/ in PT, EN and FR
+      - name: Check home, /verify/, /dev/, /spec/, /schemas/, overview and Ed25519 in PT, EN and FR
         run: node tests/site_pages_browser.mjs
