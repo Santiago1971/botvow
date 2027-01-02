@@ -149,6 +149,18 @@ class SiteLinkTests(unittest.TestCase):
         self.assertIn("botvow.org", text)
         self.assertIn("Relative paths stay on this site", text)
 
+    def test_spec_matrix_links_mark_external_github_action(self):
+        with open(STRINGS, encoding="utf-8") as fh:
+            text = fh.read()
+        problems = []
+        for match in re.finditer(r"'spec\.matrix\.links':\s*'([^']*)'", text):
+            problems.extend(check_anchors("docs/js/strings.js spec.matrix.links", snippet_anchors(match.group(1))))
+            self.assertIn('target="_blank"', match.group(1))
+            self.assertIn("noopener", match.group(1))
+            self.assertIn("noreferrer", match.group(1))
+        self.assertEqual(problems, [], "\n".join(problems))
+        self.assertEqual(len(re.findall(r"'spec\.matrix\.links':", text)), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

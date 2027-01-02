@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Headless check of docs/, docs/verify/ and docs/dev/: PT/EN/FR at 1366x800
- * and 390x844. Serves docs/ with python -m http.server and drives the runner
- * Chrome over the DevTools protocol.
+ * Headless check of docs/, docs/verify/, docs/dev/, docs/spec/, docs/schemas/,
+ * docs/overview.html and docs/ed25519.html: PT/EN/FR at 1366x800 and 390x844.
+ * Serves docs/ with python -m http.server and drives the runner Chrome over
+ * the DevTools protocol.
  * Run from the repo root: node tests/site_pages_browser.mjs
  */
 import { spawn } from "node:child_process";
@@ -527,6 +528,337 @@ async function testDev(cdp, origin, lang, viewport) {
   console.log(`${label}: matrix 38/38, tabs and copy`);
 }
 
+function isExternalHref(href, origin) {
+  if (!href) return false;
+  const raw = String(href).trim();
+  if (!raw || raw.startsWith("#") || /^(mailto|javascript|blob|data):/i.test(raw)) return false;
+  try {
+    const url = new URL(raw, origin + "/");
+    if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+    const host = url.hostname.toLowerCase();
+    if (host === "botvow.org" || host.endsWith(".botvow.org")) return false;
+    if (host === new URL(origin).hostname) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function pageSnapshot(cdp) {
+  return cdp.evaluate(`(() => ({
+    title: document.title,
+    h1: document.querySelector('h1') && document.querySelector('h1').textContent,
+    lang: document.documentElement.lang,
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+    innerHeight: window.innerHeight,
+    ids: [...document.querySelectorAll('[id]')].map((el) => el.id),
+    links: [...document.querySelectorAll('a[href]')].map((a) => ({
+      href: a.getAttribute('href'),
+      target: a.getAttribute('target'),
+      rel: a.getAttribute('rel'),
+    })),
+    i18n: [...document.querySelectorAll('[data-i18n]')].map((el) => ({
+      key: el.getAttribute('data-i18n'),
+      value: el.textContent,
+    })),
+    i18nHtml: [...document.querySelectorAll('[data-i18n-html]')].map((el) => ({
+      key: el.getAttribute('data-i18n-html'),
+      value: el.innerHTML,
+    })),
+    i18nAttr: [...document.querySelectorAll('[data-i18n-attr]')].flatMap((el) =>
+      el.getAttribute('data-i18n-attr').split(';').map((pair) => {
+        const idx = pair.indexOf(':');
+        if (idx < 0) return null;
+        const attr = pair.slice(0, idx).trim();
+        const key = pair.slice(idx + 1).trim();
+        return { key, value: el.getAttribute(attr) };
+      }).filter(Boolean)
+    ),
+  }))()`);
+}
+
+async function assertNoOverflow(cdp, label) {
+  const size = await cdp.evaluate(`({
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  })`);
+  if (size.overflow > 1) {
+    fail(`${label}: horizontal overflow ${size.overflow}px (scrollWidth=${size.scrollWidth}, innerWidth=${size.innerWidth})`);
+  }
+}
+
+async function assertPageLinks(cdp, origin, pagePath, label) {
+  const snap = await pageSnapshot(cdp);
+  for (const link of snap.links) {
+    const href = link.href || "";
+    if (href.startsWith("#")) {
+      const id = href.slice(1);
+      if (id && !snap.ids.includes(id)) fail(`${label}: missing anchor ${href}`);
+      continue;
+    }
+    if (isExternalHref(href, origin)) {
+      const rel = new Set((link.rel || "").split(/\s+/).filter(Boolean));
+      if (link.target !== "_blank" || !rel.has("noopener") || !rel.has("noreferrer")) {
+        fail(`${label}: external ${href} needs target=_blank and rel noopener noreferrer (target=${link.target} rel=${link.rel})`);
+      }
+      continue;
+    }
+    if (/^(mailto|javascript|blob|data):/i.test(href)) continue;
+    let abs;
+    try {
+      abs = new URL(href, origin + pagePath).href;
+    } catch {
+      fail(`${label}: bad href ${href}`);
+    }
+    const url = new URL(abs);
+    if (url.origin !== origin) continue;
+    const res = await fetch(url.href, { redirect: "follow" });
+    if (!res.ok) fail(`${label}: internal ${href} -> ${res.status}`);
+  }
+}
+
+async function assertI18nKeys(cdp, lang, label) {
+  const snap = await pageSnapshot(cdp);
+  for (const item of [...snap.i18n, ...snap.i18nHtml, ...snap.i18nAttr]) {
+    const expected = STRINGS[lang]?.[item.key];
+    if (expected === undefined) fail(`${label}: missing i18n key ${item.key}`);
+    if (item.value === item.key) fail(`${label}: untranslated key ${item.key}`);
+    if (String(item.value) !== String(expected) && snap.i18nHtml.every((row) => row.key !== item.key)) {
+      fail(`${label}: ${item.key} is ${JSON.stringify(item.value)}, expected ${JSON.stringify(expected)}`);
+    }
+  }
+  for (const item of snap.i18nHtml) {
+    const expected = STRINGS[lang]?.[item.key];
+    const got = String(item.value).replace(/\s+/g, " ").trim();
+    const want = String(expected).replace(/\s+/g, " ").trim();
+    if (got !== want) fail(`${label}: html ${item.key} is ${JSON.stringify(got)}`);
+  }
+}
+
+async function clickSkipIfPresent(cdp, label) {
+  const hasSkip = await cdp.evaluate("!!document.querySelector('a.skip')");
+  if (!hasSkip) return;
+  await cdp.evaluate("window.scrollTo(0, 0)");
+  await cdp.evaluate("document.querySelector('a.skip').click()");
+  const skip = await waitFor(async () => {
+    return cdp.evaluate(`(() => {
+      const el = document.getElementById('conteudo');
+      if (!el) return { missing: true };
+      const rect = el.getBoundingClientRect();
+      return {
+        hash: location.hash,
+        visible: rect.height > 0 && rect.top < window.innerHeight && rect.bottom > 0,
+      };
+    })()`);
+  }, 3000, label + " skip");
+  if (skip.missing || !skip.visible) fail(`${label}: skip link did not show #conteudo ${JSON.stringify(skip)}`);
+}
+
+async function boxState(cdp, id) {
+  return cdp.evaluate(`(() => {
+    const el = document.getElementById(${JSON.stringify(id)});
+    const rect = el.getBoundingClientRect();
+    return {
+      text: el.textContent,
+      className: el.className,
+      hidden: !!el.hidden,
+      top: rect.top,
+      bottom: rect.bottom,
+      height: rect.height,
+      inView: rect.height > 0 && rect.top >= 0 && rect.bottom <= window.innerHeight,
+    };
+  })()`);
+}
+
+async function clickControl(cdp, id) {
+  await cdp.evaluate(`document.getElementById(${JSON.stringify(id)}).scrollIntoView({ block: 'center' })`);
+  await cdp.evaluate(`document.getElementById(${JSON.stringify(id)}).click()`);
+}
+
+async function testSpec(cdp, origin, lang, viewport) {
+  const label = `spec ${lang} ${viewport.width}x${viewport.height}`;
+  await navigate(cdp, `${origin}/spec/?lang=${lang}`);
+  await waitFor(async () => {
+    const h1 = await cdp.evaluate("document.querySelector('h1') && document.querySelector('h1').textContent");
+    return h1 === tr(lang, "spec.h1");
+  }, 10000, label + " i18n");
+  await assertViewport(cdp, viewport, label);
+  await assertNoOverflow(cdp, label);
+  await assertI18nKeys(cdp, lang, label);
+  const title = await cdp.evaluate("document.title");
+  if (title !== tr(lang, "spec.meta.title")) fail(`${label}: title ${JSON.stringify(title)}`);
+  await clickSkipIfPresent(cdp, label);
+  await assertPageLinks(cdp, origin, "/spec/", label);
+
+  const other = NEXT_LANG[lang];
+  await cdp.evaluate(`document.querySelector('.langs a[data-lang="${other}"]').click()`);
+  await waitFor(async () => {
+    const h1 = await cdp.evaluate("document.querySelector('h1').textContent");
+    return h1 === tr(other, "spec.h1");
+  }, 5000, label + " switch to " + other);
+  await assertI18nKeys(cdp, other, label + " after switch");
+  await assertPageLinks(cdp, origin, "/spec/", label + " after switch");
+  await cdp.evaluate(`document.querySelector('.langs a[data-lang="${lang}"]').click()`);
+  await waitFor(async () => {
+    const h1 = await cdp.evaluate("document.querySelector('h1').textContent");
+    return h1 === tr(lang, "spec.h1");
+  }, 5000, label + " switch back");
+  await assertI18nKeys(cdp, lang, label + " after switch back");
+
+  for (const id of ["formatos", "verificacao", "revogacao", "rfc3161", "matrix", "desempenho", "interop"]) {
+    await cdp.evaluate(`location.hash = ${JSON.stringify("#" + id)}`);
+    try {
+      await waitFor(async () => {
+        return cdp.evaluate(`(() => {
+          const el = document.getElementById(${JSON.stringify(id)});
+          if (!el) return false;
+          const rect = el.getBoundingClientRect();
+          return rect.height > 0 && rect.top < window.innerHeight && rect.bottom > 0;
+        })()`);
+      }, 3000, `${label} #${id} visible`);
+    } catch (err) {
+      const vis = await cdp.evaluate(`(() => {
+        const el = document.getElementById(${JSON.stringify(id)});
+        if (!el) return { missing: true };
+        const rect = el.getBoundingClientRect();
+        return { missing: false, top: rect.top, bottom: rect.bottom, hash: location.hash };
+      })()`);
+      fail(`${err.message}: ${JSON.stringify(vis)}`);
+    }
+  }
+
+  cdp.assertClean(label);
+  console.log(`${label}: i18n, language switch, skip, anchors, links`);
+}
+
+async function testSchemas(cdp, origin, lang, viewport) {
+  const label = `schemas ${lang} ${viewport.width}x${viewport.height}`;
+  await navigate(cdp, `${origin}/schemas/?lang=${lang}`);
+  await assertViewport(cdp, viewport, label);
+  await assertNoOverflow(cdp, label);
+  const heading = await cdp.evaluate("document.querySelector('h1') && document.querySelector('h1').textContent");
+  if (heading !== "JSON Schemas") fail(`${label}: h1 ${JSON.stringify(heading)}`);
+  await clickSkipIfPresent(cdp, label);
+  await assertPageLinks(cdp, origin, "/schemas/", label);
+  const schemas = await cdp.evaluate(`(async () => {
+    const receipt = await fetch('/schemas/botvow-0.3.schema.json');
+    const mandate = await fetch('/schemas/purchase-mandate.schema.json');
+    const receiptJson = await receipt.json();
+    const mandateJson = await mandate.json();
+    return {
+      receipt: receipt.status,
+      mandate: mandate.status,
+      receiptId: receiptJson.$id,
+      mandateId: mandateJson.$id,
+    };
+  })()`);
+  if (schemas.receipt !== 200 || schemas.mandate !== 200) fail(`${label}: schema fetch ${JSON.stringify(schemas)}`);
+  if (schemas.receiptId !== "https://botvow.org/schemas/botvow-0.3.schema.json") {
+    fail(`${label}: receipt schema id ${schemas.receiptId}`);
+  }
+  if (schemas.mandateId !== "https://botvow.org/schemas/purchase-mandate.schema.json") {
+    fail(`${label}: mandate schema id ${schemas.mandateId}`);
+  }
+  cdp.assertClean(label);
+  console.log(`${label}: skip, schema JSON, links`);
+}
+
+async function testOverview(cdp, origin, lang, viewport) {
+  const label = `overview ${lang} ${viewport.width}x${viewport.height}`;
+  await navigate(cdp, `${origin}/overview.html?lang=${lang}`);
+  await assertViewport(cdp, viewport, label);
+  await assertNoOverflow(cdp, label);
+  const heading = await cdp.evaluate("document.querySelector('h1') && document.querySelector('h1').textContent");
+  if (heading !== "BotVow — overview") fail(`${label}: h1 ${JSON.stringify(heading)}`);
+  await assertPageLinks(cdp, origin, "/overview.html", label);
+  cdp.assertClean(label);
+  console.log(`${label}: loaded, no overflow, links`);
+}
+
+async function testEd25519(cdp, origin, lang, viewport) {
+  const label = `ed25519 ${lang} ${viewport.width}x${viewport.height}`;
+  await navigate(cdp, `${origin}/ed25519.html?lang=${lang}`);
+  await waitFor(async () => cdp.evaluate("window.__botvowEd25519 && window.__botvowEd25519.kid"), 10000, label + " ready");
+  await assertViewport(cdp, viewport, label);
+  await assertNoOverflow(cdp, label);
+  await assertPageLinks(cdp, origin, "/ed25519.html", label);
+
+  const loaded = await cdp.evaluate(`({
+    kid: document.getElementById('kid').textContent,
+    textClass: document.getElementById('result-text').className,
+    jsonClass: document.getElementById('result-json').className,
+  })`);
+  if (!loaded.kid.startsWith("ed25519:")) fail(`${label}: kid ${loaded.kid}`);
+  if (!loaded.textClass.includes("ok") || !loaded.jsonClass.includes("ok")) {
+    fail(`${label}: auto-sign ${JSON.stringify(loaded)}`);
+  }
+
+  await clickControl(cdp, "reveal");
+  const priv = await waitFor(async () => {
+    const state = await boxState(cdp, "privwrap");
+    return !state.hidden && state.text ? state : null;
+  }, 3000, label + " private key");
+  if (!priv.inView) fail(`${label}: private key not in viewport ${JSON.stringify(priv)}`);
+
+  const oldKid = loaded.kid;
+  await clickControl(cdp, "newkey");
+  const newKid = await cdp.evaluate("document.getElementById('kid').textContent");
+  if (!newKid || newKid === oldKid) fail(`${label}: new key kept kid ${oldKid}`);
+
+  await clickControl(cdp, "verify-text");
+  const verified = await waitFor(async () => {
+    const state = await boxState(cdp, "result-text");
+    return state.className.includes("ok") ? state : null;
+  }, 3000, label + " verify sentence");
+  if (!verified.inView) fail(`${label}: sentence result not in viewport ${JSON.stringify(verified)}`);
+
+  await cdp.evaluate(`(() => {
+    const box = document.getElementById('message');
+    box.scrollIntoView({ block: 'center' });
+    box.value = box.value.replace('page.', 'page!');
+    box.dispatchEvent(new Event('input'));
+  })()`);
+  await clickControl(cdp, "verify-text");
+  const tamperedText = await waitFor(async () => {
+    const state = await boxState(cdp, "result-text");
+    return state.className.includes("bad") ? state : null;
+  }, 3000, label + " tamper sentence");
+  if (!tamperedText.inView) fail(`${label}: tampered sentence result not in viewport ${JSON.stringify(tamperedText)}`);
+
+  await clickControl(cdp, "sign-text");
+  await waitFor(async () => {
+    const state = await boxState(cdp, "result-text");
+    return state.className.includes("ok") ? state : null;
+  }, 3000, label + " re-sign sentence");
+
+  await clickControl(cdp, "tamper-json");
+  const tamperedJson = await waitFor(async () => {
+    const state = await boxState(cdp, "result-json");
+    return state.className.includes("bad") ? state : null;
+  }, 3000, label + " tamper JSON");
+  if (!tamperedJson.inView) fail(`${label}: tampered JSON result not in viewport ${JSON.stringify(tamperedJson)}`);
+
+  await clickControl(cdp, "sign-json");
+  const signedJson = await waitFor(async () => {
+    const state = await boxState(cdp, "result-json");
+    return state.className.includes("ok") ? state : null;
+  }, 3000, label + " sign JSON");
+  if (!signedJson.inView) fail(`${label}: signed JSON result not in viewport ${JSON.stringify(signedJson)}`);
+
+  await clickControl(cdp, "verify-json");
+  const verifiedJson = await waitFor(async () => {
+    const state = await boxState(cdp, "result-json");
+    return state.className.includes("ok") ? state : null;
+  }, 3000, label + " verify JSON");
+  if (!verifiedJson.inView) fail(`${label}: verified JSON result not in viewport ${JSON.stringify(verifiedJson)}`);
+
+  cdp.assertClean(label);
+  console.log(`${label}: key, sentence and JSON controls`);
+}
+
 const chromePath = findChrome();
 const httpPort = await freePort();
 const debugPort = await freePort();
@@ -583,9 +915,13 @@ try {
       await testHome(cdp, origin, lang, viewport);
       await testVerify(cdp, origin, lang, viewport);
       await testDev(cdp, origin, lang, viewport);
+      await testSpec(cdp, origin, lang, viewport);
+      await testSchemas(cdp, origin, lang, viewport);
+      await testOverview(cdp, origin, lang, viewport);
+      await testEd25519(cdp, origin, lang, viewport);
     }
   }
-  console.log("site_pages_browser.mjs: home, /verify/ and /dev/ work in PT/EN/FR at 1366x800 and 390x844");
+  console.log("site_pages_browser.mjs: home, /verify/, /dev/, /spec/, /schemas/, overview and Ed25519 work in PT/EN/FR at 1366x800 and 390x844");
 } finally {
   try { ws?.close(); } catch {}
   chrome.kill("SIGTERM");
