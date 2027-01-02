@@ -293,6 +293,11 @@ class SiteReadmeBoardTests(unittest.TestCase):
             "docs/schemas/index.html",
             "js/README.md",
             "ROADMAP.md",
+            "SECURITY.md",
+            "docs/ietf/draft-viana-botvow-receipts-00.md",
+            "docs/ietf/draft-viana-botvow-receipts-00.txt",
+            "docs/ietf/draft-viana-botvow-receipts-00.html",
+            "docs/ietf/draft-viana-botvow-receipts-00.xml",
         ]
         return {path: read(path) for path in paths}
 

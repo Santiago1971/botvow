@@ -502,7 +502,7 @@ Go:
 
 Node.js:
 : `js/` contains the Node.js verifier, TypeScript declarations, and
-  the `npx botvow` CLI. Licence: Apache-2.0.
+  a Node.js command-line verifier (`node js/cli.mjs`). Licence: Apache-2.0.
 
 Rust:
 : `rust/botvow` is a pure-Rust signer, verifier and chain auditor.

@@ -655,7 +655,8 @@ Appendix B.  Implementation Status
       Apache-2.0.
 
    Node.js:  js/ contains the Node.js verifier, TypeScript declarations,
-      and the npx botvow CLI.  Licence: Apache-2.0.
+      and a Node.js command-line verifier (node js/cli.mjs).  Licence:
+      Apache-2.0.
 
    Rust:  rust/botvow is a pure-Rust signer, verifier and chain auditor.
       It generates keys and signs botvow/0.1 and botvow/0.3 receipts.
@@ -664,7 +665,6 @@ Appendix B.  Implementation Status
       2.0.
 
    Rust to WASM browser verifier:  rust/botvow-wasm binds the Rust
-
 
 
 

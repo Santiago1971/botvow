@@ -7,10 +7,10 @@ Checked files:
   docs/ietf/draft-viana-botvow-receipts-00.txt
 
 This report records two idnits years:
-  1. Default current year (2026), the year of this compile on 2026-12-31.
+  1. Default current year (2027), the year of this compile on 2027-01-02.
   2. --year 2027, the document year.
 
-===== DEFAULT YEAR 2026: XML normal =====
+===== DEFAULT YEAR 2027: XML normal =====
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
                          idnits ▶ 3.4.0                         
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
@@ -22,7 +22,7 @@ This report records two idnits years:
 
 exit:0
 
-===== DEFAULT YEAR 2026: TXT normal =====
+===== DEFAULT YEAR 2027: TXT normal =====
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
                          idnits ▶ 3.4.0                         
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
@@ -30,33 +30,25 @@ exit:0
  Path  /agent/repos/botvow/docs/ietf/draft-viana-botvow-receipts-00.txt
  Mode  normal [0]
 
-⚠️ Review the 1 warning, 2 comments listed below.
-
-█████████▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- WARNING  1 nit of ⚠️ warning severity
-█████████▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
-
- 1  COPYRIGHT_YEAR_MISMATCH
- └- Desc - The copyright year in the IETF Trust and authors Copyright Line does not match the current year
- └- Ref  - https://trustee.ietf.org/wp-content/uploads/Corrected-TLP-5.0-legal-provsions.pdf
+ℹ️ Review the 2 comments listed below.
 
 █████████▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
  COMMENT  2 nits of ℹ️ comment severity
 █████████▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
 
- 2  INCORRECT_TERM_SPELLING
+ 1  INCORRECT_TERM_SPELLING
  └- Desc - "Time-Stamp" should be spelled as timestamp (no hyphen).
  └- Ref  - https://www.rfc-editor.org/materials/terms-online.txt
  └- Line - Ln 538 Col 57
 
- 3  RENDERED_RFC_REFERENCE_URL_FORMAT
+ 2  RENDERED_RFC_REFERENCE_URL_FORMAT
  └- Desc - References to RFCs should link to the RFC's info page, https://www.rfc-editor.org/info/rfcN. Found 9 links to RFC text instead: https://www.rfc-editor.org/rfc/rfc2119 (and 8 more); for that one, use https://www.rfc-editor.org/info/rfc2119. xml2rfc currently renders references without a target this way and will switch to /info/: if this document was produced by xml2rfc from XML without explicit targets, nothing needs changing in the source.
  └- Ref  - https://www.rfc-editor.org/styleguide/part2/#ref_rfcs
  └- Line - Ln 535 Col 16, Ln 540 Col 22, Ln 544 Col 16, Ln 548 Col 16, Ln 553 Col 16, Ln 567 Col 26, Ln 572 Col 16, Ln 577 Col 16, Ln 612 Col 16
 
 exit:0
 
-===== DEFAULT YEAR 2026: XML submission =====
+===== DEFAULT YEAR 2027: XML submission =====
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
                          idnits ▶ 3.4.0                         
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
@@ -68,7 +60,7 @@ exit:0
 
 exit:0
 
-===== DEFAULT YEAR 2026: TXT submission =====
+===== DEFAULT YEAR 2027: TXT submission =====
 ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
                          idnits ▶ 3.4.0                         
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
@@ -76,15 +68,7 @@ exit:0
  Path  /agent/repos/botvow/docs/ietf/draft-viana-botvow-receipts-00.txt
  Mode  submission [2]
 
-⚠️ Review the 1 warning listed below.
-
-█████████▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- WARNING  1 nit of ⚠️ warning severity
-█████████▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
-
- 1  COPYRIGHT_YEAR_MISMATCH
- └- Desc - The copyright year in the IETF Trust and authors Copyright Line does not match the current year
- └- Ref  - https://trustee.ietf.org/wp-content/uploads/Corrected-TLP-5.0-legal-provsions.pdf
+ PASS  No nit found for this document. 🎉
 
 exit:0
 
@@ -151,5 +135,5 @@ exit:0
 exit:0
 
 Summary: 0 errors in every run above.
-Default-year TXT warning COPYRIGHT_YEAR_MISMATCH is expected on 2026-12-31 because the draft is dated 1 January 2027 so that copyright, date and expiry stay consistent with the document date.
-With --year 2027, XML normal, XML submission and TXT submission report no nits. TXT normal reports two comments only: the official RFC 3161 title spelling Time-Stamp, and xml2rfc RFC reference URLs that the idnits comment itself says need no source change.
+Default-year and --year 2027 runs are the same on 2027-01-02 because the draft is dated 1 January 2027.
+TXT normal reports two comments only: the official RFC 3161 title spelling Time-Stamp, and xml2rfc RFC reference URLs that the idnits comment itself says need no source change.
