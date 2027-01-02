@@ -50,7 +50,7 @@ That test signs a `botvow/0.1` receipt with [`js/botvow-sign-browser.mjs`](js/bo
 
 ## Key pinning (`--trusted-keys`)
 
-`--trusted-keys PATH` is an additive verification policy. It does not change botvow/0.1 or botvow/0.3 receipts. The verifier first checks signatures, hashes and chain rules. If that succeeds, every genesis signer must match a pinned public key or `sha256:<hex>` fingerprint. A missing signer fails with `untrusted_key` and a non-zero exit. The same policy is available on the Python CLI, the Go CLI, the Node CLI (`npx botvow verify`) and the GitHub Action input `trusted-keys`.
+`--trusted-keys PATH` is an additive verification policy. It does not change botvow/0.1 or botvow/0.3 receipts. The verifier first checks signatures, hashes and chain rules. If that succeeds, every genesis signer must match a pinned public key or `sha256:<hex>` fingerprint. A missing signer fails with `untrusted_key` and a non-zero exit. The same policy is available on the Python CLI, the Go CLI, the Node CLI (`node js/cli.mjs verify`) and the GitHub Action input `trusted-keys`.
 
 The canonical fingerprint is SHA-256 of the normalised public key material: the 32-byte Ed25519 key, or Ed25519 concatenated with ML-DSA-87 for a hybrid party. Python, Go and Node print and accept the same `sha256:<hex>` value.
 
@@ -67,7 +67,7 @@ Cryptographic verification still runs first. If a genesis signer is missing from
 - `not_before` rejects an earlier timestamp with `key_not_yet_valid`.
 - `not_after` rejects a later timestamp with `key_expired`. The window `[not_before, not_after]` is inclusive.
 
-To rotate a key, pin the old key and the new key together and overlap their `not_before` / `not_after` windows so receipts signed during the handover still verify. To revoke a compromised key and keep historical receipts auditable, set `revoked_at` to the compromise time. Use `revoked: true` with no `revoked_at` when every receipt from that key must fail. `--json` reports the exact error code. Python `verify`, `chain`, `inspect` and `export`, the Go CLI, and the Node CLI (`npx botvow`) apply the same rules. Shared cases live in [`tests/trust_store_vectors.json`](tests/trust_store_vectors.json).
+To rotate a key, pin the old key and the new key together and overlap their `not_before` / `not_after` windows so receipts signed during the handover still verify. To revoke a compromised key and keep historical receipts auditable, set `revoked_at` to the compromise time. Use `revoked: true` with no `revoked_at` when every receipt from that key must fail. `--json` reports the exact error code. Python `verify`, `chain`, `inspect` and `export`, the Go CLI, and the Node CLI (`node js/cli.mjs`) apply the same rules. Shared cases live in [`tests/trust_store_vectors.json`](tests/trust_store_vectors.json).
 
 ## Release artifacts, provenance, signatures and SBOM
 

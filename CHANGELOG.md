@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Unpublished npm CLI wording:** the IETF pre-draft [`docs/ietf/draft-viana-botvow-receipts-00.md`](docs/ietf/draft-viana-botvow-receipts-00.md) names the Node CLI as a Node.js command-line verifier (`node js/cli.mjs`). Compiled XML, text and HTML were rebuilt from that source. [`SECURITY.md`](SECURITY.md) uses the same clone command. Status stays Pre-draft, not submitted. Receipt wire formats botvow/0.1, botvow/0.2 and botvow/0.3 are unchanged. This change does not submit the pre-draft and does not publish to npm.
 - **`/verify/` example status:** on [`botvow.org/verify/`](https://botvow.org/verify/) the example buttons, Verificar, and tamper actions already verified the receipt, but the status line sat below a 1366×800 desktop viewport and a 390×844 phone viewport, and the page did not scroll, so a click looked like it did nothing. After a verify, example load, or load failure, the page now scrolls `#estado` into view (instant when `prefers-reduced-motion` is set) and moves focus there. The non-required **Site browser test** job also clicks the home, `/verify/` and `/dev/` controls in PT, EN and FR at those two viewports. Receipt wire formats botvow/0.1, botvow/0.2 and botvow/0.3 are unchanged.
 - **Demo profile and inspect docs:** [`botvow.org/dev/`](https://botvow.org/dev/) and [`README.md`](README.md) now say that `botvow demo --profile auto` writes botvow/0.3 when the installed `cryptography` provides ML-DSA-87, and botvow/0.1 only when it does not. A fresh `pip install botvow` or `uvx botvow demo` provides ML-DSA-87. `pip install "botvow[pq]"` guarantees botvow/0.3. `--profile ed25519` forces botvow/0.1. `botvow demo` writes no receipt file, so inspect examples now use [`examples/bot2bot-log.json`](examples/bot2bot-log.json) or that file’s raw GitHub URL. The `Docs commands` job runs the marked inspect commands. Receipt wire formats botvow/0.1, botvow/0.2 and botvow/0.3 are unchanged.
 - **`/criar/` example buttons:** on [`botvow.org/criar/`](https://botvow.org/criar/) the three “load and verify the example” buttons already fetched and verified the demo receipts, but the status line sat below a 1366×800 desktop viewport and the page did not scroll, so a click looked like it did nothing. After a demo load, create, or verify, the page now scrolls `#estado` into view (instant when `prefers-reduced-motion` is set), moves focus there, and keeps `#estado` as an `aria-live="polite"` region. While a demo is loading, the clicked button is disabled and shows “A verificar…” / “Verifying…” / “Vérification…”. A non-required **Site browser test** job clicks the three buttons in PT, EN and FR. Receipt wire formats botvow/0.1, botvow/0.2 and botvow/0.3 are unchanged.
@@ -98,7 +99,7 @@ Sprint 12–13:
 - **Additive `--trusted-keys`:** Python, Go, Node and the GitHub Action can pin authorized public keys or `sha256:<hex>` fingerprints. Cryptographic verification still runs first. An unlisted signer fails with `untrusted_key`.
 - **Key rotation and revocation:** trust-store entries may carry optional `label`, `not_before`, `not_after`, `revoked_at` and `revoked`. A timestamp before `not_before` fails with `key_not_yet_valid`, a timestamp after `not_after` fails with `key_expired`, and a revoked key fails with `key_revoked`. A receipt strictly earlier than `revoked_at` stays auditable. Unparseable lifecycle timestamps fail on load. Shared cases in [`tests/trust_store_vectors.json`](tests/trust_store_vectors.json) run in CI across Python, Go and Node.
 - **`botvow keygen --profile auto|ed25519|pq`:** writes a mode-600 private key and a public `.pub.json` with the canonical fingerprint. Private key material is not printed.
-- **Node CLI:** `js/cli.mjs` provides `verify`, `inspect` and `demo` (`npx botvow`).
+- **Node CLI:** `js/cli.mjs` provides `verify`, `inspect` and `demo` (`node js/cli.mjs`).
 - **Site copy:** footer notes are `v0.5.1 · Código aberto (Apache-2.0)` (PT) and `v0.5.1 · Open source (Apache-2.0)` (EN/FR). The package release is v0.5.1; receipt wire formats remain botvow/0.3 and botvow/0.1.
 
 ## [0.5.0] - 2026-12-29
@@ -109,7 +110,7 @@ Sprint 12 (package version remains 0.5.0):
 
 - **Additive `--trusted-keys`:** Python, Go, Node and the GitHub Action can pin authorized public keys or `sha256:<hex>` fingerprints. Cryptographic verification still runs first. An unlisted signer fails with `untrusted_key`.
 - **`botvow keygen --profile auto|ed25519|pq`:** writes a mode-600 private key and a public `.pub.json` with the canonical fingerprint. Private key material is not printed.
-- **Node CLI:** `js/cli.mjs` provides `verify`, `inspect` and `demo` (`npx botvow`).
+- **Node CLI:** `js/cli.mjs` provides `verify`, `inspect` and `demo` (`node js/cli.mjs`).
 
 This release consolidates the leap from v0.4.x to v0.5.0:
 
