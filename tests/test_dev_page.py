@@ -238,6 +238,40 @@ class DevPageTests(unittest.TestCase):
         self.assertNotIn("owasp", lowered)
         self.assertNotIn("nist", lowered)
 
+    def test_demo_profile_and_inspect_copy(self):
+        html = read("docs/dev/index.html")
+        strings = read("docs/js/strings.js")
+        readme = read("README.md")
+        old_phrases = (
+            "Sem o extra pq usa botvow/0.1; com pq usa botvow/0.3",
+            "Without the pq extra it writes botvow/0.1; with pq it writes botvow/0.3",
+            "Sans l’extra pq, il écrit botvow/0.1 ; avec pq, botvow/0.3",
+            "`botvow inspect receipt.json`",
+            "botvow inspect FILE",
+        )
+        visible_readme = re.sub(r"<!--.*?-->", "", readme, flags=re.S)
+        for blob in (html, strings, visible_readme):
+            for phrase in old_phrases:
+                self.assertNotIn(phrase, blob)
+        self.assertIn("cryptography instalado fornece ML-DSA-87", html)
+        self.assertIn("cryptography instalado fornece ML-DSA-87", strings)
+        self.assertIn("installed cryptography provides ML-DSA-87", strings)
+        self.assertIn("cryptography installé fournit ML-DSA-87", strings)
+        self.assertIn("--profile ed25519 força botvow/0.1", strings)
+        self.assertIn("--profile ed25519 forces botvow/0.1", strings)
+        self.assertIn("--profile ed25519 force botvow/0.1", strings)
+        sample = "examples/bot2bot-log.json"
+        raw = "https://raw.githubusercontent.com/Santiago1971/botvow/main/examples/bot2bot-log.json"
+        self.assertTrue(os.path.isfile(os.path.join(ROOT, sample)))
+        self.assertIn("botvow inspect " + sample, html)
+        self.assertEqual(strings.count("botvow inspect " + sample), 3)
+        self.assertIn("botvow inspect " + sample, readme)
+        self.assertIn(raw, readme)
+        self.assertIn("botvow inspect /tmp/botvow-bot2bot-log.json", readme)
+        self.assertNotIn("demo --out", readme)
+        self.assertIn("strings.js?v=20270102a", read("docs/js/dev.js"))
+        self.assertIn("/js/dev.js?v=20270102a", html)
+
 
 class SiteReadmeBoardTests(unittest.TestCase):
     COMMENT_RE = re.compile(r"<!--.*?-->", re.S)

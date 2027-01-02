@@ -27,6 +27,21 @@ pip install botvow
 botvow demo
 ```
 
+`botvow demo` writes no receipt file. Inspect a published sample from a clone:
+
+<!-- doc-test -->
+```bash
+botvow inspect examples/bot2bot-log.json
+```
+
+After `pip install botvow` without a clone, download that sample first:
+
+<!-- doc-test -->
+```bash
+curl -fsSL -o /tmp/botvow-bot2bot-log.json https://raw.githubusercontent.com/Santiago1971/botvow/main/examples/bot2bot-log.json
+botvow inspect /tmp/botvow-bot2bot-log.json
+```
+
 A two-bot Casa and Loja walkthrough that uses only that CLI is in [`examples/two-bots/`](examples/two-bots/): `sh examples/two-bots/run.sh`. TypeScript/Node: [`examples/node-verify/`](examples/node-verify/). Go `net/http`: [`examples/go-http/`](examples/go-http/) (`cd examples/go-http && go run .`).
 
 ## Documentation
@@ -90,7 +105,7 @@ botvow-mcp                  # local MCP server on stdio (also: uvx botvow)
 
 The package exposes two console scripts: `botvow` (CLI) and `botvow-mcp` (MCP server). With no arguments, `botvow` starts the MCP server, so `uvx botvow` and `pipx run botvow` speak MCP on stdio. Subcommands (`keygen`, `pubkey`, `create`, `sign`, `revoke`, `check-ref`, `check-mandate`, `verify`, `inspect`, `chain`, `export`, `timestamp`, `verify-timestamp`, `demo`, `mcp`) still run the CLI.
 
-After install, `botvow demo` signs a sample tool call with ephemeral keys, prints `VERIFY OK`, then tampers a copy and prints `REJECTED`. `--profile auto|ed25519|pq` selects the receipt format. `botvow inspect receipt.json` prints a read-only summary (spec, parties, head, timestamps, verification status). `--json` prints the same fields as JSON. `inspect` exits 0 when the file is readable JSON, even if the receipt is `REJECTED`; `verify` remains the gate. A missing or malformed file exits 1.
+After install, `botvow demo` signs a sample tool call with ephemeral keys, prints `VERIFY OK`, then tampers a copy and prints `REJECTED`. The demo writes no receipt file. `--profile auto|ed25519|pq` selects the receipt format. Inspect a published sample with `botvow inspect examples/bot2bot-log.json` from a clone, or download `https://raw.githubusercontent.com/Santiago1971/botvow/main/examples/bot2bot-log.json` after `pip install botvow` and inspect that file. `inspect` prints a read-only summary (spec, parties, head, timestamps, verification status). `--json` prints the same fields as JSON. `inspect` exits 0 when the file is readable JSON, even if the receipt is `REJECTED`; `verify` remains the gate. A missing or malformed file exits 1.
 
 `botvow chain receipt.json receipt-2.json` audits a single-file log or a multi-file chain linked by `previous_head` / `prev_hash`. It verifies every receipt, checks sequence and hash linkage, and reports missing links, forks, duplicates and timestamps that go backwards. Directories are walked recursively for `.json` and `.botvow.json` receipts. `--json` prints `ok`, `count`, `roots`, `heads`, `receipts` and `errors`. Exit 0 is `CHAIN OK`.
 
