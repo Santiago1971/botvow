@@ -73,6 +73,11 @@ class ExtractorTests(unittest.TestCase):
         self.assertIn("mcp", modes)
         bodies = "\n".join(block["body"] for block in blocks)
         self.assertIn("uvx botvow demo", bodies)
+        self.assertIn("botvow inspect examples/bot2bot-log.json", bodies)
+        self.assertIn(
+            "https://raw.githubusercontent.com/Santiago1971/botvow/main/examples/bot2bot-log.json",
+            bodies,
+        )
         self.assertIn("python3 docs/challenge/check.py", bodies)
         self.assertNotIn("--verifier 'COMMAND'", bodies)
         langs = {block["lang"] for block in blocks}
